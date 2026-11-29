@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {pendingFinancialMigrations} from '../v4/scripts/financial-migration-gate.mjs';
-test('reconciled finance and closure schema upgrades populated schema 15 through current catalog 18 to combined schema 24',async()=>{
+test('reconciled finance and closure schema upgrades populated schema 15 through current catalog 18 to combined schema 25',async()=>{
  const active=new URL('../v4/migrations/',import.meta.url);
  const baseline=(await readdir(active)).filter(x=>x.endsWith('.sql')).sort();
  const staged=baseline.slice(18);
- assert.deepEqual(baseline.map(x=>Number(x.slice(0,4))),Array.from({length:24},(_,i)=>i+1));
- assert.deepEqual(pendingFinancialMigrations(baseline,baseline.slice(0,15)).map(x=>Number(x.slice(0,4))),[16,17,18,19,20,21,22,23,24]);
+ assert.deepEqual(baseline.map(x=>Number(x.slice(0,4))),Array.from({length:25},(_,i)=>i+1));
+ assert.deepEqual(pendingFinancialMigrations(baseline,baseline.slice(0,15)).map(x=>Number(x.slice(0,4))),[16,17,18,19,20,21,22,23,24,25]);
  const db=new DatabaseSync(':memory:');
  try{
   db.exec('PRAGMA foreign_keys=ON');
@@ -16,7 +16,13 @@ test('reconciled finance and closure schema upgrades populated schema 15 through
   db.exec("INSERT INTO users(id,display_name,role,created_at) VALUES('c','Synthetic','customer',1); INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES('old-order','c','gta-heist',1,'Rp100.000',100000,'requested',1,1)");
   const before=db.prepare("SELECT * FROM orders WHERE id='old-order'").get();
   for(const n of baseline.slice(15,18))db.exec(await readFile(new URL(n,active),'utf8'));
-  for(const n of staged)db.exec(await readFile(new URL(n,active),'utf8'));
+  for(const n of staged.slice(0,-1))db.exec(await readFile(new URL(n,active),'utf8'));
+  const schema24=db.prepare("SELECT type,name,sql FROM sqlite_master ORDER BY type,name").all();
+  db.exec(await readFile(new URL(staged.at(-1),active),'utf8'));
+  assert.deepEqual(db.prepare("SELECT type,name,sql FROM sqlite_master WHERE name NOT IN ('customer_cart_drafts','sqlite_autoindex_customer_cart_drafts_1') ORDER BY type,name").all(),schema24);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM customer_cart_drafts').get().n,0);
+  db.exec("INSERT INTO customer_cart_drafts VALUES('c','00000000-0000-4000-8000-000000000001','[]',1)");
+  assert.throws(()=>db.exec("INSERT INTO customer_cart_drafts VALUES('missing','00000000-0000-4000-8000-000000000002','[]',1)"),/FOREIGN KEY/);
   assert.deepEqual(db.prepare("SELECT * FROM orders WHERE id='old-order'").get(),before);
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
