@@ -17661,5 +17661,395 @@ services.push(...[
         "Belum tersedia untuk dipesan"
       ]
     ]
+  },
+  {
+    "id": "digital-mlbb-golden-ios",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Golden iOS",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "3 hari",
+        "Rp125.000"
+      ],
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-golden-ios-v-1",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Golden iOS — 1 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-golden-ios"
+  },
+  {
+    "id": "digital-mlbb-golden-ios-v-2",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Golden iOS — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-golden-ios"
+  },
+  {
+    "id": "digital-mlbb-golden-ios-v-3",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Golden iOS — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-golden-ios"
+  },
+  {
+    "id": "digital-mlbb-golden-ios-v-4",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Golden iOS — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp375.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-golden-ios"
+  },
+  {
+    "id": "digital-mlbb-monster-ios",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Monster iOS",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-monster-ios-v-1",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Monster iOS — 1 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-monster-ios"
+  },
+  {
+    "id": "digital-mlbb-monster-ios-v-2",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Monster iOS — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-monster-ios"
+  },
+  {
+    "id": "digital-mlbb-monster-ios-v-3",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Monster iOS — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp375.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ],
+    "parent_id": "digital-mlbb-monster-ios"
+  },
+  {
+    "id": "digital-mlbb-coppelia",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Coppelia ML+",
+    "badge": "MENYUSUL",
+    "desc": "Sistem target supplier belum terkonfigurasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "30 hari (indikatif)",
+        "Rp125.000"
+      ],
+      [
+        "Status",
+        "Sistem target supplier belum terkonfigurasi."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Room Info",
+    "badge": "MENYUSUL",
+    "desc": "Sumber harga lama; ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "3 hari (indikatif)",
+        "Rp32.000"
+      ],
+      [
+        "7 hari (indikatif)",
+        "Rp50.000"
+      ],
+      [
+        "30 hari (indikatif)",
+        "Rp100.000"
+      ],
+      [
+        "Status",
+        "Sumber harga lama; ketersediaan terkini belum terverifikasi."
+      ]
+    ]
   }
 ]);
