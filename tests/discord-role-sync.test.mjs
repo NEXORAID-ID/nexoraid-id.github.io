@@ -59,3 +59,27 @@ test('runtime membership diagnostic requires exact owner and actor key; no arbit
  config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({private:'never expose'},{status:401});
  const fail=await call(owner);assert.equal(fail.status,503);assert.deepEqual(await fail.json(),{ok:false,reason:'UNAUTHORIZED',upstream_status:401});
 });
+
+test('new and returning customer can login before joining Discord, including ambiguous guild lookup; checkout stays gated',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
+ for(const n of (await readdir(new URL('../v4/migrations/',import.meta.url))).filter(x=>x.endsWith('.sql')).sort())db.exec(await readFile(new URL('../v4/migrations/'+n,import.meta.url),'utf8'));
+ const DB={prepare(sql){return {args:[],bind(...args){this.args=args;return this;},async first(){return db.prepare(sql).get(...this.args)||null;},async all(){return {results:db.prepare(sql).all(...this.args)};},async run(){return {meta:{changes:Number(db.prepare(sql).run(...this.args).changes)}};}};},async batch(stmts){db.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}}};
+ const state='a'.repeat(72),verifier='b'.repeat(43),config={...env,DB,OWNER_DISCORD_ID:'999999999999999999',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async()=>Response.json({code:10007},{status:404})};
+ const login=async(make)=>{let calls=0;config.DISCORD_OAUTH_FETCH=async()=>++calls===1?Response.json({access_token:'fixture'}):calls===2?Response.json({id,username:'fixture'}):make();return worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/callback?code=fixture&state='+state,{headers:{cookie:'nexo_state='+state+'; nexo_pkce='+verifier}}),config);};
+ try{
+ for(const make of [()=>Response.json({code:10007},{status:404}),()=>Response.json({code:50001},{status:403}),()=>Response.json({},{status:429}),()=>{throw Error('transport');}]){
+  const r=await login(make);assert.equal(r.headers.get('location'),'/portal.html');
+  const session=r.headers.getSetCookie().find(x=>x.startsWith('nexo_session='));assert.ok(session);
+  const me=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:session.split(';')[0]}}),config);
+  assert.equal((await me.json()).user.role,'customer');
+  const checkout=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/customer/checkout',{method:'POST',headers:{cookie:session.split(';')[0],origin:env.PUBLIC_ORIGIN,'content-type':'application/json'},body:JSON.stringify({request_id:'nonmember-'+crypto.randomUUID(),items:[{service_id:'optiwindows',quantity:1}]})}),config);
+  assert.equal(checkout.status,403);assert.match((await checkout.json()).error,/Gabung server Discord/);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n,0);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM web_ticket_outbox').get().n,0);
+ }
+ const wrong=await login(()=>Response.json({user:{id:'555555555555555555'},roles:[role]}));assert.match(wrong.headers.get('location'),/identity_error/);
+ db.prepare("UPDATE users SET role='seller' WHERE id=?").run(id);
+ const denied=await login(()=>Response.json({},{status:429}));assert.match(denied.headers.get('location'),/membership_unavailable/);
+ assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'seller');
+ }finally{db.close();}
+});
