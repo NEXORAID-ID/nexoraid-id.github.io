@@ -88,7 +88,9 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
   if(checkGuild&&!(validId(env.OWNER_DISCORD_ID)&&user.id===env.OWNER_DISCORD_ID)){
    stage='guild_member';
    const membership=await oauthGuildMember(user.id,token.access_token,send);
-   if(membership.status===503)return fail('membership_unavailable',{status:membership.upstreamStatus||0,reason_code:membership.reason});
+   if(membership.status!==200)report({stage,reason:'membership_not_verified',status:membership.upstreamStatus||0,reason_code:membership.reason});
+   // Discord identity is independent of guild membership. The callback below
+   // may admit an ordinary customer but never grant an unverified staff role.
    return {user,membership};
   }
   return {user};
@@ -186,6 +188,12 @@ async function handle(r,env){
   // Discord's exact PENJOKI role can authorize a worker; management/seller
   // still require existing owner-approved D1 grants. Never infer owner.
   const workerVerified=!isOwner&&discordWorkerRole(result.membership);
+  if(!isOwner&&result.membership?.status!==200){
+   const previous=await env.DB.prepare('SELECT '+teamRoleSql+' FROM users u WHERE u.id=?').bind(user.id).first();
+   // Existing privileged grants must not become accessible on unverifiable membership.
+   // A confirmed departure retains the existing worker downgrade transaction.
+   if(previous&&roleFor({...previous,id:user.id},env)!=='customer'&&!(previous.role==='worker'&&result.membership?.reason==='NOT_MEMBER'))return loginFailure('membership_unavailable');
+  }
   const sync=isOwner?[]:workerRoleSyncStatements(env.DB,user.id,workerVerified,t);
   // Bound automatically synced worker sessions; a fresh OAuth member check is
   // required to renew. Old sessions are revoked atomically on role changes.
@@ -212,6 +220,10 @@ async function handle(r,env){
  if(p==='/api/auth/logout'&&m==='POST'){
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(getCookie(r,'nexo_session'))).run();
   const response=json({ok:true});response.headers.append('set-cookie',cookie('nexo_session','',0));return response;
+ }
+ if(p==='/api/me/discord-membership'&&m==='GET'&&!bot){
+  const check=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
+  return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
  }
  if(p==='/api/me'&&m==='GET'){const earned=await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned)}});}
  if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});response.headers.append('set-cookie',cookie('nexo_session','',0));return response;}

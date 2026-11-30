@@ -48,6 +48,18 @@ test('actual OAuth callback creates verified worker session and /api/me resolves
  const failed=await callback();assert.match(failed.headers.get('location'),/membership_unavailable/);
  assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'worker');
  assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions').get().n,1);
+ // New account can log in despite an unavailable guild lookup, with no staff grant.
+ const newcomer='666666666666666666';
+ for(const status of [404,403,429]){
+  calls=0;config.DISCORD_OAUTH_FETCH=async()=>++calls===1?Response.json({access_token:'fixture'}):calls===2?Response.json({id:newcomer,username:'new'}):Response.json(status===404?{code:10007}:{},{status});
+  const entry=await callback();assert.equal(entry.headers.get('location'),'/portal.html');
+  const cookie=entry.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];
+  const me=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie}}),config);assert.equal((await me.json()).user.role,'customer');
+  config.DISCORD_MEMBERSHIP_BOT_TOKEN='fixture';config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({code:10007},{status:404});
+  const membership=()=>worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me/discord-membership',{headers:{cookie}}),config);
+  assert.deepEqual(await (await membership()).json(),{membership:'not_joined'});
+  config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({user:{id:newcomer},roles:[]});assert.deepEqual(await (await membership()).json(),{membership:'joined'});
+ }
  }finally{db.close();}
 });
 test('runtime membership diagnostic requires exact owner and actor key; no arbitrary lookup or data exposure',async()=>{
