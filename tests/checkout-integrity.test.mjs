@@ -49,3 +49,15 @@ test('quota and disabled catalog roll back entire group including audit and tick
  assert.equal(f.db.prepare('SELECT count(*) n FROM orders').get().n,5);
  }finally{f.db.close();}
 });
+
+test('nonmember and unavailable Discord membership can checkout; outbox and replay remain atomic',async()=>{
+ const f=await fixture();try{
+ let lookups=0;f.env.DISCORD_MEMBERSHIP_FETCH=async()=>{lookups++;return Response.json({code:10007},{status:404});};
+ const r=await f.call('nonmember-request-0001');assert.equal(r.status,201);const a=await r.json();
+ f.env.DISCORD_MEMBERSHIP_FETCH=async()=>{lookups++;throw Error('unavailable');};
+ const replay=await f.call('nonmember-request-0001',{single:true});assert.equal(replay.status,200);assert.equal((await replay.json()).order.id,a.orders[0].id);
+ assert.equal((await f.call('nonmember-request-0002',{single:true})).status,201);
+ assert.equal(lookups,0);assert.equal(f.db.prepare('SELECT COUNT(*) n FROM orders').get().n,2);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM web_ticket_outbox WHERE delivered_at IS NULL').get().n,2);
+ }finally{f.db.close();}
+});
