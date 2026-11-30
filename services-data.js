@@ -4884,14 +4884,14 @@ services.push(...[
   }
 ]);
 
-// New digital product candidates. Published prices are retail only; no supplier cost data.
+// On-demand digital product candidates. Public retail prices only; never embed supplier cost.
 services.push(...[
   {
     "id": "digital-expressvpn",
     "category": "software",
     "icon": "🔒",
     "name": "ExpressVPN",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
     "price": "Mulai Rp14.000",
     "details": [
@@ -4908,8 +4908,16 @@ services.push(...[
         "VPN"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -4919,7 +4927,7 @@ services.push(...[
     "category": "software",
     "icon": "🔒",
     "name": "ExpressVPN — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
     "price": "Rp14.000",
     "details": [
@@ -4932,8 +4940,16 @@ services.push(...[
         "VPN"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -4943,7 +4959,7 @@ services.push(...[
     "category": "software",
     "icon": "🔒",
     "name": "ExpressVPN — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
     "price": "Rp17.000",
     "details": [
@@ -4956,8 +4972,16 @@ services.push(...[
         "VPN"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -4966,7 +4990,7 @@ services.push(...[
     "category": "software",
     "icon": "🔒",
     "name": "Surfshark",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
     "price": "Mulai Rp10.000",
     "details": [
@@ -4979,8 +5003,16 @@ services.push(...[
         "VPN"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -4990,7 +5022,7 @@ services.push(...[
     "category": "software",
     "icon": "🔒",
     "name": "Surfshark — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
     "price": "Rp10.000",
     "details": [
@@ -5003,8 +5035,16 @@ services.push(...[
         "VPN"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5013,7 +5053,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Mulai Rp57.000",
     "details": [
@@ -5046,8 +5086,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5057,7 +5105,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 1 bulan",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Rp57.000",
     "details": [
@@ -5070,8 +5118,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5081,7 +5137,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 2 bulan",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Rp100.000",
     "details": [
@@ -5094,8 +5150,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5105,7 +5169,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 3 bulan",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Rp163.000",
     "details": [
@@ -5118,8 +5182,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5129,7 +5201,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign — iPad · 1 tahun · garansi 10 bulan",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Rp163.000",
     "details": [
@@ -5142,8 +5214,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5153,7 +5233,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 6 bulan",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Rp250.000",
     "details": [
@@ -5166,8 +5246,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5177,7 +5265,7 @@ services.push(...[
     "category": "mobile",
     "icon": "📱",
     "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 10 bulan",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
     "price": "Rp313.000",
     "details": [
@@ -5190,8 +5278,16 @@ services.push(...[
         "iOS"
       ],
       [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
         "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5200,7 +5296,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Mulai Rp57.000",
     "details": [
@@ -5237,12 +5333,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5252,7 +5356,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Honor · 5 bintang",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp57.000",
     "details": [
@@ -5265,12 +5369,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5280,7 +5392,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Immortal · 3 bintang",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp63.000",
     "details": [
@@ -5293,12 +5405,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5308,7 +5428,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Glory · 5 bintang",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp75.000",
     "details": [
@@ -5321,12 +5441,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5336,7 +5464,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Legend ke Mythic",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp113.000",
     "details": [
@@ -5349,12 +5477,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5364,7 +5500,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Epic ke Legend",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp125.000",
     "details": [
@@ -5377,12 +5513,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5392,7 +5536,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Full grading",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp125.000",
     "details": [
@@ -5405,12 +5549,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5420,7 +5572,7 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Joki Mobile Legends — Epic ke Mythic",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
     "price": "Rp188.000",
     "details": [
@@ -5433,12 +5585,20 @@ services.push(...[
         "Mobile Legends"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Keamanan",
         "Jangan kirim kata sandi atau OTP melalui website."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5447,7 +5607,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Phantom",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp100.000",
     "details": [
@@ -5468,12 +5628,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5483,7 +5651,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Phantom — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp100.000",
     "details": [
@@ -5496,12 +5664,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5511,7 +5687,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Phantom — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp313.000",
     "details": [
@@ -5524,12 +5700,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5539,7 +5723,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Phantom — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp525.000",
     "details": [
@@ -5552,12 +5736,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5566,7 +5758,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Vantix",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp38.000",
     "details": [
@@ -5591,12 +5783,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5606,7 +5806,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Vantix — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp38.000",
     "details": [
@@ -5619,12 +5819,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5634,7 +5842,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Vantix — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp88.000",
     "details": [
@@ -5647,12 +5855,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5662,7 +5878,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Vantix — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp188.000",
     "details": [
@@ -5675,12 +5891,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5690,7 +5914,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Vantix — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp375.000",
     "details": [
@@ -5703,12 +5927,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5717,7 +5949,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Neverlose",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp38.000",
     "details": [
@@ -5738,12 +5970,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5753,7 +5993,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Neverlose — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp38.000",
     "details": [
@@ -5766,12 +6006,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5781,7 +6029,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Neverlose — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp113.000",
     "details": [
@@ -5794,12 +6042,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5809,7 +6065,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Neverlose — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp275.000",
     "details": [
@@ -5822,12 +6078,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5836,7 +6100,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — NexOS",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -5865,12 +6129,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5880,7 +6152,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — NexOS — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp32.000",
     "details": [
@@ -5893,12 +6165,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5908,7 +6188,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — NexOS — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -5921,12 +6201,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5936,7 +6224,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — NexOS — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp125.000",
     "details": [
@@ -5949,12 +6237,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5964,7 +6260,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — NexOS — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp213.000",
     "details": [
@@ -5977,12 +6273,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -5992,7 +6296,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — NexOS — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp350.000",
     "details": [
@@ -6005,12 +6309,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6019,7 +6331,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Star",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -6040,12 +6352,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6055,7 +6375,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Star — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -6068,12 +6388,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6083,7 +6411,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Star — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp188.000",
     "details": [
@@ -6096,12 +6424,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6111,7 +6447,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Star — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp375.000",
     "details": [
@@ -6124,12 +6460,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6138,7 +6482,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp20.000",
     "details": [
@@ -6171,12 +6515,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6186,7 +6538,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp20.000",
     "details": [
@@ -6199,12 +6551,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6214,7 +6574,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp32.000",
     "details": [
@@ -6227,12 +6587,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6242,7 +6610,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -6255,12 +6623,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6270,7 +6646,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp125.000",
     "details": [
@@ -6283,12 +6659,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6298,7 +6682,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp225.000",
     "details": [
@@ -6311,12 +6695,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6326,7 +6718,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Exmods — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp300.000",
     "details": [
@@ -6339,12 +6731,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6353,7 +6753,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp20.000",
     "details": [
@@ -6386,12 +6786,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6401,7 +6809,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+ — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp20.000",
     "details": [
@@ -6414,12 +6822,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6429,7 +6845,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+ — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp32.000",
     "details": [
@@ -6442,12 +6858,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6457,7 +6881,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+ — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -6470,12 +6894,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6485,7 +6917,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+ — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp125.000",
     "details": [
@@ -6498,12 +6930,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6513,7 +6953,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+ — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp225.000",
     "details": [
@@ -6526,12 +6966,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6541,7 +6989,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Morella ML+ — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp313.000",
     "details": [
@@ -6554,12 +7002,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6568,7 +7024,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp20.000",
     "details": [
@@ -6601,12 +7057,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6616,7 +7080,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+ — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp20.000",
     "details": [
@@ -6629,12 +7093,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6644,7 +7116,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+ — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp32.000",
     "details": [
@@ -6657,12 +7129,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6672,7 +7152,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+ — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -6685,12 +7165,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6700,7 +7188,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+ — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp125.000",
     "details": [
@@ -6713,12 +7201,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6728,7 +7224,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+ — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp225.000",
     "details": [
@@ -6741,12 +7237,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6756,7 +7260,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Meta+ — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp338.000",
     "details": [
@@ -6769,12 +7273,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6783,7 +7295,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Premium",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -6812,12 +7324,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6827,7 +7347,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Premium — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp32.000",
     "details": [
@@ -6840,12 +7360,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6855,7 +7383,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Premium — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -6868,12 +7396,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6883,7 +7419,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Premium — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp125.000",
     "details": [
@@ -6896,12 +7432,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6911,7 +7455,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Premium — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp225.000",
     "details": [
@@ -6924,12 +7468,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6939,7 +7491,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Premium — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp313.000",
     "details": [
@@ -6952,12 +7504,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -6966,7 +7526,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Chronos",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -6995,12 +7555,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7010,7 +7578,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Chronos — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp32.000",
     "details": [
@@ -7023,12 +7591,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7038,7 +7614,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Chronos — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp63.000",
     "details": [
@@ -7051,12 +7627,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7066,7 +7650,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Chronos — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp125.000",
     "details": [
@@ -7079,12 +7663,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7094,7 +7686,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Chronos — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp225.000",
     "details": [
@@ -7107,12 +7699,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7122,7 +7722,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Chronos — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
     "price": "Rp313.000",
     "details": [
@@ -7135,12 +7735,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7169,7 +7777,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Senju",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -7198,12 +7806,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7212,7 +7828,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Ultra",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -7241,12 +7857,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7255,7 +7879,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp9.000",
     "details": [
@@ -7296,12 +7920,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7330,7 +7962,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client Proxy",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp20.000",
     "details": [
@@ -7355,12 +7987,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7369,7 +8009,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — HG",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp50.000",
     "details": [
@@ -7390,12 +8030,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7404,7 +8052,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client APK Mod",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp20.000",
     "details": [
@@ -7433,12 +8081,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7447,7 +8103,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Fluorite",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -7468,12 +8124,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7482,7 +8146,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zolo",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -7511,12 +8175,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7525,7 +8197,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Shield",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp50.000",
     "details": [
@@ -7546,12 +8218,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7560,7 +8240,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — King Mod",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp50.000",
     "details": [
@@ -7581,12 +8261,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7595,7 +8283,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Wolf",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -7616,12 +8304,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7630,7 +8326,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Star",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -7651,12 +8347,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7665,7 +8369,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Oasis",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp88.000",
     "details": [
@@ -7686,12 +8390,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7700,7 +8412,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — VNHAX",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp75.000",
     "details": [
@@ -7721,12 +8433,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7735,7 +8455,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zero",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -7752,12 +8472,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7766,7 +8494,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — NexOS",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -7795,12 +8523,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7809,7 +8545,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Fluorite",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp75.000",
     "details": [
@@ -7830,12 +8566,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7844,7 +8588,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Senju",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -7865,12 +8609,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7879,7 +8631,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Ball",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp150.000",
     "details": [
@@ -7900,12 +8652,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7914,7 +8674,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wizard",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp82.000",
     "details": [
@@ -7935,12 +8695,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7949,7 +8717,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wolf",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp50.000",
     "details": [
@@ -7970,12 +8738,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -7984,7 +8760,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Star",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -8005,12 +8781,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8019,7 +8803,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — PSH4X",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp313.000",
     "details": [
@@ -8032,12 +8816,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8066,7 +8858,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp25.000",
     "details": [
@@ -8099,12 +8891,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8113,7 +8913,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Ultra Plugin",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -8142,12 +8942,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8156,7 +8964,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -8189,12 +8997,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8203,7 +9019,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Star",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -8224,12 +9040,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8258,7 +9082,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Magic Chess Gogo — Ultra Plugin",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -8275,12 +9099,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8289,7 +9121,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Contra Mods",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -8310,12 +9142,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8344,7 +9184,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Forward Assault",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -8369,12 +9209,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8503,7 +9351,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Golden X Files",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp32.000",
     "details": [
@@ -8524,12 +9372,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8538,7 +9394,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Morella",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -8559,12 +9415,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8593,7 +9457,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Zero",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp63.000",
     "details": [
@@ -8610,12 +9474,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8624,7 +9496,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Gold",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Mulai Rp200.000",
     "details": [
@@ -8645,12 +9517,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8916,7 +9796,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Senju — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -8929,12 +9809,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8944,7 +9832,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Senju — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -8957,12 +9845,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -8972,7 +9868,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Senju — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -8985,12 +9881,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9000,7 +9904,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Senju — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp219.000",
     "details": [
@@ -9013,12 +9917,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9028,7 +9940,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Senju — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp313.000",
     "details": [
@@ -9041,12 +9953,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9056,7 +9976,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Ultra — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -9069,12 +9989,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9084,7 +10012,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Ultra — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -9097,12 +10025,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9112,7 +10048,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Ultra — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -9125,12 +10061,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9140,7 +10084,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Ultra — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp200.000",
     "details": [
@@ -9153,12 +10097,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9168,7 +10120,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Ultra — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp313.000",
     "details": [
@@ -9181,12 +10133,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9196,7 +10156,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 1 jam",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp9.000",
     "details": [
@@ -9209,12 +10169,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9224,7 +10192,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 3 jam",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp11.000",
     "details": [
@@ -9237,12 +10205,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9252,7 +10228,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 6 jam",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp18.000",
     "details": [
@@ -9265,12 +10241,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9280,7 +10264,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 12 jam",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp23.000",
     "details": [
@@ -9293,12 +10277,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9308,7 +10300,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -9321,12 +10313,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9336,7 +10336,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp57.000",
     "details": [
@@ -9349,12 +10349,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9364,7 +10372,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -9377,12 +10385,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9392,7 +10408,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Rezzx — 10 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp163.000",
     "details": [
@@ -9405,12 +10421,20 @@ services.push(...[
         "Android / iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9420,7 +10444,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client Proxy — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp20.000",
     "details": [
@@ -9433,12 +10457,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9448,7 +10480,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client Proxy — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -9461,12 +10493,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9476,7 +10516,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client Proxy — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -9489,12 +10529,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9504,7 +10552,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client Proxy — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp163.000",
     "details": [
@@ -9517,12 +10565,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9532,7 +10588,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — HG — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp50.000",
     "details": [
@@ -9545,12 +10601,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9560,7 +10624,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — HG — 10 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp100.000",
     "details": [
@@ -9573,12 +10637,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9588,7 +10660,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — HG — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -9601,12 +10673,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9616,7 +10696,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client APK Mod — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp20.000",
     "details": [
@@ -9629,12 +10709,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9644,7 +10732,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client APK Mod — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -9657,12 +10745,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9672,7 +10768,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client APK Mod — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -9685,12 +10781,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9700,7 +10804,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client APK Mod — 15 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp107.000",
     "details": [
@@ -9713,12 +10817,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9728,7 +10840,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Drip Client APK Mod — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp163.000",
     "details": [
@@ -9741,12 +10853,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9756,7 +10876,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Fluorite — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -9769,12 +10889,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9784,7 +10912,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Fluorite — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -9797,12 +10925,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9812,7 +10948,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Fluorite — 31 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp438.000",
     "details": [
@@ -9825,12 +10961,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9840,7 +10984,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zolo — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -9853,12 +10997,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9868,7 +11020,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zolo — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -9881,12 +11033,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9896,7 +11056,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zolo — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp100.000",
     "details": [
@@ -9909,12 +11069,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9924,7 +11092,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zolo — 14 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp175.000",
     "details": [
@@ -9937,12 +11105,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9952,7 +11128,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zolo — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp225.000",
     "details": [
@@ -9965,12 +11141,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -9980,7 +11164,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Shield — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp50.000",
     "details": [
@@ -9993,12 +11177,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10008,7 +11200,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Shield — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp163.000",
     "details": [
@@ -10021,12 +11213,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10036,7 +11236,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Shield — ASTRA 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp350.000",
     "details": [
@@ -10049,12 +11249,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10064,7 +11272,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — King Mod — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp50.000",
     "details": [
@@ -10077,12 +11285,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10092,7 +11308,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — King Mod — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -10105,12 +11321,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10120,7 +11344,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — King Mod — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp438.000",
     "details": [
@@ -10133,12 +11357,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10148,7 +11380,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Wolf — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -10161,12 +11393,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10176,7 +11416,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Wolf — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -10189,12 +11429,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10204,7 +11452,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Wolf — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp438.000",
     "details": [
@@ -10217,12 +11465,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10232,7 +11488,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Star — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -10245,12 +11501,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10260,7 +11524,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Star — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -10273,12 +11537,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10288,7 +11560,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Star — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp375.000",
     "details": [
@@ -10301,12 +11573,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10316,7 +11596,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Oasis — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp88.000",
     "details": [
@@ -10329,12 +11609,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10344,7 +11632,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Oasis — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp250.000",
     "details": [
@@ -10357,12 +11645,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10372,7 +11668,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Oasis — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp475.000",
     "details": [
@@ -10385,12 +11681,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10400,7 +11704,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — VNHAX — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp75.000",
     "details": [
@@ -10413,12 +11717,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10428,7 +11740,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — VNHAX — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -10441,12 +11753,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10456,7 +11776,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — VNHAX — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp475.000",
     "details": [
@@ -10469,12 +11789,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10484,7 +11812,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zero — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -10497,12 +11825,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10512,7 +11848,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "PUBG Mobile — Zero — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp375.000",
     "details": [
@@ -10525,12 +11861,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10540,7 +11884,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp25.000",
     "details": [
@@ -10553,12 +11897,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10568,7 +11920,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp44.000",
     "details": [
@@ -10581,12 +11933,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10596,7 +11956,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -10609,12 +11969,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10624,7 +11992,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -10637,12 +12005,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10652,7 +12028,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp313.000",
     "details": [
@@ -10665,12 +12041,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10680,7 +12064,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Attic — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp350.000",
     "details": [
@@ -10693,12 +12077,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10708,7 +12100,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Ultra Plugin — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -10721,12 +12113,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10736,7 +12136,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Ultra Plugin — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -10749,12 +12149,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10764,7 +12172,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Ultra Plugin — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -10777,12 +12185,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10792,7 +12208,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Ultra Plugin — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp225.000",
     "details": [
@@ -10805,12 +12221,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10820,7 +12244,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Ultra Plugin — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp313.000",
     "details": [
@@ -10833,12 +12257,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10848,7 +12280,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — NexOS — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -10861,12 +12293,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10876,7 +12316,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — NexOS — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -10889,12 +12329,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10904,7 +12352,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — NexOS — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -10917,12 +12365,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10932,7 +12388,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — NexOS — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp213.000",
     "details": [
@@ -10945,12 +12401,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10960,7 +12424,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — NexOS — 90 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp350.000",
     "details": [
@@ -10973,12 +12437,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -10988,7 +12460,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Fluorite — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp75.000",
     "details": [
@@ -11001,12 +12473,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11016,7 +12496,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Fluorite — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp207.000",
     "details": [
@@ -11029,12 +12509,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11044,7 +12532,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Fluorite — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp500.000",
     "details": [
@@ -11057,12 +12545,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11072,7 +12568,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Senju — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -11085,12 +12581,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11100,7 +12604,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Senju — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11113,12 +12617,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11128,7 +12640,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Senju — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -11141,12 +12653,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11156,7 +12676,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Ball — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp150.000",
     "details": [
@@ -11169,12 +12689,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11184,7 +12712,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Ball — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp350.000",
     "details": [
@@ -11197,12 +12725,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11212,7 +12748,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Ball — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp600.000",
     "details": [
@@ -11225,12 +12761,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11240,7 +12784,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wizard — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp82.000",
     "details": [
@@ -11253,12 +12797,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11268,7 +12820,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wizard — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp225.000",
     "details": [
@@ -11281,12 +12833,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11296,7 +12856,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wizard — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp475.000",
     "details": [
@@ -11309,12 +12869,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11324,7 +12892,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wolf — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp50.000",
     "details": [
@@ -11337,12 +12905,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11352,7 +12928,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wolf — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp163.000",
     "details": [
@@ -11365,12 +12941,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11380,7 +12964,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Wolf — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp313.000",
     "details": [
@@ -11393,12 +12977,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11408,7 +13000,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Star — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11421,12 +13013,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11436,7 +13036,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Star — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -11449,12 +13049,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11464,7 +13072,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Star — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp350.000",
     "details": [
@@ -11477,12 +13085,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11492,7 +13108,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — PSH4X — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp313.000",
     "details": [
@@ -11505,12 +13121,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11520,7 +13144,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -11533,12 +13157,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11548,7 +13180,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11561,12 +13193,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11576,7 +13216,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp100.000",
     "details": [
@@ -11589,12 +13229,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11604,7 +13252,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo — 14 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp175.000",
     "details": [
@@ -11617,12 +13265,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11632,7 +13288,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp225.000",
     "details": [
@@ -11645,12 +13301,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11660,7 +13324,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Zolo — 60 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp338.000",
     "details": [
@@ -11673,12 +13337,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11688,7 +13360,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Star — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11701,12 +13373,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11716,7 +13396,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Star — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -11729,12 +13409,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11744,7 +13432,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Delta Force — Star — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp375.000",
     "details": [
@@ -11757,12 +13445,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11772,7 +13468,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Magic Chess Gogo — Ultra Plugin — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -11785,12 +13481,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11800,7 +13504,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Magic Chess Gogo — Ultra Plugin — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11813,12 +13517,20 @@ services.push(...[
         "Android"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11828,7 +13540,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Contra Mods — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11841,12 +13553,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11856,7 +13576,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Contra Mods — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -11869,12 +13589,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11884,7 +13612,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Contra Mods — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -11897,12 +13625,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11912,7 +13648,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Forward Assault — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -11925,12 +13661,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11940,7 +13684,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Forward Assault — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -11953,12 +13697,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11968,7 +13720,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Forward Assault — 14 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp94.000",
     "details": [
@@ -11981,12 +13733,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -11996,7 +13756,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Forward Assault — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -12009,12 +13769,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12024,7 +13792,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Morella — 4 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -12037,12 +13805,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12052,7 +13828,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Morella — 9 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -12065,12 +13841,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12080,7 +13864,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Morella — 33 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp188.000",
     "details": [
@@ -12093,12 +13877,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12108,7 +13900,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Golden X Files — 3 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp32.000",
     "details": [
@@ -12121,12 +13913,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12136,7 +13936,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Golden X Files — 7 + 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -12149,12 +13949,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12164,7 +13972,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Golden X Files — 30 + 2 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp125.000",
     "details": [
@@ -12177,12 +13985,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12192,7 +14008,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Gold — 7 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp200.000",
     "details": [
@@ -12205,12 +14021,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12220,7 +14044,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Gold — 15 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp325.000",
     "details": [
@@ -12233,12 +14057,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12248,7 +14080,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Gold — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp475.000",
     "details": [
@@ -12261,12 +14093,20 @@ services.push(...[
         "Konfirmasi"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12276,7 +14116,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Zero — 1 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp63.000",
     "details": [
@@ -12289,12 +14129,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   },
@@ -12304,7 +14152,7 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Zero — 30 hari",
-    "badge": "DIGITAL",
+    "badge": "PRE-ORDER",
     "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
     "price": "Rp375.000",
     "details": [
@@ -12317,12 +14165,20 @@ services.push(...[
         "iOS"
       ],
       [
-        "Proses",
-        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
-      ],
-      [
         "Risiko",
         "Tidak ada jaminan bebas sanksi akun."
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
       ]
     ]
   }
