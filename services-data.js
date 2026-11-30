@@ -7759,16 +7759,24 @@ services.push(...[
     "name": "Mobile Legends — Fluorite",
     "badge": "MAINTENANCE",
     "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
+    "price": "Maintenance",
     "orderable": false,
     "details": [
       [
-        "Platform",
-        "iOS"
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "31 hari",
+        "Rp438.000"
       ],
       [
         "Status",
-        "Maintenance supplier; checkout ditutup."
+        "Maintenance; harga indikatif, checkout ditutup."
       ]
     ]
   },
@@ -8840,16 +8848,20 @@ services.push(...[
     "name": "8 Ball Pool — Easy Victory",
     "badge": "MAINTENANCE",
     "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
+    "price": "Maintenance",
     "orderable": false,
     "details": [
       [
-        "Platform",
-        "Konfirmasi"
+        "7 hari",
+        "Rp200.000"
+      ],
+      [
+        "30 hari",
+        "Rp500.000"
       ],
       [
         "Status",
-        "Maintenance supplier; checkout ditutup."
+        "Maintenance; harga indikatif, checkout ditutup."
       ]
     ]
   },
@@ -9231,18 +9243,41 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Point Blank — VVIP Mods",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp32.000",
     "details": [
+      [
+        "5 hari",
+        "Rp32.000"
+      ],
+      [
+        "10 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
       [
         "Platform",
         "PC"
       ],
       [
-        "Status",
-        "Halaman harga dibatasi verifikasi akses."
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -9271,18 +9306,37 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Akun MLBB Server 5K",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp44.000",
     "details": [
+      [
+        "GM Server 5K",
+        "Rp44.000"
+      ],
+      [
+        "Epic Server 5K",
+        "Rp57.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Belum tersedia untuk dipesan"
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -9291,18 +9345,41 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "AOV Mods",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp32.000",
     "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Supplier belum menyediakan varian."
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -9311,18 +9388,45 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Farlight 84 — Senju",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp32.000",
     "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Belum tersedia untuk dipesan"
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -9331,18 +9435,37 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Golden Room Info",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
     "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Belum tersedia untuk dipesan"
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -9437,18 +9560,37 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "COD Mobile — Exmod",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp63.000",
     "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Halaman harga dibatasi verifikasi akses."
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -14179,6 +14321,3344 @@ services.push(...[
       [
         "Pengiriman",
         "Melalui tiket Discord setelah produk tersedia; durasi proses bergantung pada penyedia."
+      ]
+    ]
+  },
+  {
+    "id": "digital-pb-vvip-v-1",
+    "parent_id": "digital-pb-vvip",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Point Blank — VVIP Mods — 5 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "5 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "PC"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-pb-vvip-v-2",
+    "parent_id": "digital-pb-vvip",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Point Blank — VVIP Mods — 10 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "10 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "PC"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-pb-vvip-v-3",
+    "parent_id": "digital-pb-vvip",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Point Blank — VVIP Mods — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "PC"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-account-v-1",
+    "parent_id": "digital-mlbb-account",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Akun MLBB Server 5K — GM Server 5K",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp44.000",
+    "details": [
+      [
+        "GM Server 5K",
+        "Rp44.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-account-v-2",
+    "parent_id": "digital-mlbb-account",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Akun MLBB Server 5K — Epic Server 5K",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp57.000",
+    "details": [
+      [
+        "Epic Server 5K",
+        "Rp57.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-v-1",
+    "parent_id": "digital-aov",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "AOV Mods — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-v-2",
+    "parent_id": "digital-aov",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "AOV Mods — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-v-3",
+    "parent_id": "digital-aov",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "AOV Mods — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-farlight-senju-v-1",
+    "parent_id": "digital-farlight-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Farlight 84 — Senju — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-farlight-senju-v-2",
+    "parent_id": "digital-farlight-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Farlight 84 — Senju — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-farlight-senju-v-3",
+    "parent_id": "digital-farlight-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Farlight 84 — Senju — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-farlight-senju-v-4",
+    "parent_id": "digital-farlight-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Farlight 84 — Senju — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-room-v-1",
+    "parent_id": "digital-golden-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden Room Info — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-room-v-2",
+    "parent_id": "digital-golden-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden Room Info — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-exmod-v-1",
+    "parent_id": "digital-codm-exmod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Exmod — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-exmod-v-2",
+    "parent_id": "digital-codm-exmod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Exmod — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Senju",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp325.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-senju-v-1",
+    "parent_id": "digital-aov-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Senju — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-senju-v-2",
+    "parent_id": "digital-aov-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Senju — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-senju-v-3",
+    "parent_id": "digital-aov-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Senju — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-senju-v-4",
+    "parent_id": "digital-aov-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Senju — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-senju-v-5",
+    "parent_id": "digital-aov-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Senju — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp325.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp325.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Senju",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "180 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-senju-v-1",
+    "parent_id": "digital-codm-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Senju — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-senju-v-2",
+    "parent_id": "digital-codm-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Senju — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-senju-v-3",
+    "parent_id": "digital-codm-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Senju — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-senju-v-4",
+    "parent_id": "digital-codm-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Senju — 180 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "180 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-silver",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Silver",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp82.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp82.000"
+      ],
+      [
+        "15 hari",
+        "Rp150.000"
+      ],
+      [
+        "30 hari",
+        "Rp200.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-silver-v-1",
+    "parent_id": "digital-8ball-snake-silver",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Silver — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp82.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp82.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-silver-v-2",
+    "parent_id": "digital-8ball-snake-silver",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Silver — 15 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp150.000",
+    "details": [
+      [
+        "15 hari",
+        "Rp150.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-silver-v-3",
+    "parent_id": "digital-8ball-snake-silver",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Silver — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp200.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp200.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star Room Only (DK)",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-room-v-1",
+    "parent_id": "digital-mlbb-star-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star Room Only (DK) — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-room-v-2",
+    "parent_id": "digital-mlbb-star-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star Room Only (DK) — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-room-v-3",
+    "parent_id": "digital-mlbb-star-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star Room Only (DK) — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-room-v-4",
+    "parent_id": "digital-mlbb-star-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star Room Only (DK) — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic DK Room Info",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-room-v-1",
+    "parent_id": "digital-mlbb-fnatic-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic DK Room Info — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-room-v-2",
+    "parent_id": "digital-mlbb-fnatic-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic DK Room Info — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-room-v-3",
+    "parent_id": "digital-mlbb-fnatic-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic DK Room Info — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-room-v-4",
+    "parent_id": "digital-mlbb-fnatic-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic DK Room Info — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-golden",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Golden",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp15.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp15.000"
+      ],
+      [
+        "3 hari",
+        "Rp25.000"
+      ],
+      [
+        "9 hari",
+        "Rp63.000"
+      ],
+      [
+        "35 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-golden-v-1",
+    "parent_id": "digital-8ball-golden",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Golden — 1 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp15.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp15.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-golden-v-2",
+    "parent_id": "digital-8ball-golden",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Golden — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp25.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp25.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-golden-v-3",
+    "parent_id": "digital-8ball-golden",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Golden — 9 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "9 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-golden-v-4",
+    "parent_id": "digital-8ball-golden",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Golden — 35 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "35 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella DK Room Info",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-room-v-1",
+    "parent_id": "digital-mlbb-morella-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella DK Room Info — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-room-v-2",
+    "parent_id": "digital-mlbb-morella-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella DK Room Info — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-room-v-3",
+    "parent_id": "digital-mlbb-morella-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella DK Room Info — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-room-v-4",
+    "parent_id": "digital-mlbb-morella-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella DK Room Info — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp338.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple-v-1",
+    "parent_id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple — 1 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple-v-2",
+    "parent_id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple-v-3",
+    "parent_id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple-v-4",
+    "parent_id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple-v-5",
+    "parent_id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fnatic-simple-v-6",
+    "parent_id": "digital-mlbb-fnatic-simple",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fnatic Simple — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp338.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp338.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-hok-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Honor of Kings — Senju",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp32.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp32.000"
+      ],
+      [
+        "30 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-hok-senju-v-1",
+    "parent_id": "digital-hok-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Honor of Kings — Senju — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-hok-senju-v-2",
+    "parent_id": "digital-hok-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Honor of Kings — Senju — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-arrow-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Arrow DK (Ifileshack)",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-arrow-room-v-1",
+    "parent_id": "digital-mlbb-arrow-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Arrow DK (Ifileshack) — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-arrow-room-v-2",
+    "parent_id": "digital-mlbb-arrow-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Arrow DK (Ifileshack) — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-arrow-room-v-3",
+    "parent_id": "digital-mlbb-arrow-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Arrow DK (Ifileshack) — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-arrow-room-v-4",
+    "parent_id": "digital-mlbb-arrow-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Arrow DK (Ifileshack) — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz DK",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-room-v-1",
+    "parent_id": "digital-mlbb-runemodz-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz DK — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-room-v-2",
+    "parent_id": "digital-mlbb-runemodz-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz DK — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-room-v-3",
+    "parent_id": "digital-mlbb-runemodz-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz DK — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-room-v-4",
+    "parent_id": "digital-mlbb-runemodz-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz DK — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-br-mod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — BR Mod",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp38.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp38.000"
+      ],
+      [
+        "7 hari",
+        "Rp75.000"
+      ],
+      [
+        "30 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-br-mod-v-1",
+    "parent_id": "digital-ff-br-mod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — BR Mod — 1 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp38.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp38.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-br-mod-v-2",
+    "parent_id": "digital-ff-br-mod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — BR Mod — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp75.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp75.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-br-mod-v-3",
+    "parent_id": "digital-ff-br-mod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — BR Mod — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp338.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-v-1",
+    "parent_id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz — 1 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-v-2",
+    "parent_id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz — 3 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-v-3",
+    "parent_id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-v-4",
+    "parent_id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-v-5",
+    "parent_id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-runemodz-v-6",
+    "parent_id": "digital-mlbb-runemodz",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Runemodz — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp338.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp338.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ DK Room Info",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Mulai Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-room-v-1",
+    "parent_id": "digital-mlbb-meta-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ DK Room Info — 7 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp50.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp50.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-room-v-2",
+    "parent_id": "digital-mlbb-meta-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ DK Room Info — 30 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-room-v-3",
+    "parent_id": "digital-mlbb-meta-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ DK Room Info — 60 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-room-v-4",
+    "parent_id": "digital-mlbb-meta-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ DK Room Info — 90 hari",
+    "badge": "PRE-ORDER",
+    "desc": "Produk digital pihak ketiga sesuai paket. Pengadaan sesuai permintaan, tunduk pada ketentuan penyedia dan game.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Model layanan",
+        "Pre-order sesuai permintaan; bukan stok siap kirim."
+      ],
+      [
+        "Proses",
+        "Ketersediaan dan ketentuan dikonfirmasi sebelum pembayaran. Pengadaan dimulai setelah pembayaran diverifikasi Owner."
+      ],
+      [
+        "Pengiriman",
+        "Melalui tiket Discord setelah produk tersedia."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov-topup",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Arena of Valor — Top-up",
+    "badge": "MENYUSUL",
+    "desc": "Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-dk-venture",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "DK Web Venture",
+    "badge": "MENYUSUL",
+    "desc": "Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-promo",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends Promo",
+    "badge": "MENYUSUL",
+    "desc": "Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
       ]
     ]
   }
