@@ -1,4 +1,6 @@
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
+import {directMarker,exactPaymentAmount} from './direct-checkout.mjs';
+import {manualClaimBlocked} from './worker-dispatch.mjs';
 import {PRESENCE_TTL} from './worker-dispatch.mjs';
 import {feeTrialEnabled,trialQuote} from './checkout-fee-trial.mjs';
 const staff=r=>r==='owner'||r==='management';
@@ -10,7 +12,7 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const err=(error,status)=>json({error},status);
 export function financeKind(serviceId){return serviceId==='seller'?'seller':serviceId.startsWith('gta-')?'joki':'other';}
 export function scopeFor(user){return staff(user.role)?{where:'1=1',args:[]}:user.role==='worker'?{where:"(o.customer_id=? OR o.assigned_to=? OR o.status='requested')",args:[user.id,user.id]}:{where:'o.customer_id=?',args:[user.id]};}
-const orderFields="o.*,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
+const orderFields="o.*,"+directMarker+" AS direct_checkout,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
 const joins=" FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_payment_totals pt ON pt.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id";
 function redact(o,user){if(user.role==='worker'&&o.status==='requested'&&o.customer_id!==user.id)return {...o,customer_id:null};return o;}
 export async function listOrders(db,user,url){
@@ -76,6 +78,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(action==='assignable'){
   if(m!=='GET')return err('Metode tidak diizinkan.',405);
   if(!over)return err('Akses management diperlukan.',403);
+  if(await manualClaimBlocked(db,id,env))return json({workers:[],truncated:false,automatic:true});
   if(!['requested','claimed','confirmed'].includes(order.status))return json({workers:[],truncated:false});
   const rows=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN w.available=1 AND w.updated_at>? AND w.updated_at<=? THEN 1 ELSE 0 END AS available FROM users u LEFT JOIN worker_presence w ON w.worker_id=u.id WHERE u.role='worker' AND u.id<>? AND u.id<>? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) ORDER BY available DESC,u.display_name,u.id LIMIT 101").bind(now()-PRESENCE_TTL,now(),order.customer_id,env.OWNER_DISCORD_ID||'').all()).results;
   return json({workers:rows.slice(0,100),truncated:rows.length>100});
@@ -114,6 +117,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(action==='quote'){
   if(!over)return err('Akses management diperlukan.',403);
+  if(order.direct_checkout)return err('Tagihan harga tetap terkunci sejak checkout.',409);
   const kind=financeKind(order.service_id),amount=b.amount;
   if(!Number.isSafeInteger(amount)||amount<1||amount>999999999||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
   if(!['claimed','confirmed','processing'].includes(order.status))return err('Order harus sudah diambil penjoki.',409);
@@ -128,10 +132,11 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(action==='payment'){
   if(user.role!=='owner')return err('Hanya owner dapat memverifikasi pembayaran.',403);
+  if(order.direct_checkout&&(user.id!==env.OWNER_DISCORD_ID||order.payment_state!=='quoted'||!order.payment_claimed||!exactPaymentAmount(order.invoice_amount,b.amount)))return err('Hanya Owner dapat memverifikasi bukti dengan nominal persis tagihan.',409);
   const ref=typeof b.reference==='string'?b.reference.trim():'';
   if(ref.length<4||ref.length>80||!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>999999999)return err('Nominal positif dan referensi transaksi wajib.',400);
-  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,?,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND o.status IN ('claimed','confirmed','processing')) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)").bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref),user.id,'payment:verified',id,t);}
-  catch(e){if(/receipt_not_allowed|receipt_limit|cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Penerimaan tidak dapat dicatat atau referensi sudah digunakan.',409);throw e;}
+  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,?,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)").bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref),user.id,'payment:verified',id,t);}
+  catch(e){if(/direct_exact_owner_proof_required|receipt_not_allowed|receipt_limit|cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Penerimaan tidak dapat dicatat atau referensi sudah digunakan.',409);throw e;}
  }
  if(action==='evidence'){
   if(user.role!=='worker'||!assigned)return err('Hanya penjoki yang ditugaskan.',403);
@@ -141,6 +146,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(action==='assign'){
   if(!over)return err('Akses management diperlukan.',403);
+  if(await manualClaimBlocked(db,id,env))return err('Order website hanya dibagikan otomatis; penjoki tidak dapat dipilih.',409);
   if(!validId(b.worker_id)||b.worker_id===order.customer_id||b.worker_id===env.OWNER_DISCORD_ID)return err('Penjoki tidak valid.',400);
   // Override only before work starts, and never assign a management member.
   return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND customer_id<>? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(b.worker_id,t,id,b.worker_id,b.worker_id),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
