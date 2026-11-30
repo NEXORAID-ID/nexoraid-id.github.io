@@ -112,7 +112,8 @@ async function detail(id){const ticket=++detailSerial,keepExtra=detailId===id&&$
  if(own||oversees()||assigned&&user.role==='worker'){
   let linked;try{linked=await api('orders/'+id+'/ticket');}catch(e){if(sessionInvalid||ticket!==detailSerial)return;linked={sync:'needs_review'};}if(ticket!==detailSerial)return;
   const box=node('section','','timeline');box.append(node('h3','Tiket Discord'));
-  if(['queued','retrying','needs_review'].includes(linked.sync))box.append(node('p',({queued:'Menunggu sinkronisasi tiket Discord.',retrying:'Sinkronisasi sedang diulang. Pesanan tetap tercatat.',needs_review:'Tiket perlu diperiksa tim.'})[linked.sync]));
+  if(['queued','retrying','needs_review'].includes(linked.sync))box.append(node('p',({queued:'Pesanan tercatat. Jika belum join, gabung Discord agar tiket dapat dibuat.',retrying:'Pesanan tetap tercatat. Jika belum join Discord, disarankan gabung agar sinkronisasi tiket dapat dilanjutkan.',needs_review:'Tiket perlu diperiksa tim. Pesanan tetap tersedia di website.'})[linked.sync]));
+  if(own&&!linked.ticket&&['queued','retrying','needs_review'].includes(linked.sync)){const join=node('a','Gabung Discord untuk akses tiket');join.href='https://discord.gg/sBUA95rnFN';join.target='_blank';join.rel='noopener noreferrer';box.append(join);}
   if(linked.ticket){const a=node('a','Buka tiket #'+linked.ticket.ticket_id);a.href='https://discord.com/channels/'+linked.ticket.guild_id+'/'+linked.ticket.channel_id;a.target='_blank';a.rel='noopener noreferrer';box.append(a,node('p','Tautan tercatat dari bot. Status channel dapat berubah; gunakan command ulang jika perlu.'));}
   else if(own&&linked.can_link&&(!linked.sync||linked.sync==='legacy')){box.append(node('p','Jalankan perintah berikut di server Discord resmi untuk membuka atau menggunakan kembali tiket aktif:'),node('p','/weborder ticket id:'+id));button(box,'Salin command',async()=>{await navigator.clipboard.writeText('/weborder ticket id:'+id);status('Command disalin.');});const a=node('a','Buka Discord NEXORAID');a.href='/kontak.html';box.append(a);}
   else box.append(node('p','Belum ada tiket yang dikaitkan.'));
@@ -258,6 +259,7 @@ function restoreDraft(){
 function checkoutReceipt(result){
  const host=$('checkoutReceipt');host.replaceChildren();host.hidden=false;
  host.append(node('h2','Pesanan berhasil dibuat'),node('p','Pesanan sudah tercatat. Tunggu tagihan resmi sebelum transfer; pantau detail dan status tiket di bawah.'));
+ const invite=node('a','Gabung Discord NEXORAID');invite.href='https://discord.gg/sBUA95rnFN';invite.target='_blank';invite.rel='noopener noreferrer';host.append(node('p','Disarankan bergabung ke Discord agar tiket dapat dibuat dan kamu bisa berkomunikasi langsung dengan penjoki. Pesanan tetap bisa dipantau di website.'),invite);
  for(const order of result.orders){const card=node('article','');card.append(node('strong',title(order)),node('small','ID: '+order.id),node('p','Estimasi: '+money(order.estimate)));button(card,'Lihat detail / pembayaran',()=>detail(order.id));host.append(card);}
  button(host,'Tutup ringkasan',()=>{host.hidden=true;host.replaceChildren();});
 }
@@ -332,9 +334,9 @@ async function refreshDiscordMembership(){
  panel.hidden=false;refresh.disabled=true;
  try{const data=await api('me/discord-membership');if(sessionInvalid)return;
  if(data.membership==='joined'){label.textContent='Keanggotaan Discord terverifikasi. Kamu dapat checkout dan mengakses tiket melalui detail pesanan.';}
- else if(data.membership==='not_joined'){label.textContent='Belum bergabung. Kamu tetap bisa melihat website; gabung Discord sebelum checkout agar tiket dapat dibuat dan dibuka.';}
- else label.textContent='Keanggotaan belum dapat diverifikasi. Kamu tetap bisa menggunakan dashboard; coba periksa ulang sebelum checkout.';
- }catch{if(!sessionInvalid)label.textContent='Verifikasi Discord sementara tidak tersedia. Coba periksa ulang.';}finally{refresh.disabled=false;}
+ else if(data.membership==='not_joined'){label.textContent='Belum bergabung? Kamu tetap bisa order dan memantau pesanan di website. Setelah order, disarankan gabung Discord untuk tiket dan komunikasi langsung dengan penjoki.';}
+ else label.textContent='Keanggotaan belum dapat diverifikasi. Kamu tetap bisa checkout; periksa ulang untuk mengakses tiket Discord.';
+ }catch{if(!sessionInvalid)label.textContent='Verifikasi Discord sementara tidak tersedia. Kamu tetap bisa order.';}finally{refresh.disabled=false;}
 }
 $('discordMembershipRefresh').onclick=()=>refreshDiscordMembership();
 async function init(){try{const h=await api('health');randomAssignmentExclusive=h.random_assignment_exclusive===true;sharedCartEnabled=h.shared_cart===true;if(h.maintenance)toast('Sistem dalam pemeliharaan: perubahan transaksi dinonaktifkan.');if(!h.login_configured){status('Portal belum dikonfigurasi. Gunakan tiket Discord.');return;}try{({user}=await api('me'));}catch(e){if(e.status!==401)throw e;$('login').hidden=false;const code=new URLSearchParams(location.search).get('login_error');status(code?loginMessages[code]||'Login gagal. Coba lagi.':'Masuk untuk mengakses dashboard.');if(code)history.replaceState(null,'',location.pathname+location.hash);if(handoffError)status(handoffError,true);return;}
@@ -352,7 +354,7 @@ $('request').onsubmit=async e=>{
   }
   requestKey??={signature:JSON.stringify(payload),id:crypto.randomUUID()};
   saveCheckoutDraft();sent=true;const {order,checkout_pricing}=validateCheckoutReceipt(await api('orders',{...payload,request_id:requestKey.id}),[payload],{single:true});
-  requestKey=null;persistDraft();updateCustomerRequestPane();await load();status('Permintaan tercatat: '+order.id+checkoutPricingPreview(checkout_pricing));
+  requestKey=null;persistDraft();updateCustomerRequestPane();await load();checkoutReceipt({orders:[order]});status('Permintaan tercatat: '+order.id+checkoutPricingPreview(checkout_pricing));
  }catch(e){if(shouldClearPendingCheckout({sent,retry,error:e})){requestKey=null;persistDraft();updateCustomerRequestPane();}status(e.message+(requestKey?' '+pendingMessage:''),true);}
  finally{checkoutBusy=false;form.removeAttribute('aria-busy');b.disabled=false;}
 };
