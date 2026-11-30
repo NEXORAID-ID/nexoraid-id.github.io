@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {services} from '../services-data.js';import {estimateOrder} from '../v4/worker.mjs';import {normalizeCart} from '../v4/customer.mjs';
 import {DatabaseSync} from 'node:sqlite';import {readFile,readdir} from 'node:fs/promises';
-test('79 published packages have distinct server-priced stable SKUs',()=>{
- const variants=services.filter(s=>s.parent_id);assert.equal(variants.length,79);
+test('263 legacy and initial digital packages plus 73 newly audited packages have distinct server-priced stable SKUs',()=>{
+ const variants=services.filter(s=>s.parent_id);assert.equal(variants.length,336);
  for(const s of variants){const p=services.find(x=>x.id===s.parent_id);const [label,raw]=s.details[0];assert.ok(p.details.some(([k,v])=>k===label&&v===raw));const price=Number(raw.match(/^Rp([\d.]+)/)[1].replaceAll('.',''));assert.equal(estimateOrder(s.id,2).estimate,price*2);}
  assert.equal(estimateOrder('gta-rank-v-not-real',1),null);
  assert.equal(normalizeCart([{service_id:'gta-rank-v-100-rank',quantity:1,price:1}]),null);
