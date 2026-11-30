@@ -84,11 +84,14 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
   stage='identity_response';
   if(!identity.ok)return fail('identity_error',{status:identity.status});
   const user=await identity.json();
-  if(!validId(user.id))return fail('identity_error');
+  if(!validId(user.id)||user.bot===true)return fail('identity_error');
   if(checkGuild&&!(validId(env.OWNER_DISCORD_ID)&&user.id===env.OWNER_DISCORD_ID)){
    stage='guild_member';
    const membership=await oauthGuildMember(user.id,token.access_token,send);
-   if(membership.status===503)return fail('membership_unavailable',{status:membership.upstreamStatus||0,reason_code:membership.reason});
+   if(membership.reason==='IDENTITY_MISMATCH')return fail('identity_error');
+   // Identity and guild membership are distinct. A failed guild lookup must
+   // not deny ordinary customer login. Role and checkout authorization remain separate.
+   if(membership.status===503)report({stage,reason:'membership_unavailable',status:membership.upstreamStatus||0,reason_code:membership.reason});
    return {user,membership};
   }
   return {user};
@@ -186,7 +189,14 @@ async function handle(r,env){
   // Discord's exact PENJOKI role can authorize a worker; management/seller
   // still require existing owner-approved D1 grants. Never infer owner.
   const workerVerified=!isOwner&&discordWorkerRole(result.membership);
-  const sync=isOwner?[]:workerRoleSyncStatements(env.DB,user.id,workerVerified,t);
+  const membershipUnknown=!isOwner&&result.membership?.status!==200&&result.membership?.reason!=='NOT_MEMBER';
+  if(membershipUnknown){
+   const existing=await env.DB.prepare('SELECT '+teamRoleSql+' FROM users u WHERE u.id=?').bind(user.id).first();
+   if(existing&&existing.role!=='customer')return loginFailure('membership_unavailable');
+  }
+  // On unknown membership, do not perform role transitions. Only a customer
+  // session may be inserted, checked atomically with the session creation.
+  const sync=isOwner||membershipUnknown?[]:workerRoleSyncStatements(env.DB,user.id,workerVerified,t);
   // Bound automatically synced worker sessions; a fresh OAuth member check is
   // required to renew. Old sessions are revoked atomically on role changes.
   const age=isOwner?7*DAY:workerVerified?900:7*DAY;
@@ -194,8 +204,8 @@ async function handle(r,env){
    env.DB.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name').bind(user.id,displayName,t),
    ...sync,
    env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(t),
-   env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(sessionHash,user.id,t+age),
-   env.DB.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').bind(sessionHash,crypto.randomUUID(),deviceLabel(r.headers.get('user-agent')||''),t)
+   membershipUnknown?env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='customer' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id))").bind(sessionHash,user.id,t+age,user.id):env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(sessionHash,user.id,t+age),
+   env.DB.prepare('INSERT INTO session_metadata SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE token_hash=?)').bind(sessionHash,crypto.randomUUID(),deviceLabel(r.headers.get('user-agent')||''),t,sessionHash)
   ]);}catch(e){
    if(String(e?.message).includes('account_suspended'))return loginFailure('account_suspended');
    if(!isOwner&&String(e?.message).includes('worker_has_active_orders')){
@@ -204,6 +214,7 @@ async function handle(r,env){
    }
    throw e;
   }
+  if(membershipUnknown&&!await env.DB.prepare('SELECT 1 AS created FROM sessions WHERE token_hash=? AND user_id=?').bind(sessionHash,user.id).first())return loginFailure('membership_unavailable');
   return redirect('/portal.html',[cookie('nexo_state','',0),cookie('nexo_pkce','',0),cookie('nexo_session',s,age)]);
  }
  if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)&&!['/api/auth/logout','/api/auth/logout-all'].includes(p))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
