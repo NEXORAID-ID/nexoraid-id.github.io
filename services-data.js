@@ -8503,18 +8503,33 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Golden X Files",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Mulai Rp32.000",
     "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 + 1 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 + 2 hari",
+        "Rp125.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Belum tersedia untuk dipesan"
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -8578,18 +8593,29 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Zero",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Mulai Rp63.000",
     "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
       [
         "Platform",
         "iOS"
       ],
       [
-        "Status",
-        "Belum tersedia untuk dipesan"
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -8598,18 +8624,33 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Snake Gold",
-    "badge": "MENYUSUL",
-    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Mulai Rp200.000",
     "details": [
+      [
+        "7 hari",
+        "Rp200.000"
+      ],
+      [
+        "15 hari",
+        "Rp325.000"
+      ],
+      [
+        "30 hari",
+        "Rp475.000"
+      ],
       [
         "Platform",
         "Konfirmasi"
       ],
       [
-        "Status",
-        "Belum tersedia untuk dipesan"
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
       ]
     ]
   },
@@ -12050,6 +12091,230 @@ services.push(...[
       [
         "Platform",
         "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-x-v-1",
+    "parent_id": "digital-golden-x",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden X Files — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-x-v-2",
+    "parent_id": "digital-golden-x",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden X Files — 7 + 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 + 1 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-x-v-3",
+    "parent_id": "digital-golden-x",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden X Files — 30 + 2 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 + 2 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-gold-v-1",
+    "parent_id": "digital-8ball-snake-gold",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Gold — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp200.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp200.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-gold-v-2",
+    "parent_id": "digital-8ball-snake-gold",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Gold — 15 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp325.000",
+    "details": [
+      [
+        "15 hari",
+        "Rp325.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-gold-v-3",
+    "parent_id": "digital-8ball-snake-gold",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Gold — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp475.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp475.000"
+      ],
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-zero-v-1",
+    "parent_id": "digital-mlbb-zero",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Zero — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-zero-v-2",
+    "parent_id": "digital-mlbb-zero",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Zero — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Ketersediaan dan hak distribusi wajib dikonfirmasi sebelum pembayaran; penggunaan tunduk pada ketentuan game.",
+    "price": "Rp375.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
       ],
       [
         "Proses",
