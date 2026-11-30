@@ -1,6 +1,7 @@
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
 import {fixedPriceValue} from '../catalog.js';
+import {directInvoiceStatements,directCheckoutEnabled} from './direct-checkout.mjs';
 import {checkoutTotals} from './checkout-fee.mjs';
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(error,s=400)=>json({error},s);
@@ -43,13 +44,13 @@ export async function createCheckout({env,user,items,key,single=false}){
   const g=await db.prepare('SELECT id,signature FROM checkout_groups WHERE customer_id=? AND request_id=?').bind(user.id,key).first();
   if(g){
    if(g.signature!==signature)return err('ID permintaan sudah digunakan untuk order lain.',409);
-   const rows=(await db.prepare('SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status FROM orders o JOIN checkout_items i ON i.order_id=o.id WHERE i.checkout_id=? AND o.customer_id=? ORDER BY o.service_id').bind(g.id,user.id).all()).results;
+   const rows=(await db.prepare('SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status,f.amount AS invoice_amount,f.state AS payment_state,EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id JOIN checkout_items i ON i.order_id=o.id WHERE i.checkout_id=? AND o.customer_id=? ORDER BY o.service_id').bind(g.id,user.id).all()).results;
    if(rows.length!==items.length)throw Error('checkout_integrity');
    return response(g.id,rows,replayed);
   }
   // Existing single orders predate the shared registry. Preserve their ID and
   // never create another order if that historical request is retried via cart.
-  const old=await db.prepare('SELECT id,service_id,quantity,catalog_price,estimate,status FROM orders WHERE id=? AND customer_id=?').bind(legacyId,user.id).first();
+  const old=await db.prepare('SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status,f.amount AS invoice_amount,f.state AS payment_state,EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.id=? AND o.customer_id=?').bind(legacyId,user.id).first();
   if(!old)return null;
   if(items.length!==1||old.service_id!==items[0].service_id||old.quantity!==items[0].quantity)return err('ID permintaan sudah digunakan untuk order lain.',409);
   return response(old.id,[old],true,true);
@@ -71,6 +72,7 @@ export async function createCheckout({env,user,items,key,single=false}){
    .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id),
    db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),
    db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));
+  if(directCheckoutEnabled(env))statements.push(...directInvoiceStatements(db,{id:orderId,owner:env.OWNER_DISCORD_ID,time:t}));
  }
  try{await db.batch(statements);}catch(e){
   const existing=await replay();if(existing)return existing;
