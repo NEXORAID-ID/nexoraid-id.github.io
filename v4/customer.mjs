@@ -2,7 +2,6 @@ import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
 import {fixedPriceValue} from '../catalog.js';
 import {checkoutTotals} from './checkout-fee.mjs';
-import {membershipStatus,membershipMessage} from './membership.mjs';
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(error,s=400)=>json({error},s);
 export function normalizeCart(items){
@@ -56,8 +55,8 @@ export async function createCheckout({env,user,items,key,single=false}){
   return response(old.id,[old],true,true);
  };
  const old=await replay();if(old)return old;
- const membership=await membershipStatus(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
- if(membership!==200)return err(membershipMessage(membership),membership);
+ // Owner policy 2026-12-01: authenticated customers can order without guild membership.
+ // The transactional outbox persists until Discord delivery is possible; role checks remain separate.
  const id=crypto.randomUUID(),t=Math.floor(Date.now()/1000);
  const statements=[db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,?,?,?)').bind(id,user.id,key,signature,items.length,t)];
  for(const item of items){
