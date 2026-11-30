@@ -4883,3 +4883,3441 @@ services.push(...[
     ]
   }
 ]);
+
+// New digital product candidates. Published prices are retail only; no supplier cost data.
+services.push(...[
+  {
+    "id": "digital-expressvpn",
+    "category": "software",
+    "icon": "🔒",
+    "name": "ExpressVPN",
+    "badge": "DIGITAL",
+    "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
+    "price": "Mulai Rp14.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp14.000"
+      ],
+      [
+        "30 hari",
+        "Rp17.000"
+      ],
+      [
+        "Platform",
+        "VPN"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-expressvpn-v-1",
+    "parent_id": "digital-expressvpn",
+    "category": "software",
+    "icon": "🔒",
+    "name": "ExpressVPN — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
+    "price": "Rp14.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp14.000"
+      ],
+      [
+        "Platform",
+        "VPN"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-expressvpn-v-2",
+    "parent_id": "digital-expressvpn",
+    "category": "software",
+    "icon": "🔒",
+    "name": "ExpressVPN — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
+    "price": "Rp17.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp17.000"
+      ],
+      [
+        "Platform",
+        "VPN"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-surfshark",
+    "category": "software",
+    "icon": "🔒",
+    "name": "Surfshark",
+    "badge": "DIGITAL",
+    "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
+    "price": "Mulai Rp10.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp10.000"
+      ],
+      [
+        "Platform",
+        "VPN"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-surfshark-v-1",
+    "parent_id": "digital-surfshark",
+    "category": "software",
+    "icon": "🔒",
+    "name": "Surfshark — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Akses VPN sesuai durasi. Ketersediaan dan hak distribusi lisensi dikonfirmasi tim.",
+    "price": "Rp10.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp10.000"
+      ],
+      [
+        "Platform",
+        "VPN"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Mulai Rp57.000",
+    "details": [
+      [
+        "1 tahun · garansi 1 bulan",
+        "Rp57.000"
+      ],
+      [
+        "1 tahun · garansi 2 bulan",
+        "Rp100.000"
+      ],
+      [
+        "1 tahun · garansi 3 bulan",
+        "Rp163.000"
+      ],
+      [
+        "iPad · 1 tahun · garansi 10 bulan",
+        "Rp163.000"
+      ],
+      [
+        "1 tahun · garansi 6 bulan",
+        "Rp250.000"
+      ],
+      [
+        "1 tahun · garansi 10 bulan",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert-v-1",
+    "parent_id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 1 bulan",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Rp57.000",
+    "details": [
+      [
+        "1 tahun · garansi 1 bulan",
+        "Rp57.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert-v-2",
+    "parent_id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 2 bulan",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "1 tahun · garansi 2 bulan",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert-v-3",
+    "parent_id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 3 bulan",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Rp163.000",
+    "details": [
+      [
+        "1 tahun · garansi 3 bulan",
+        "Rp163.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert-v-4",
+    "parent_id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign — iPad · 1 tahun · garansi 10 bulan",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Rp163.000",
+    "details": [
+      [
+        "iPad · 1 tahun · garansi 10 bulan",
+        "Rp163.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert-v-5",
+    "parent_id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 6 bulan",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Rp250.000",
+    "details": [
+      [
+        "1 tahun · garansi 6 bulan",
+        "Rp250.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-ios-cert-v-6",
+    "parent_id": "digital-ios-cert",
+    "category": "mobile",
+    "icon": "📱",
+    "name": "Sertifikat iOS GBox / ESign — 1 tahun · garansi 10 bulan",
+    "badge": "DIGITAL",
+    "desc": "Sertifikat penandatanganan aplikasi iOS sesuai paket; garansi dan hak distribusi wajib dikonfirmasi.",
+    "price": "Rp313.000",
+    "details": [
+      [
+        "1 tahun · garansi 10 bulan",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Mulai Rp57.000",
+    "details": [
+      [
+        "Honor · 5 bintang",
+        "Rp57.000"
+      ],
+      [
+        "Immortal · 3 bintang",
+        "Rp63.000"
+      ],
+      [
+        "Glory · 5 bintang",
+        "Rp75.000"
+      ],
+      [
+        "Legend ke Mythic",
+        "Rp113.000"
+      ],
+      [
+        "Epic ke Legend",
+        "Rp125.000"
+      ],
+      [
+        "Full grading",
+        "Rp125.000"
+      ],
+      [
+        "Epic ke Mythic",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-1",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Honor · 5 bintang",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp57.000",
+    "details": [
+      [
+        "Honor · 5 bintang",
+        "Rp57.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-2",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Immortal · 3 bintang",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "Immortal · 3 bintang",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-3",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Glory · 5 bintang",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp75.000",
+    "details": [
+      [
+        "Glory · 5 bintang",
+        "Rp75.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-4",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Legend ke Mythic",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp113.000",
+    "details": [
+      [
+        "Legend ke Mythic",
+        "Rp113.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-5",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Epic ke Legend",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "Epic ke Legend",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-6",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Full grading",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "Full grading",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-joki-v-7",
+    "parent_id": "digital-mlbb-joki",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Joki Mobile Legends — Epic ke Mythic",
+    "badge": "DIGITAL",
+    "desc": "Jasa peningkatan rank sesuai paket. Ketentuan game berlaku; proses dan ketersediaan dikonfirmasi tim.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "Epic ke Mythic",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "Mobile Legends"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Keamanan",
+        "Jangan kirim kata sandi atau OTP melalui website."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-phantom",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Phantom",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp100.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp100.000"
+      ],
+      [
+        "7 hari",
+        "Rp313.000"
+      ],
+      [
+        "30 hari",
+        "Rp525.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-phantom-v-1",
+    "parent_id": "digital-mlbb-phantom",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Phantom — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp100.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp100.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-phantom-v-2",
+    "parent_id": "digital-mlbb-phantom",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Phantom — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp313.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-phantom-v-3",
+    "parent_id": "digital-mlbb-phantom",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Phantom — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp525.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp525.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-vantix",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Vantix",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp38.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp38.000"
+      ],
+      [
+        "3 hari",
+        "Rp88.000"
+      ],
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-vantix-v-1",
+    "parent_id": "digital-mlbb-vantix",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Vantix — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp38.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp38.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-vantix-v-2",
+    "parent_id": "digital-mlbb-vantix",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Vantix — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp88.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp88.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-vantix-v-3",
+    "parent_id": "digital-mlbb-vantix",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Vantix — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-vantix-v-4",
+    "parent_id": "digital-mlbb-vantix",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Vantix — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp375.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-neverlose",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Neverlose",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp38.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp38.000"
+      ],
+      [
+        "7 hari",
+        "Rp113.000"
+      ],
+      [
+        "30 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Android / iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-neverlose-v-1",
+    "parent_id": "digital-mlbb-neverlose",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Neverlose — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp38.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp38.000"
+      ],
+      [
+        "Platform",
+        "Android / iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-neverlose-v-2",
+    "parent_id": "digital-mlbb-neverlose",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Neverlose — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp113.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp113.000"
+      ],
+      [
+        "Platform",
+        "Android / iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-neverlose-v-3",
+    "parent_id": "digital-mlbb-neverlose",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Neverlose — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp275.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp275.000"
+      ],
+      [
+        "Platform",
+        "Android / iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — NexOS",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp213.000"
+      ],
+      [
+        "90 hari",
+        "Rp350.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-nexos-v-1",
+    "parent_id": "digital-mlbb-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — NexOS — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-nexos-v-2",
+    "parent_id": "digital-mlbb-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — NexOS — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-nexos-v-3",
+    "parent_id": "digital-mlbb-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — NexOS — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-nexos-v-4",
+    "parent_id": "digital-mlbb-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — NexOS — 60 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp213.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp213.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-nexos-v-5",
+    "parent_id": "digital-mlbb-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — NexOS — 90 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp350.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp350.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-v-1",
+    "parent_id": "digital-mlbb-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-v-2",
+    "parent_id": "digital-mlbb-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp188.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp188.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-star-v-3",
+    "parent_id": "digital-mlbb-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Star — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp375.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp375.000"
+      ],
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp300.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods-v-1",
+    "parent_id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods-v-2",
+    "parent_id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods-v-3",
+    "parent_id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods-v-4",
+    "parent_id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods-v-5",
+    "parent_id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods — 60 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-exmods-v-6",
+    "parent_id": "digital-mlbb-exmods",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Exmods — 90 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp300.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp300.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-v-1",
+    "parent_id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+ — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-v-2",
+    "parent_id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+ — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-v-3",
+    "parent_id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+ — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-v-4",
+    "parent_id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+ — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-v-5",
+    "parent_id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+ — 60 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-morella-v-6",
+    "parent_id": "digital-mlbb-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Morella ML+ — 90 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp313.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp338.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-v-1",
+    "parent_id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ — 1 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp20.000",
+    "details": [
+      [
+        "1 hari",
+        "Rp20.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-v-2",
+    "parent_id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-v-3",
+    "parent_id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-v-4",
+    "parent_id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-v-5",
+    "parent_id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ — 60 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-meta-v-6",
+    "parent_id": "digital-mlbb-meta",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Meta+ — 90 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp338.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp338.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Premium",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic-v-1",
+    "parent_id": "digital-mlbb-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Premium — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic-v-2",
+    "parent_id": "digital-mlbb-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Premium — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic-v-3",
+    "parent_id": "digital-mlbb-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Premium — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic-v-4",
+    "parent_id": "digital-mlbb-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Premium — 60 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-attic-v-5",
+    "parent_id": "digital-mlbb-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Attic Premium — 90 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp313.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-chronos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Chronos",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Mulai Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "90 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-chronos-v-1",
+    "parent_id": "digital-mlbb-chronos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Chronos — 3 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp32.000",
+    "details": [
+      [
+        "3 hari",
+        "Rp32.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-chronos-v-2",
+    "parent_id": "digital-mlbb-chronos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Chronos — 7 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp63.000",
+    "details": [
+      [
+        "7 hari",
+        "Rp63.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-chronos-v-3",
+    "parent_id": "digital-mlbb-chronos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Chronos — 30 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp125.000",
+    "details": [
+      [
+        "30 hari",
+        "Rp125.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-chronos-v-4",
+    "parent_id": "digital-mlbb-chronos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Chronos — 60 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp225.000",
+    "details": [
+      [
+        "60 hari",
+        "Rp225.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-chronos-v-5",
+    "parent_id": "digital-mlbb-chronos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Chronos — 90 hari",
+    "badge": "DIGITAL",
+    "desc": "Lisensi digital pihak ketiga sesuai durasi dan platform. Periksa ketentuan game dan risiko akun sebelum memesan.",
+    "price": "Rp313.000",
+    "details": [
+      [
+        "90 hari",
+        "Rp313.000"
+      ],
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Proses",
+        "Konfirmasi ketersediaan dan ketentuan sebelum pembayaran; dukungan melalui tiket Discord."
+      ],
+      [
+        "Risiko",
+        "Tidak ada jaminan bebas sanksi akun; penggunaan tunduk pada aturan game."
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-fluorite",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Fluorite",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Senju",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-ultra",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Ultra",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-rezzx",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — Rezzx",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android / iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-velora",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — Velora",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-drip-proxy",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — Drip Client Proxy",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-hg",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — HG",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-drip-apk",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — Drip Client APK Mod",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-ff-fluorite",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Free Fire — Fluorite",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-zolo",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — Zolo",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-shield",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — Shield",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-king",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — King Mod",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-wolf",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — Wolf",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — Star",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-oasis",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — Oasis",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-vnhax",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — VNHAX",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pubg-zero",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "PUBG Mobile — Zero",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-nexos",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — NexOS",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-fluorite",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Fluorite",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Senju",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Ball",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-wizard",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Wizard",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-wolf",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Wolf",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Star",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-psh4x",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — PSH4X",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-easy-victory",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Easy Victory",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-attic",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Attic",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-ultra",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Ultra Plugin",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-delta-zolo",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Delta Force — Zolo",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-delta-star",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Delta Force — Star",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-blood-ultra",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Blood Strike — Ultra Plugin",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-magic-ultra",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Magic Chess Gogo — Ultra Plugin",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Android"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-contra",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Contra Mods",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-lost-saga",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Lost Saga Mods",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-forward-assault",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Forward Assault",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pb-vvip",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Point Blank — VVIP Mods",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "PC"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-pb-zepetto",
+    "category": "gaming",
+    "icon": "🎮",
+    "name": "Point Blank — Voucher Zepetto",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "PC"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-account",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Akun MLBB Server 5K",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-aov",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "AOV Mods",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-farlight-senju",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Farlight 84 — Senju",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-room",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden Room Info",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-golden-x",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Golden X Files",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-morella",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Morella",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-codm-exmod",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "COD Mobile — Exmod",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-mlbb-zero",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "Mobile Legends — Zero",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "iOS"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-8ball-snake-gold",
+    "category": "mobile",
+    "icon": "🎮",
+    "name": "8 Ball Pool — Snake Gold",
+    "badge": "MENYUSUL",
+    "desc": "Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Platform",
+        "Konfirmasi"
+      ],
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-1",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Instagram",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-2",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — TikTok",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-3",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — YouTube",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-4",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Facebook",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-5",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — X / Twitter",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-6",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Telegram",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-7",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — SoundCloud",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-8",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Shopee",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-9",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Tokopedia",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-10",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — LinkedIn",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-11",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Snapchat",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-12",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Audiomack",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-13",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Tumblr",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-14",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Quora",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-15",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — LINE",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  },
+  {
+    "id": "digital-social-16",
+    "category": "software",
+    "icon": "📣",
+    "name": "Layanan Sosial Media — Website",
+    "badge": "MENYUSUL",
+    "desc": "Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Menyusul",
+    "orderable": false,
+    "details": [
+      [
+        "Status",
+        "Belum tersedia untuk dipesan"
+      ]
+    ]
+  }
+]);
