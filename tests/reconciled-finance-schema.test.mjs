@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {readdir,readFile} from 'node:fs/promises';
 import {DatabaseSync} from 'node:sqlite';
 import {pendingFinancialMigrations} from '../v4/scripts/financial-migration-gate.mjs';
-test('reconciled finance and closure schema upgrades populated schema 15 through current catalog 18 to combined schema 24',async()=>{
+test('reconciled finance and closure schema upgrades populated schema 15 through current catalog 18 to combined schema 25',async()=>{
  const active=new URL('../v4/migrations/',import.meta.url);
  const baseline=(await readdir(active)).filter(x=>x.endsWith('.sql')).sort();
  const staged=baseline.slice(18);
- assert.deepEqual(baseline.map(x=>Number(x.slice(0,4))),Array.from({length:24},(_,i)=>i+1));
- assert.deepEqual(pendingFinancialMigrations(baseline,baseline.slice(0,15)).map(x=>Number(x.slice(0,4))),[16,17,18,19,20,21,22,23,24]);
+ assert.deepEqual(baseline.map(x=>Number(x.slice(0,4))),Array.from({length:25},(_,i)=>i+1));
+ assert.deepEqual(pendingFinancialMigrations(baseline,baseline.slice(0,15)).map(x=>Number(x.slice(0,4))),[16,17,18,19,20,21,22,23,24,25]);
  const db=new DatabaseSync(':memory:');
  try{
   db.exec('PRAGMA foreign_keys=ON');
