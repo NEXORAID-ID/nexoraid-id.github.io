@@ -205,7 +205,7 @@ async function handle(r,env){
    ...sync,
    env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(t),
    membershipUnknown?env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='customer' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id))").bind(sessionHash,user.id,t+age,user.id):env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(sessionHash,user.id,t+age),
-   env.DB.prepare('INSERT INTO session_metadata SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE token_hash=?)').bind(sessionHash,crypto.randomUUID(),deviceLabel(r.headers.get('user-agent')||''),t,sessionHash)
+   membershipUnknown?env.DB.prepare('INSERT INTO session_metadata SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE token_hash=?)').bind(sessionHash,crypto.randomUUID(),deviceLabel(r.headers.get('user-agent')||''),t,sessionHash):env.DB.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').bind(sessionHash,crypto.randomUUID(),deviceLabel(r.headers.get('user-agent')||''),t)
   ]);}catch(e){
    if(String(e?.message).includes('account_suspended'))return loginFailure('account_suspended');
    if(!isOwner&&String(e?.message).includes('worker_has_active_orders')){
