@@ -4,7 +4,7 @@ import { services, CONFIG } from '../services-data.js';
 import { categories, queryCatalog, priceValue, fixedPriceValue, comparisonTotals, escapeHTML, orderText } from '../catalog.js';
 
 test('catalog records have unique stable routes and complete order information', () => {
-  assert.equal(services.length, 140);
+  assert.equal(services.length, 278);
   assert.equal(new Set(services.map(s => s.id)).size, services.length);
   for (const service of services) {
     assert.match(service.id, /^[a-z0-9-]+$/);
@@ -117,3 +117,20 @@ test('Live catalogue merges authoritative prices, excludes disabled items and re
 });
 
 test('approved heist SKUs use exact integer price for all 22 login and mabar variants',async()=>{const {estimateOrder}=await import('../v4/worker.mjs');const counts=[1,5,10,20,30,40,50,80,100,120,150],login=[2500,12500,25000,50000,75000,100000,125000,200000,250000,300000,375000],mabar=[2500,12500,30000,60000,90000,120000,150000,240000,300000,360000,450000];for(const [mode,amounts] of [['login',login],['mabar',mabar]])for(let i=0;i<counts.length;i++){const id='gta-heist-'+mode+'-'+counts[i];assert.equal(estimateOrder(id,1).estimate,amounts[i]);assert.equal(estimateOrder(id,2).estimate,amounts[i]*2);}assert.equal(estimateOrder('cherax-rental-standard',1).estimate,220000);assert.equal(estimateOrder('cherax-rental-premium',1).estimate,420000);});
+
+test('new digital catalog preserves fixed variant pricing and blocks unverified products',()=>{
+  const newRows=services.filter(s=>s.id.startsWith('digital-'));
+  assert.equal(newRows.length,138);
+  const variants=newRows.filter(s=>s.parent_id);
+  assert.equal(variants.length,62);
+  for(const s of variants){
+    const parent=services.find(p=>p.id===s.parent_id);
+    assert.ok(parent && parent.category===s.category);
+    assert.ok(fixedPriceValue(s.price)>0);
+    assert.ok(parent.details.some(([,price])=>price===s.price));
+  }
+  const pending=newRows.filter(s=>s.orderable===false);
+  assert.equal(pending.length,62);
+  assert.ok(pending.every(s=>s.price==='Menyusul'&&fixedPriceValue(s.price)===null));
+  for(const [id,amount] of [['digital-expressvpn-v-1',14000],['digital-expressvpn-v-2',17000],['digital-surfshark-v-1',10000],['digital-ios-cert-v-1',57000],['digital-mlbb-phantom-v-1',100000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);
+});
