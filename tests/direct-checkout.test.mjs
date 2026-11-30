@@ -50,5 +50,24 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal((await call(owner,'orders/'+id3+'/payment',{amount:150500,reference:'actual-bank-reference-3'})).status,200);
   assert.equal((await dispatch()).assigned,false);
   assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,null);
+  // Exact principal-only commission on a joki order and once-per-cart fee.
+  const c2='888888888888888888';sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(c2,'Cart fixture','customer',1);
+  const token=crypto.randomUUID()+crypto.randomUUID();cookies[c2]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,c2,time+3600);
+  const items=[{service_id:'optiwindows',quantity:2},{service_id:'gta-heist',quantity:1}];
+  const cart=await call(c2,'customer/checkout',{request_id:'fee-cart-fixture-001',items});assert.equal(cart.status,201);
+  const group=await cart.json();assert.equal(group.orders.reduce((n,o)=>n+o.service_fee,0),500);
+  assert.equal(group.checkout_pricing.service_fee,500);assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM checkout_fee_charges WHERE checkout_id=?').get(group.checkout_id).n,1);
+  const replay=await call(c2,'customer/checkout',{request_id:'fee-cart-fixture-001',items});assert.equal(replay.status,200);assert.deepEqual((await replay.json()).orders,group.orders);
+  const anchor=sql.prepare('SELECT order_id FROM checkout_fee_charges WHERE checkout_id=?').get(group.checkout_id).order_id;assert.throws(()=>sql.prepare('UPDATE checkout_fee_charges SET order_id=? WHERE checkout_id=?').run(id,group.checkout_id),/checkout_charge_immutable/);
+  assert.equal(anchor,group.orders.find(o=>o.service_fee===500).id);
+  // Use the paid non-joki order from earlier and confirm fee is not paid to worker.
+  sql.prepare("UPDATE orders SET status='confirmed' WHERE id=?").run(id);
+  sql.prepare("UPDATE orders SET status='processing' WHERE id=?").run(id);
+  sql.prepare('INSERT INTO order_work VALUES(?,?,?,?)').run(id,first,'Synthetic verified work',time);
+  sql.prepare("UPDATE orders SET status='completed' WHERE id=?").run(id);
+  const settled=sql.prepare('SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id);
+  assert.equal(settled.gross,150500);assert.equal(settled.worker_share,10000);assert.equal(settled.owner_share,140500);
+  const comp=sql.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_charge_ledger WHERE order_id=?').get(id);assert.equal(comp.base_amount,150000);assert.equal(comp.service_fee,500);assert.equal(comp.fee_received,500);assert.equal(comp.fee_refunded,0);
+  assert.equal((await dispatch()).assigned,true);assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,first);
  }finally{sql.close();}
 });
