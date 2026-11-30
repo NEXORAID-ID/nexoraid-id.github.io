@@ -1,6 +1,11 @@
 name: Read-only D1 migration inventory
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'v4/scripts/read-migration-inventory.mjs'
+      - '.github/workflows/d1-migration-inventory.yml'
 permissions:
   contents: read
 jobs:
