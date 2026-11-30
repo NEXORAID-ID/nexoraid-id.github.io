@@ -1,3 +1,4 @@
+import {directMarker} from './direct-checkout.mjs';
 const idPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const err=(error,status=400)=>json({error},status);
@@ -87,7 +88,7 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
  const match=p.match(/^\/api\/collaboration\/orders\/([a-f0-9-]{36})\/(overview|message|plan|attachment)(?:\/([a-z0-9-]+))?$/);
  if(!match||!idPattern.test(match[1]))return null;
  const [,id,action,tail]=match;
- const o=await db.prepare('SELECT o.customer_id,o.assigned_to,o.status,f.state AS payment_state FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.id=?').bind(id).first();
+ const o=await db.prepare('SELECT o.customer_id,o.assigned_to,o.status,f.state AS payment_state,f.amount AS invoice_amount,'+directMarker+' AS direct_checkout FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.id=?').bind(id).first();
  if(!o)return err('Order tidak ditemukan.',404);
  const owns=o.customer_id===user.id,assigned=user.role==='worker'&&o.assigned_to===user.id;
  if(!staff&&!owns&&!assigned)return err('Order tidak ditemukan.',404);
@@ -108,6 +109,24 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
  if(action==='attachment'){
   const kind=tail;
   if(!(kind==='payment'&&owns||kind==='work'&&assigned))return err('Akses unggah tidak diizinkan.',403);
+  if(kind==='payment'&&o.direct_checkout){
+   if(o.payment_state!=='quoted'||!['requested','claimed','confirmed'].includes(o.status))return err('Tagihan tidak menerima bukti pembayaran.',409);
+   const image=await boundedImage(r);if(!image)return err('Gunakan PNG/JPEG asli maksimal 512 KiB.',400);
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',image.bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+   const aid=crypto.randomUUID(),ref='proof:'+digest,dbGuard="o.id=? AND o.customer_id=? AND o.status IN ('requested','claimed','confirmed') AND f.state='quoted' AND "+directMarker;
+   const prior=await db.prepare('SELECT reference FROM payment_claims WHERE order_id=? AND customer_id=?').bind(id,user.id).first();
+   if(prior)return prior.reference===ref?json({ok:true,replayed:true}):err('Bukti sudah dikirim. Tunggu pemeriksaan Owner.',409);
+   try{
+    const result=await db.batch([
+     db.prepare("INSERT INTO order_attachments SELECT ?,o.id,?,?,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id) AND (SELECT COUNT(*) FROM order_attachments WHERE order_id=o.id AND kind='payment')<3").bind(aid,user.id,'payment',image.mime,image.bytes,t,id,user.id),
+     db.prepare("INSERT INTO payment_claims(order_id,customer_id,reference,amount,submitted_at) SELECT o.id,o.customer_id,?,f.amount,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND EXISTS(SELECT 1 FROM order_attachments WHERE id=? AND order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id)").bind(ref,t,id,user.id,aid),
+     db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'payment:claim',?,? WHERE changes()=1").bind(user.id,id,t)
+    ]);
+    if(result[1].meta.changes)return json({ok:true});
+    const retry=await db.prepare('SELECT reference FROM payment_claims WHERE order_id=? AND customer_id=?').bind(id,user.id).first();
+    return retry?.reference===ref?json({ok:true,replayed:true}):err('Bukti belum diterima atau sudah dikirim.',409);
+   }catch(e){if(/attachment_quota|direct_payment_proof_required|UNIQUE constraint/.test(String(e.message)))return err('Bukti belum dapat disimpan. Periksa status pesanan.',409);throw e;}
+  }
   if(kind==='payment'&&!(o.payment_state==='quoted'&&['claimed','confirmed','processing'].includes(o.status))||kind==='work'&&o.status!=='processing')return err('Order tidak menerima lampiran saat ini.',409);
   const image=await boundedImage(r);if(!image)return err('Gunakan PNG/JPEG asli maksimal 512 KiB.',400);
   const aid=crypto.randomUUID();

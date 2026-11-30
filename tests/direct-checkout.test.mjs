@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFile,readdir} from 'node:fs/promises';
+import worker from '../v4/worker.mjs';
+import {dispatchAvailableOrder} from '../v4/worker-dispatch.mjs';
+const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
+const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
+test('direct checkout creates immutable invoice, screenshot claim and exact owner-only verification before random idle-worker assignment',async()=>{
+ const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
+ const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(x=>x.endsWith('.sql')).sort())sql.exec(await readFile(new URL(n,dir),'utf8'));
+ const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const time=Math.floor(Date.now()/1000),cookies={};
+ try{
+  for(const id of [owner,a,b,customer,management]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
+  sql.prepare('INSERT INTO management_grants VALUES(?,?)').run(management,1);
+  for(const id of [a,b])sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,1,time);
+  const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:[a,b].includes(id)?['1511392414516903966']:[]});}};
+  const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
+  const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
+  const id=await create('direct-payment-first-001');
+  assert.equal((await call(customer,'orders/'+id+'/payment',{amount:150500,reference:'fraud'})).status,403);
+  assert.equal((await call(management,'orders/'+id+'/payment',{amount:150500,reference:'fraud'})).status,403);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150500,reference:'no-proof'})).status,409);
+  assert.equal((await call(owner,'orders/'+id+'/assign',{worker_id:a})).status,409);
+  assert.equal((await call(a,'orders/'+id+'/claim',{})).status,409);
+  assert.equal((await call(customer,'workspace/orders/'+id+'/receipt',{amount:1,reference:'fake-proof'})).status,409);
+  assert.throws(()=>sql.prepare('UPDATE order_finance SET amount=150501 WHERE order_id=?').run(id),/direct_invoice_locked/);
+  const proof=()=>call(customer,'collaboration/orders/'+id+'/attachment/payment',png,true);
+  assert.equal((await proof()).status,200);assert.equal((await proof()).status,200);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_attachments WHERE order_id=?').get(id).n,1);
+  assert.equal(sql.prepare('SELECT amount FROM payment_claims WHERE order_id=?').get(id).amount,150500);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150499,reference:'underpaid'})).status,409);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150501,reference:'overpaid'})).status,409);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150500,reference:'actual-bank-reference-1'})).status,200);
+  assert.equal(sql.prepare('SELECT state FROM order_finance WHERE order_id=?').get(id).state,'paid');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM payment_claims WHERE order_id=?').get(id).n,0);
+  const id2=await create('direct-payment-first-002');
+  const link=(order,n)=>{const channel='666666666666666666';sql.prepare('INSERT INTO order_ticket_links(order_id,customer_id,guild_id,channel_id,ticket_id,linked_at) VALUES(?,?,?,?,?,?)').run(order,customer,guild,channel,'0001',time);sql.prepare('UPDATE web_ticket_outbox SET channel_id=?,message_id=?,delivered_at=? WHERE order_id=?').run(channel,'77777777777777777'+n,time,order);};
+  link(id,1);link(id2,2);
+  const dispatch=()=>dispatchAvailableOrder(db,{now:time,owner,verifyWorker:async()=>true});
+  assert.equal((await dispatch()).assigned,true);const first=sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to;
+  assert.ok([a,b].includes(first));
+  assert.equal((await dispatch()).assigned,false);
+  assert.equal((await call(customer,'collaboration/orders/'+id2+'/attachment/payment',png,true)).status,200);
+  assert.equal((await call(owner,'orders/'+id2+'/payment',{amount:150500,reference:'actual-bank-reference-2'})).status,200);
+  assert.equal((await dispatch()).assigned,true);assert.notEqual(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id2).assigned_to,first);
+  const id3=await create('direct-payment-first-003');link(id3,3);
+  assert.equal((await call(customer,'collaboration/orders/'+id3+'/attachment/payment',png,true)).status,200);
+  assert.equal((await call(owner,'orders/'+id3+'/payment',{amount:150500,reference:'actual-bank-reference-3'})).status,200);
+  assert.equal((await dispatch()).assigned,false);
+  assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,null);
+  // Exact principal-only commission on a joki order and once-per-cart fee.
+  const c2='888888888888888888';sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(c2,'Cart fixture','customer',1);
+  const token=crypto.randomUUID()+crypto.randomUUID();cookies[c2]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,c2,time+3600);
+  const items=[{service_id:'optiwindows',quantity:2},{service_id:'gta-heist',quantity:1}];
+  const cart=await call(c2,'customer/checkout',{request_id:'fee-cart-fixture-001',items});assert.equal(cart.status,201);
+  const group=await cart.json();assert.equal(group.orders.reduce((n,o)=>n+o.service_fee,0),500);
+  assert.equal(group.checkout_pricing.service_fee,500);assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM checkout_fee_charges WHERE checkout_id=?').get(group.checkout_id).n,1);
+  const replay=await call(c2,'customer/checkout',{request_id:'fee-cart-fixture-001',items});assert.equal(replay.status,200);assert.deepEqual((await replay.json()).orders,group.orders);
+  const anchor=sql.prepare('SELECT order_id FROM checkout_fee_charges WHERE checkout_id=?').get(group.checkout_id).order_id;assert.throws(()=>sql.prepare('UPDATE checkout_fee_charges SET order_id=? WHERE checkout_id=?').run(id,group.checkout_id),/checkout_charge_immutable/);
+  assert.equal(anchor,group.orders.find(o=>o.service_fee===500).id);
+  // Use the paid non-joki order from earlier and confirm fee is not paid to worker.
+  sql.prepare("UPDATE orders SET status='confirmed' WHERE id=?").run(id);
+  sql.prepare("UPDATE orders SET status='processing' WHERE id=?").run(id);
+  sql.prepare('INSERT INTO order_work VALUES(?,?,?,?)').run(id,first,'Synthetic verified work',time);
+  sql.prepare("UPDATE orders SET status='completed' WHERE id=?").run(id);
+  const settled=sql.prepare('SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id);
+  assert.equal(settled.gross,150500);assert.equal(settled.worker_share,10000);assert.equal(settled.owner_share,140500);
+  const comp=sql.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_charge_ledger WHERE order_id=?').get(id);assert.equal(comp.base_amount,150000);assert.equal(comp.service_fee,500);assert.equal(comp.fee_received,500);assert.equal(comp.fee_refunded,0);
+  assert.equal((await dispatch()).assigned,true);assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,first);
+ }finally{sql.close();}
+});

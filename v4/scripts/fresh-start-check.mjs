@@ -11,7 +11,7 @@ export const OPERATIONAL_TABLES=Object.freeze([
  'order_ticket_links','rental_reservations','order_work','payout_requests','operating_expenses',
  'support_cases','payment_claims','order_reviews','order_refunds','supplier_movements',
  'investor_distributions','rejected_payment_claims','order_messages','order_plans',
- 'checkout_groups','checkout_items','completed_refunds','cash_period_closes','payout_approvals',
+ 'checkout_groups','checkout_items','checkout_fee_charges','completed_refunds','cash_period_closes','payout_approvals',
  'order_receipts','receipt_refunds','seller_order_fees','seller_settlements','order_cost_basis',
  'investor_noncash_bonuses','order_policy_snapshots','ticket_closure_fences'
 ]);

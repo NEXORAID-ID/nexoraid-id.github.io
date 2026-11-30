@@ -12,7 +12,7 @@ TRANSIENT = {"sessions", "session_metadata", "worker_presence", "api_rate_limits
 ORDER = {"orders", "order_finance", "order_work", "order_settlements", "support_cases",
          "payment_claims", "order_reviews", "order_refunds", "order_ticket_links",
          "rejected_payment_claims", "order_attachments", "order_messages", "order_plans",
-         "checkout_groups", "checkout_items", "completed_refunds", "web_ticket_outbox",
+         "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox",
          "rental_reservations", "order_policy_snapshots", "order_receipts", "receipt_refunds",
          "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis"}
 REVIEW = {"audit_events", "payout_requests", "operating_expenses", "supplier_movements",

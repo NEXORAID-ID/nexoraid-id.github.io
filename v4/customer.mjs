@@ -1,6 +1,7 @@
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
 import {fixedPriceValue} from '../catalog.js';
+import {directInvoiceStatements,directCheckoutEnabled,serviceFeeSQL,allocateCheckoutFee} from './direct-checkout.mjs';
 import {checkoutTotals} from './checkout-fee.mjs';
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(error,s=400)=>json({error},s);
@@ -37,19 +38,20 @@ export async function createCheckout({env,user,items,key,single=false}){
    const snapshot=legacy?null:await db.prepare('SELECT amount FROM checkout_service_fees WHERE checkout_id=?').bind(id).first();
    pricing={checkout_pricing:{...checkoutTotals(rows,{fee:snapshot?.amount??0}),status:'estimate_only',fee_snapshot_present:Boolean(snapshot)}};
   }
+  if(!preview&&rows.some(o=>o.service_fee===500))pricing={checkout_pricing:{status:rows.every(o=>Number.isSafeInteger(o.invoice_amount))?'payable':'quote_pending',service_fee:500,total:rows.every(o=>Number.isSafeInteger(o.invoice_amount))?rows.reduce((n,o)=>n+o.invoice_amount,0):null}};
   return json(single?{order:rows[0],...pricing,...(replayed?{replayed:true}:{})}:{checkout_id:id,orders:rows,...pricing,...(replayed?{replayed:true}:{})},replayed?200:201);
  };
  const replay=async(replayed=true)=>{
   const g=await db.prepare('SELECT id,signature FROM checkout_groups WHERE customer_id=? AND request_id=?').bind(user.id,key).first();
   if(g){
    if(g.signature!==signature)return err('ID permintaan sudah digunakan untuk order lain.',409);
-   const rows=(await db.prepare('SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status FROM orders o JOIN checkout_items i ON i.order_id=o.id WHERE i.checkout_id=? AND o.customer_id=? ORDER BY o.service_id').bind(g.id,user.id).all()).results;
+   const rows=(await db.prepare("SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status,f.amount AS invoice_amount,f.state AS payment_state,EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout,"+serviceFeeSQL+" AS service_fee FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id JOIN checkout_items i ON i.order_id=o.id WHERE i.checkout_id=? AND o.customer_id=? ORDER BY o.service_id").bind(g.id,user.id).all()).results;
    if(rows.length!==items.length)throw Error('checkout_integrity');
    return response(g.id,rows,replayed);
   }
   // Existing single orders predate the shared registry. Preserve their ID and
   // never create another order if that historical request is retried via cart.
-  const old=await db.prepare('SELECT id,service_id,quantity,catalog_price,estimate,status FROM orders WHERE id=? AND customer_id=?').bind(legacyId,user.id).first();
+  const old=await db.prepare("SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status,f.amount AS invoice_amount,f.state AS payment_state,EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout,"+serviceFeeSQL+" AS service_fee FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.id=? AND o.customer_id=?").bind(legacyId,user.id).first();
   if(!old)return null;
   if(items.length!==1||old.service_id!==items[0].service_id||old.quantity!==items[0].quantity)return err('ID permintaan sudah digunakan untuk order lain.',409);
   return response(old.id,[old],true,true);
@@ -58,7 +60,7 @@ export async function createCheckout({env,user,items,key,single=false}){
  // Owner policy 2026-12-01: authenticated customers can order without guild membership.
  // The transactional outbox persists until Discord delivery is possible; role checks remain separate.
  const id=crypto.randomUUID(),t=Math.floor(Date.now()/1000);
- const statements=[db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,?,?,?)').bind(id,user.id,key,signature,items.length,t)];
+ const statements=[db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,?,?,?)').bind(id,user.id,key,signature,items.length,t)],orderIds=[];
  for(const item of items){
   const service=services.find(s=>s.id===item.service_id),orderId=items.length===1?legacyId:crypto.randomUUID();
   // Evaluate the CURRENT override and price inside the same D1 transaction as
@@ -71,6 +73,11 @@ export async function createCheckout({env,user,items,key,single=false}){
    .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id),
    db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),
    db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));
+  orderIds.push(orderId);
+ }
+ if(directCheckoutEnabled(env)){
+  statements.push(allocateCheckoutFee(db,{checkoutId:id,owner:env.OWNER_DISCORD_ID,time:t}));
+  for(const orderId of orderIds)statements.push(...directInvoiceStatements(db,{id:orderId,owner:env.OWNER_DISCORD_ID,time:t}));
  }
  try{await db.batch(statements);}catch(e){
   const existing=await replay();if(existing)return existing;
