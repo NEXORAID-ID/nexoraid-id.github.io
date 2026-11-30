@@ -1,5 +1,5 @@
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
-import {directMarker,exactPaymentAmount} from './direct-checkout.mjs';
+import {directMarker,exactPaymentAmount,serviceFeeSQL} from './direct-checkout.mjs';
 import {manualClaimBlocked} from './worker-dispatch.mjs';
 import {PRESENCE_TTL} from './worker-dispatch.mjs';
 import {feeTrialEnabled,trialQuote} from './checkout-fee-trial.mjs';
@@ -12,7 +12,7 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const err=(error,status)=>json({error},status);
 export function financeKind(serviceId){return serviceId==='seller'?'seller':serviceId.startsWith('gta-')?'joki':'other';}
 export function scopeFor(user){return staff(user.role)?{where:'1=1',args:[]}:user.role==='worker'?{where:"(o.customer_id=? OR o.assigned_to=? OR o.status='requested')",args:[user.id,user.id]}:{where:'o.customer_id=?',args:[user.id]};}
-const orderFields="o.*,"+directMarker+" AS direct_checkout,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
+const orderFields="o.*,"+directMarker+" AS direct_checkout,"+serviceFeeSQL+" AS service_fee,f.amount-("+serviceFeeSQL+") AS base_amount,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
 const joins=" FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_payment_totals pt ON pt.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id";
 function redact(o,user){if(user.role==='worker'&&o.status==='requested'&&o.customer_id!==user.id)return {...o,customer_id:null};return o;}
 export async function listOrders(db,user,url){
@@ -86,7 +86,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(action==='finance'){
   if(m!=='GET')return err('Metode tidak diizinkan.',405);
   if(!over&&!owns&&!(assigned&&user.role==='worker'))return err('Order tidak ditemukan.',404);
-  const finance={order_id:id,status:order.status,invoice_amount:order.invoice_amount,received_amount:order.received_amount,outstanding_amount:order.outstanding_amount,overpayment_due:order.overpayment_due,partial_refunded_amount:order.partial_refunded_amount,invoice_refunded_amount:order.refunded_amount,payment_state:order.payment_state};
+  const finance={order_id:id,status:order.status,invoice_amount:order.invoice_amount,received_amount:order.received_amount,outstanding_amount:order.outstanding_amount,overpayment_due:order.overpayment_due,partial_refunded_amount:order.partial_refunded_amount,invoice_refunded_amount:order.refunded_amount,payment_state:order.payment_state,base_amount:order.base_amount,service_fee:order.service_fee};
   if(feeTrialEnabled(env)&&order.invoice_amount!==null){
    const c=await db.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_fee_ledger_components WHERE order_id=?').bind(id).first();
    if(!c)return err('Komponen invoice belum tersedia.',503);
@@ -113,13 +113,13 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const ref=typeof b.reference==='string'?b.reference.trim():'',note=typeof b.note==='string'?b.note.trim():'';
   if(!Number.isSafeInteger(b.amount)||b.amount<0||b.amount>999999999||ref.length<4||ref.length>80||action==='cost-basis'&&(note.length<3||note.length>200))return err('Nominal dan referensi aktual wajib.',400);
   const statement=action==='seller-fee'?db.prepare('INSERT INTO seller_order_fees VALUES(?,?,?,?,?) ON CONFLICT(order_id) DO NOTHING').bind(id,b.amount,ref,user.id,t):db.prepare('INSERT INTO order_cost_basis VALUES(?,?,?,?,?,?) ON CONFLICT(order_id) DO NOTHING').bind(id,b.amount,ref,note,user.id,t);
-  try{return await mutate(db,statement,user.id,'finance:'+action,id,t);}catch(e){if(/seller_fee_invalid|cost_basis_invalid|FOREIGN KEY constraint/.test(String(e.message)))return err('Invoice atau status order tidak memenuhi syarat.',409);throw e;}
+  try{return await mutate(db,statement,user.id,'finance:'+action,id,t);}catch(e){if(/seller_fee_exceeds_base|seller_fee_invalid|cost_basis_invalid|FOREIGN KEY constraint/.test(String(e.message)))return err('Invoice atau status order tidak memenuhi syarat.',409);throw e;}
  }
  if(action==='quote'){
   if(!over)return err('Akses management diperlukan.',403);
   if(order.direct_checkout)return err('Tagihan harga tetap terkunci sejak checkout.',409);
-  const kind=financeKind(order.service_id),amount=b.amount;
-  if(!Number.isSafeInteger(amount)||amount<1||amount>999999999||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
+  const kind=financeKind(order.service_id),amount=b.amount,fee=order.service_fee||0;
+  if(!Number.isSafeInteger(amount)||amount<1||amount>999999999-fee||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
   if(!['claimed','confirmed','processing'].includes(order.status))return err('Order harus sudah diambil penjoki.',409);
   if(kind==='seller'&&await db.prepare('SELECT 1 FROM seller_order_fees WHERE order_id=? AND amount>?').bind(id,amount).first())return err('Invoice tidak boleh lebih kecil dari fee seller.',409);
   if(order.received_amount>0)return err('Invoice terkunci setelah dana diterima.',409);
@@ -128,7 +128,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
    try{return await trialQuote(db,{id,amount,kind,actor:user.id,time:t})?json({ok:true}):err('Invoice berubah atau terkunci.',409);}
    catch(e){if(/fee_|invoice_limit|CHECK constraint|UNIQUE constraint/.test(String(e.message)))return err('Alokasi biaya atau nominal invoice tidak valid.',409);throw e;}
   }
-  return mutate(db,db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) SELECT id,?,?,?,? FROM orders WHERE id=? AND status IN ('claimed','confirmed','processing') ON CONFLICT(order_id) DO UPDATE SET amount=excluded.amount,quoted_by=excluded.quoted_by,quoted_at=excluded.quoted_at WHERE order_finance.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=order_finance.order_id) AND NOT EXISTS(SELECT 1 FROM order_receipts WHERE order_id=order_finance.order_id)").bind(amount,kind,user.id,t,id),user.id,'invoice:quote',id,t);
+  return mutate(db,db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) SELECT id,?,?,?,? FROM orders WHERE id=? AND status IN ('claimed','confirmed','processing') ON CONFLICT(order_id) DO UPDATE SET amount=excluded.amount,quoted_by=excluded.quoted_by,quoted_at=excluded.quoted_at WHERE order_finance.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=order_finance.order_id) AND NOT EXISTS(SELECT 1 FROM order_receipts WHERE order_id=order_finance.order_id)").bind(amount+fee,kind,user.id,t,id),user.id,'invoice:quote',id,t);
  }
  if(action==='payment'){
   if(user.role!=='owner')return err('Hanya owner dapat memverifikasi pembayaran.',403);
