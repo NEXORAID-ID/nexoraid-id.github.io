@@ -131,10 +131,12 @@ test('new digital catalog preserves fixed variant pricing and blocks unverified 
   }
   const pending=newRows.filter(s=>s.orderable===false);
   assert.equal(pending.length,27);
-  assert.ok(pending.every(s=>['Menyusul','Maintenance'].includes(s.price)&&fixedPriceValue(s.price)===null));
+  assert.ok(pending.every(s=>s.badge==='MAINTENANCE'&&s.price==='Maintenance'&&fixedPriceValue(s.price)===null&&s.details.some(([k,v])=>k==='Status'&&v.includes('MAINTENANCE'))));
   for(const [id,amount] of [['digital-expressvpn-v-1',14000],['digital-expressvpn-v-2',17000],['digital-surfshark-v-1',10000],['digital-ios-cert-v-1',57000],['digital-mlbb-phantom-v-1',100000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);
 });
 
 test('verified newly priced duration SKUs and supplier maintenance',()=>{for(const [id,amount] of [['digital-ff-rezzx-v-1',9000],['digital-mlbb-senju-v-1',32000],['digital-pubg-zolo-v-5',225000],['digital-8ball-wizard-v-3',475000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);for(const id of ['digital-mlbb-fluorite','digital-8ball-easy-victory','digital-ff-velora','digital-blood-ultra'])assert.equal(services.find(s=>s.id===id).orderable,false);});
 
 test('maintenance prices are informational; newly audited prices are fixed',()=>{for(const [id,amount] of [['digital-pb-vvip-v-1',32000],['digital-mlbb-account-v-2',57000],['digital-aov-senju-v-5',325000],['digital-codm-senju-v-4',225000],['digital-8ball-golden-v-1',15000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);for(const id of ['digital-mlbb-fluorite','digital-8ball-easy-victory']){const s=services.find(x=>x.id===id);assert.equal(s.orderable,false);assert.equal(s.price,'Maintenance');assert.equal(fixedPriceValue(s.price),null);}});
+
+test('all 27 maintenance listings remain searchable but cannot enter checkout',async()=>{const {safeBasket}=await import('../catalog.js');const {estimateOrder}=await import('../v4/worker.mjs');const {normalizeCart}=await import('../v4/customer.mjs');const pending=services.filter(s=>s.id.startsWith('digital-')&&s.orderable===false);assert.equal(pending.length,27);for(const s of pending){assert.ok(queryCatalog([s],{query:'maintenance'}).total===1);assert.deepEqual(safeBasket([{id:s.id,quantity:1}],services),[]);assert.equal(estimateOrder(s.id,1),null);assert.equal(normalizeCart([{service_id:s.id,quantity:1}]),null);}});
