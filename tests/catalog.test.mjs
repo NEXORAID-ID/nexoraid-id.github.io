@@ -4,7 +4,7 @@ import { services, CONFIG } from '../services-data.js';
 import { categories, queryCatalog, priceValue, fixedPriceValue, comparisonTotals, escapeHTML, orderText } from '../catalog.js';
 
 test('catalog records have unique stable routes and complete order information', () => {
-  assert.equal(services.length, 140);
+  assert.equal(services.length, 501);
   assert.equal(new Set(services.map(s => s.id)).size, services.length);
   for (const service of services) {
     assert.match(service.id, /^[a-z0-9-]+$/);
@@ -117,3 +117,26 @@ test('Live catalogue merges authoritative prices, excludes disabled items and re
 });
 
 test('approved heist SKUs use exact integer price for all 22 login and mabar variants',async()=>{const {estimateOrder}=await import('../v4/worker.mjs');const counts=[1,5,10,20,30,40,50,80,100,120,150],login=[2500,12500,25000,50000,75000,100000,125000,200000,250000,300000,375000],mabar=[2500,12500,30000,60000,90000,120000,150000,240000,300000,360000,450000];for(const [mode,amounts] of [['login',login],['mabar',mabar]])for(let i=0;i<counts.length;i++){const id='gta-heist-'+mode+'-'+counts[i];assert.equal(estimateOrder(id,1).estimate,amounts[i]);assert.equal(estimateOrder(id,2).estimate,amounts[i]*2);}assert.equal(estimateOrder('cherax-rental-standard',1).estimate,220000);assert.equal(estimateOrder('cherax-rental-premium',1).estimate,420000);});
+
+test('new digital catalog preserves fixed variant pricing and blocks unverified products',()=>{
+  const newRows=services.filter(s=>s.id.startsWith('digital-'));
+  assert.equal(newRows.length,361);
+  const variants=newRows.filter(s=>s.parent_id);
+  assert.equal(variants.length,264);
+  for(const s of variants){
+    const parent=services.find(p=>p.id===s.parent_id);
+    assert.ok(parent && parent.category===s.category);
+    assert.ok(fixedPriceValue(s.price)>0);
+    assert.ok(parent.details.some(([,price])=>price===s.price));
+  }
+  const pending=newRows.filter(s=>s.orderable===false);
+  assert.equal(pending.length,27);
+  assert.ok(pending.every(s=>s.badge==='MAINTENANCE'&&s.price==='Maintenance'&&fixedPriceValue(s.price)===null&&s.details.some(([k,v])=>k==='Status'&&v.includes('MAINTENANCE'))));
+  for(const [id,amount] of [['digital-expressvpn-v-1',14000],['digital-expressvpn-v-2',17000],['digital-surfshark-v-1',10000],['digital-ios-cert-v-1',57000],['digital-mlbb-phantom-v-1',100000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);
+});
+
+test('verified newly priced duration SKUs and supplier maintenance',()=>{for(const [id,amount] of [['digital-ff-rezzx-v-1',9000],['digital-mlbb-senju-v-1',32000],['digital-pubg-zolo-v-5',225000],['digital-8ball-wizard-v-3',475000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);for(const id of ['digital-mlbb-fluorite','digital-8ball-easy-victory','digital-ff-velora','digital-blood-ultra'])assert.equal(services.find(s=>s.id===id).orderable,false);});
+
+test('maintenance prices are informational; newly audited prices are fixed',()=>{for(const [id,amount] of [['digital-pb-vvip-v-1',32000],['digital-mlbb-account-v-2',57000],['digital-aov-senju-v-5',325000],['digital-codm-senju-v-4',225000],['digital-8ball-golden-v-1',15000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);for(const id of ['digital-mlbb-fluorite','digital-8ball-easy-victory']){const s=services.find(x=>x.id===id);assert.equal(s.orderable,false);assert.equal(s.price,'Maintenance');assert.equal(fixedPriceValue(s.price),null);}});
+
+test('all 27 maintenance listings remain searchable but cannot enter checkout',async()=>{const {safeBasket}=await import('../catalog.js');const {estimateOrder}=await import('../v4/worker.mjs');const {normalizeCart}=await import('../v4/customer.mjs');const pending=services.filter(s=>s.id.startsWith('digital-')&&s.orderable===false);assert.equal(pending.length,27);for(const s of pending){assert.ok(queryCatalog([s],{query:'maintenance'}).total===1);assert.deepEqual(safeBasket([{id:s.id,quantity:1}],services),[]);assert.equal(estimateOrder(s.id,1),null);assert.equal(normalizeCart([{service_id:s.id,quantity:1}]),null);}});
