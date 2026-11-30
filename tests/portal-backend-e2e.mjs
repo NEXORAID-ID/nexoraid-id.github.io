@@ -49,12 +49,18 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  const queue=async body=>worker.fetch(new Request(origin+'/api/bot/ticket-queue',{method:'POST',headers:{authorization:'Bearer '+machine,'x-discord-guild-id':guild,'content-type':'application/json'},body:JSON.stringify(body)}),env);
  assert.equal(member,false);assert.equal(db.prepare('SELECT COUNT(*) n FROM web_ticket_outbox WHERE delivered_at IS NULL').get().n,1);
  assert.match(await page.locator('#checkoutReceipt').innerText(),/Disarankan bergabung ke Discord/);
+ await page.locator('#checkoutReceipt').getByRole('button',{name:'Periksa tiket kembali'}).waitFor();
+ assert.equal(await page.locator('#checkoutReceipt').getByRole('link',{name:'Gabung Discord NEXORAID'}).getAttribute('href'),'https://discord.gg/sBUA95rnFN');
+ assert.equal(await page.locator('#checkoutReceipt').getByRole('link',{name:'Buka tiket pribadi'}).count(),0);
  member=true;
  const lease=await (await queue({action:'lease'})).json();assert.equal(lease.order.id,order.id);
  const ack=await queue({action:'ack',order_id:order.id,lease_token:lease.lease_token,channel_id:'666666666666666666',message_id:'777777777777777777',ticket_id:'0001'});
  assert.equal(ack.status,200);
  const link=await worker.fetch(new Request(origin+'/api/orders/'+order.id+'/ticket',{headers:{cookie}}),env);
  assert.equal((await link.json()).ticket.ticket_id,'0001');
+ await page.locator('#checkoutReceipt').getByRole('button',{name:'Periksa tiket kembali'}).click();
+ const personalLink=page.locator('#checkoutReceipt').getByRole('link',{name:'Buka tiket pribadi'});await personalLink.waitFor();
+ assert.equal(await personalLink.getAttribute('href'),'https://discord.com/channels/'+guild+'/666666666666666666');
  assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n,1);assert.deepEqual(errors,[]);
  console.log('Portal backend E2E passed: nonmember OAuth fixture, checkout before joining, persistent D1/outbox, replay, invite, synthetic join and machine lease/ACK. No real Discord side effects.');
 
