@@ -17,11 +17,11 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   for(const id of [a,b])sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,1,time);
   const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:[a,b].includes(id)?['1511392414516903966']:[]});}};
   const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
-  const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150000);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);return order.id;};
+  const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
   const id=await create('direct-payment-first-001');
-  assert.equal((await call(customer,'orders/'+id+'/payment',{amount:150000,reference:'fraud'})).status,403);
-  assert.equal((await call(management,'orders/'+id+'/payment',{amount:150000,reference:'fraud'})).status,403);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150000,reference:'no-proof'})).status,409);
+  assert.equal((await call(customer,'orders/'+id+'/payment',{amount:150500,reference:'fraud'})).status,403);
+  assert.equal((await call(management,'orders/'+id+'/payment',{amount:150500,reference:'fraud'})).status,403);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150500,reference:'no-proof'})).status,409);
   assert.equal((await call(owner,'orders/'+id+'/assign',{worker_id:a})).status,409);
   assert.equal((await call(a,'orders/'+id+'/claim',{})).status,409);
   assert.equal((await call(customer,'workspace/orders/'+id+'/receipt',{amount:1,reference:'fake-proof'})).status,409);
@@ -29,10 +29,10 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   const proof=()=>call(customer,'collaboration/orders/'+id+'/attachment/payment',png,true);
   assert.equal((await proof()).status,200);assert.equal((await proof()).status,200);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_attachments WHERE order_id=?').get(id).n,1);
-  assert.equal(sql.prepare('SELECT amount FROM payment_claims WHERE order_id=?').get(id).amount,150000);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:149999,reference:'underpaid'})).status,409);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150001,reference:'overpaid'})).status,409);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150000,reference:'actual-bank-reference-1'})).status,200);
+  assert.equal(sql.prepare('SELECT amount FROM payment_claims WHERE order_id=?').get(id).amount,150500);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150499,reference:'underpaid'})).status,409);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150501,reference:'overpaid'})).status,409);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150500,reference:'actual-bank-reference-1'})).status,200);
   assert.equal(sql.prepare('SELECT state FROM order_finance WHERE order_id=?').get(id).state,'paid');
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM payment_claims WHERE order_id=?').get(id).n,0);
   const id2=await create('direct-payment-first-002');
@@ -43,11 +43,11 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.ok([a,b].includes(first));
   assert.equal((await dispatch()).assigned,false);
   assert.equal((await call(customer,'collaboration/orders/'+id2+'/attachment/payment',png,true)).status,200);
-  assert.equal((await call(owner,'orders/'+id2+'/payment',{amount:150000,reference:'actual-bank-reference-2'})).status,200);
+  assert.equal((await call(owner,'orders/'+id2+'/payment',{amount:150500,reference:'actual-bank-reference-2'})).status,200);
   assert.equal((await dispatch()).assigned,true);assert.notEqual(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id2).assigned_to,first);
   const id3=await create('direct-payment-first-003');link(id3,3);
   assert.equal((await call(customer,'collaboration/orders/'+id3+'/attachment/payment',png,true)).status,200);
-  assert.equal((await call(owner,'orders/'+id3+'/payment',{amount:150000,reference:'actual-bank-reference-3'})).status,200);
+  assert.equal((await call(owner,'orders/'+id3+'/payment',{amount:150500,reference:'actual-bank-reference-3'})).status,200);
   assert.equal((await dispatch()).assigned,false);
   assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,null);
  }finally{sql.close();}
