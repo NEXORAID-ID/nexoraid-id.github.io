@@ -25,7 +25,7 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal((await call(owner,'orders/'+id+'/assign',{worker_id:a})).status,409);
   assert.equal((await call(a,'orders/'+id+'/claim',{})).status,409);
   assert.equal((await call(customer,'workspace/orders/'+id+'/receipt',{amount:1,reference:'fake-proof'})).status,409);
-  assert.throws(()=>sql.prepare('UPDATE order_finance SET amount=1 WHERE order_id=?').run(id),/direct_invoice_locked/);
+  assert.throws(()=>sql.prepare('UPDATE order_finance SET amount=150501 WHERE order_id=?').run(id),/direct_invoice_locked/);
   const proof=()=>call(customer,'collaboration/orders/'+id+'/attachment/payment',png,true);
   assert.equal((await proof()).status,200);assert.equal((await proof()).status,200);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_attachments WHERE order_id=?').get(id).n,1);
