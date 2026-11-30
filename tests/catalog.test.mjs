@@ -4,7 +4,7 @@ import { services, CONFIG } from '../services-data.js';
 import { categories, queryCatalog, priceValue, fixedPriceValue, comparisonTotals, escapeHTML, orderText } from '../catalog.js';
 
 test('catalog records have unique stable routes and complete order information', () => {
-  assert.equal(services.length, 490);
+  assert.equal(services.length, 501);
   assert.equal(new Set(services.map(s => s.id)).size, services.length);
   for (const service of services) {
     assert.match(service.id, /^[a-z0-9-]+$/);
@@ -120,9 +120,9 @@ test('approved heist SKUs use exact integer price for all 22 login and mabar var
 
 test('new digital catalog preserves fixed variant pricing and blocks unverified products',()=>{
   const newRows=services.filter(s=>s.id.startsWith('digital-'));
-  assert.equal(newRows.length,350);
+  assert.equal(newRows.length,361);
   const variants=newRows.filter(s=>s.parent_id);
-  assert.equal(variants.length,257);
+  assert.equal(variants.length,264);
   for(const s of variants){
     const parent=services.find(p=>p.id===s.parent_id);
     assert.ok(parent && parent.category===s.category);
@@ -130,7 +130,7 @@ test('new digital catalog preserves fixed variant pricing and blocks unverified 
     assert.ok(parent.details.some(([,price])=>price===s.price));
   }
   const pending=newRows.filter(s=>s.orderable===false);
-  assert.equal(pending.length,25);
+  assert.equal(pending.length,27);
   assert.ok(pending.every(s=>['Menyusul','Maintenance'].includes(s.price)&&fixedPriceValue(s.price)===null));
   for(const [id,amount] of [['digital-expressvpn-v-1',14000],['digital-expressvpn-v-2',17000],['digital-surfshark-v-1',10000],['digital-ios-cert-v-1',57000],['digital-mlbb-phantom-v-1',100000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);
 });
