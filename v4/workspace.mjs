@@ -113,7 +113,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   return results[0].meta.changes?json({ok:true}):err('Tidak ada laporan pembayaran yang dapat ditolak.',409);
  }
  if(action==='receipt'){
-  if(!owns)return deny();const ref=str(b?.reference,4,80);
+  if(!owns)return deny();if(await db.prepare("SELECT 1 FROM audit_events WHERE target_id=? AND action='invoice:direct_checkout'").bind(id).first())return err('Unggah bukti pembayaran melalui tombol checkout; nominal ditentukan server.',409);const ref=str(b?.reference,4,80);
   if(!ref||!amount(b?.amount))return err('Nominal aktual dan referensi wajib.');
   return write(db,db.prepare("INSERT INTO payment_claims(order_id,customer_id,reference,amount,submitted_at) SELECT o.id,?,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE o.id=? AND o.customer_id=? AND o.status IN ('claimed','confirmed','processing') AND f.state='quoted' AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?) ON CONFLICT(order_id) DO NOTHING").bind(user.id,ref,b.amount,t,id,user.id,ref),user,'payment:claim',id,t);
  }
