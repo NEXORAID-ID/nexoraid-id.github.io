@@ -10,3 +10,11 @@ export function inspectOAuthEntry(status,location){
 export function publicLaunchReady(report){
  return report?.match===true&&report?.public_ready===true&&report?.health?.maintenance===false&&report?.catalog?.contract_ok===true&&report?.oauth_entry?.ok===true;
 }
+
+// PRs collect observations only: their base may be stale while main deploys.
+// A maintenance denial is a valid diagnostic observation, never a launch pass.
+export function diagnosticProbeReady(report){
+ const h=report?.health;
+ if(report?.http_status!==200||!h?.database_configured||!h?.database_ready||!h?.login_configured||!Number.isInteger(h.schema)||report?.catalog?.contract_ok!==true)return false;
+ return h.maintenance===true?report?.oauth_entry?.status===503:h.maintenance===false&&report?.oauth_entry?.ok===true;
+}
