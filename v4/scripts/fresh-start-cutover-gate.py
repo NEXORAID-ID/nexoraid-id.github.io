@@ -103,6 +103,12 @@ def compare(source_q,dest_q,e,migrations,expected):
     if dest_q("PRAGMA foreign_key_check") or dest_q("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
         raise ValueError("Target integrity failed")
 
+def verify_config_identity(config,inventory):
+    b=config["d1_databases"][0]
+    matches=[d for d in inventory if (d.get("uuid") or d.get("id"))==b["database_id"] and d.get("name")==b["database_name"]]
+    if len(matches)!=1:
+        raise ValueError("Configured provider name/ID mismatch")
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--verify-live",action="store_true")
@@ -110,6 +116,8 @@ def main():
     try:
         config=json.loads(backup.CONFIG.read_text())
         live_id=live_binding()
+        inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
+        verify_config_identity(config,inventory)
         ident=config["d1_databases"][0]["database_id"]
         if a.verify_live:
             if decision(config,live_id,None):
@@ -122,7 +130,6 @@ def main():
             return 0
         backup.verify_live_freeze()
         binding=config["d1_databases"][0]
-        inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
         target.verify_target_identity(live_id,ident,binding["database_name"],inventory)
         migrations=sorted(p.name for p in (ROOT/"v4/migrations").glob("*.sql"))
         expected=set(bundle.CONFIG)|bundle.TRANSIENT|bundle.ORDERS|bundle.REVIEW

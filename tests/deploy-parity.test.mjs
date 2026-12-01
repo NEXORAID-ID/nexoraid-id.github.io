@@ -37,3 +37,5 @@ test('production workflow exposes a read-only Fresh Start diagnostic before the 
 });
 
 test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');assert.ok(a.indexOf('fresh-start-cutover-gate.py')<a.indexOf("d1','execute'"));assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});
+
+test('Codespaces Fresh Start is syntactically valid and has separate target and cutover approvals',async()=>{const p='v4/scripts/codespaces-fresh-start.sh',s=await read(p);assert.equal(spawnSync('bash',['-n',new URL('../'+p,import.meta.url).pathname]).status,0);assert.ok(s.indexOf('== PREPARE-TARGET')<s.indexOf('--prepare-target'));assert.ok(s.indexOf('== CUTOVER')<s.indexOf('gh secret set NEXORAID_FRESH_START_EVIDENCE'));assert.ok(!/d1 delete|DROP TABLE|DELETE FROM/.test(s));});
