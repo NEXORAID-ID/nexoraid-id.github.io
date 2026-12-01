@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectOAuthEntry,publicLaunchReady} from '../v4/scripts/public-launch-readiness.mjs';
+const make=()=>{const u=new URL('https://discord.com/oauth2/authorize');for(const [k,v] of Object.entries({scope:'identify guilds.members.read',code_challenge_method:'S256',code_challenge:'a'.repeat(43),redirect_uri:'https://nexoraid-v4.nexoraid.workers.dev/api/auth/callback',state:'fixture-private-state'}))u.searchParams.set(k,v);return u;};
+test('public OAuth entry requires the exact trusted redirect, PKCE and both scopes',()=>{
+ const u=make(),r=inspectOAuthEntry(303,u.href);assert.equal(r.ok,true);assert.ok(!JSON.stringify(r).includes('fixture-private-state'));
+ for(const [key,value] of [['scope','identify'],['code_challenge','invalid'],['code_challenge_method','plain'],['redirect_uri','https://other.invalid/callback'],['state','']]){const v=make();v.searchParams.set(key,value);assert.equal(inspectOAuthEntry(303,v.href).ok,false);}
+ assert.equal(inspectOAuthEntry(303,u.href.replace('discord.com','discord.com.invalid')).ok,false);
+ assert.equal(inspectOAuthEntry(503,null).ok,false);
+ assert.equal(inspectOAuthEntry(303,'invalid').ok,false);
+});
+test('public launch gate rejects maintenance, catalog drift, OAuth failure and release mismatch',()=>{
+ const r={match:true,public_ready:true,health:{maintenance:false},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
+ for(const x of [{match:false},{public_ready:false},{health:{maintenance:true}},{catalog:{contract_ok:false}},{oauth_entry:{ok:false}}])assert.equal(publicLaunchReady({...r,...x}),false);
+});
