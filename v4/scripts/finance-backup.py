@@ -1,5 +1,5 @@
 """Owner-side production export, encrypted external copy and independent restore.
-Run ONLY in a trusted local terminal; never give CI the age identity.
+Run in a trusted owner terminal (including an owner-operated Codespace for the private-release mode); never give CI the age identity.
 Requires configured Wrangler production target and an owner-coordinated write freeze.
 No production mutations. No secret values, SQL rows or raw errors printed.
 """
@@ -114,11 +114,43 @@ def verify_live_freeze(opener=urlopen):
     if not isinstance(health,dict) or health.get("status")!="ok" or health.get("database_ready") is not True or health.get("maintenance") is not True:
         raise ValueError("Live production maintenance must be active")
 
+def private_backup_repo(repo):
+    if not re.fullmatch(r"[A-Za-z0-9-]+/nexoraid-private-backup", repo):
+        raise ValueError("Expected dedicated private backup repository")
+    owner = run(["gh", "api", "user", "--jq", ".login"]).decode().strip()
+    if repo.split("/")[0].lower() != owner.lower():
+        raise ValueError("Backup repository must belong to the authenticated owner")
+    info = json.loads(run(["gh", "repo", "view", repo, "--json", "nameWithOwner,visibility,isPrivate"]))
+    if (info.get("visibility") != "PRIVATE" or info.get("isPrivate") is not True
+            or info.get("nameWithOwner", "").lower() != repo.lower()):
+        raise ValueError("Backup repository must be private and exact")
+    return repo
+
+def private_release_roundtrip(repo, encrypted, work, stamp):
+    private_backup_repo(repo)
+    tag = f"backup-{stamp}-{os.getpid()}"
+    asset = work / f"nexoraid-v4-{stamp}-{os.getpid()}.sql.age"
+    encrypted.rename(asset)
+    run(["gh", "release", "create", tag, str(asset), "--repo", repo,
+         "--title", tag, "--notes", "Encrypted D1 recovery point. No key or plaintext included."])
+    private_backup_repo(repo)
+    downloaded = work / "downloaded"
+    downloaded.mkdir()
+    run(["gh", "release", "download", tag, "--repo", repo, "--pattern", asset.name,
+         "--dir", str(downloaded)])
+    target = downloaded / asset.name
+    private_backup_repo(repo)
+    return asset, target
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--candidate",required=True,help="Exact local or remote-tracking ref; fetch first")
     parser.add_argument("--identity",required=True,type=pathlib.Path,help="Existing owner-only age private key file")
-    parser.add_argument("--external-dir",required=True,type=pathlib.Path,help="Owner-controlled external drive or trusted off-host mounted destination")
+    destination=parser.add_mutually_exclusive_group(required=True)
+    destination.add_argument("--external-dir",type=pathlib.Path,help="Owner-controlled external drive or trusted off-host mounted destination")
+    destination.add_argument("--private-backup-repo",help="Dedicated owner-private GitHub repository for ciphertext release assets only")
+    parser.add_argument("--evidence-dir",type=pathlib.Path,help="Private local evidence directory for private-release mode")
+    parser.add_argument("--confirm-offline-key",action="store_true",help="Owner has independently saved and checked a recovery copy of the age identity outside Codespaces")
     parser.add_argument("--confirm-write-freeze",action="store_true",help="Owner has paused business writes and other writers")
     args=parser.parse_args()
     os.umask(0o077)
@@ -133,9 +165,23 @@ def main():
             raise ValueError("Unexpected origin")
         # Do not silently create or rotate a key. Its private bytes never leave this terminal.
         identity=args.identity.expanduser().resolve(strict=True)
-        dest=args.external_dir.expanduser().resolve(strict=True)
-        if not dest.is_dir() or dest==ROOT or ROOT in dest.parents or not identity.is_file():
-            raise ValueError("Unsafe key or destination")
+        if os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true":
+            raise ValueError("Owner-only operation; CI is forbidden")
+        if not identity.is_file() or ROOT in identity.parents or identity.stat().st_mode & 0o077:
+            raise ValueError("Identity must be private and outside the source repository")
+        if args.private_backup_repo:
+            if not args.confirm_offline_key or not args.evidence_dir:
+                raise ValueError("Offline recovery key and evidence directory required")
+            private_backup_repo(args.private_backup_repo)
+            dest=args.evidence_dir.expanduser().resolve(strict=True)
+        else:
+            if os.environ.get("CODESPACES") == "true":
+                raise ValueError("Codespaces requires independently verified private-release mode")
+            dest=args.external_dir.expanduser().resolve(strict=True)
+        if not dest.is_dir() or dest==ROOT or ROOT in dest.parents:
+            raise ValueError("Unsafe evidence or backup destination")
+        if (dest/"NEXORAID-FINANCE-EVIDENCE.json").exists():
+            raise ValueError("Evidence already exists; use a new directory")
         recipient=run(["age-keygen","-y",str(identity)]).decode().strip()
         if not recipient.startswith("age1") or "\n" in recipient:
             raise ValueError("Invalid public recipient")
@@ -165,12 +211,15 @@ def main():
                 raise ValueError("Source changed during snapshot")
             # Create exclusively, never overwrite previous recovery points.
             stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            target=dest/f"nexoraid-v4-{stamp}-{os.getpid()}.sql.age"
-            with target.open("xb") as handle:
-                with encrypted.open("rb") as src:
-                    while chunk:=src.read(1024*1024):
-                        handle.write(chunk)
-                handle.flush();os.fsync(handle.fileno())
+            if args.private_backup_repo:
+                encrypted,target=private_release_roundtrip(args.private_backup_repo,encrypted,work,stamp)
+            else:
+                target=dest/f"nexoraid-v4-{stamp}-{os.getpid()}.sql.age"
+                with target.open("xb") as handle:
+                    with encrypted.open("rb") as src:
+                        while chunk:=src.read(1024*1024):
+                            handle.write(chunk)
+                    handle.flush();os.fsync(handle.fileno())
             def checksum(path):
                 with path.open("rb") as handle:
                     return hashlib.file_digest(handle,"sha256").hexdigest()
@@ -183,6 +232,8 @@ def main():
             if source_snapshot()!=before:
                 raise ValueError("Source changed during restore")
             verify_live_freeze()
+            if args.private_backup_repo:
+                private_backup_repo(args.private_backup_repo)
             evidence={"database_id":dbs[0]["database_id"],"migration_digest":digest,
                       "pending_migrations":pending,"backup_sha256":checksum_value,
                       "verified_at":datetime.now(timezone.utc).isoformat(),
