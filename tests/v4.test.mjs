@@ -45,7 +45,7 @@ test('Operations scope and seller settlement policy are explicit',async()=>{cons
 test('Four-role API lifecycle with SQLite D1 adapter and real persisted records',async()=>{
  const {DatabaseSync}=await import('node:sqlite');const {readFile}=await import('node:fs/promises');
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
- for(const name of ['0001_initial.sql','0002_management.sql','0003_operations.sql','0004_payment_reference.sql','0005_workspace.sql','0006_business.sql','0007_ticket_links.sql','0008_integrity.sql','0009_order_collaboration.sql','0010_checkout.sql','0011_refund_ledger.sql','0012_web_ticket_outbox.sql','0013_processing_refund.sql','0014_cash_ledger.sql','0015_rental_investor_guard.sql','0016_rental_capacity_required.sql','0017_variant_parent_guard.sql','0018_catalog_policy.sql','0019_cash_period_controls.sql','0020_payout_approval.sql','0021_order_receipts.sql','0022_ticket_closure_fence.sql','0023_business_accounting.sql','0024_account_suspension.sql','0025_direct_checkout.sql'])db.exec(await readFile(new URL('../v4/migrations/'+name,import.meta.url),'utf8'));
+ for(const name of ['0001_initial.sql','0002_management.sql','0003_operations.sql','0004_payment_reference.sql','0005_workspace.sql','0006_business.sql','0007_ticket_links.sql','0008_integrity.sql','0009_order_collaboration.sql','0010_checkout.sql','0011_refund_ledger.sql','0012_web_ticket_outbox.sql','0013_processing_refund.sql','0014_cash_ledger.sql','0015_rental_investor_guard.sql','0016_rental_capacity_required.sql','0017_variant_parent_guard.sql','0018_catalog_policy.sql','0019_cash_period_controls.sql','0020_payout_approval.sql','0021_order_receipts.sql','0022_ticket_closure_fence.sql','0023_business_accounting.sql','0024_account_suspension.sql','0025_direct_checkout.sql','0026_customer_cart_drafts.sql'])db.exec(await readFile(new URL('../v4/migrations/'+name,import.meta.url),'utf8'));
  const ids={owner:'111111111111111111',management:'222222222222222222',worker:'333333333333333333',customer:'444444444444444444',other:'555555555555555555'};
  const cookies={};
  for(const [role,id] of Object.entries(ids)){
@@ -244,7 +244,7 @@ test('combined release health requires closure, catalog and finance schema guard
  const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(x=>x.endsWith('.sql')).sort())sql.exec(await readFile(new URL(n,dir),'utf8'));
  const DB={prepare(q){return {first:async()=>sql.prepare(q).get()}}};const env={DB,PUBLIC_ORIGIN:'https://nexoraid.example',DISCORD_CLIENT_ID:'123',DISCORD_CLIENT_SECRET:'synthetic'};
  const health=()=>worker.fetch(req('/api/health'),env);
- let response=await health();assert.equal(response.status,200);assert.equal((await response.json()).schema,25);
+ let response=await health();assert.equal(response.status,200);assert.equal((await response.json()).schema,26);
  for(const name of ["ticket_closure_checkout_fence","receipt_guard","receipt_apply","receipt_invoice_lock","receipt_refund_guard","receipt_no_update","receipt_no_delete","receipt_refund_no_update","receipt_refund_no_delete","payout_paid_requires_approval","cash_period_close_guard","investor_distribution_post_guard","seller_fee_before_complete","suspension_revoke_sessions","suspended_session_insert","suspended_session_update","direct_invoice_lock","direct_payment_claim_guard","direct_payment_claim_clear"]){
   sql.exec('SAVEPOINT health_probe');
   try{
