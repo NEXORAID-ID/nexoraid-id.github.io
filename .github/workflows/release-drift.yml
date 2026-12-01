@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/release-drift.yml'
       - 'v4/scripts/release-drift.mjs'
+      - 'v4/scripts/public-launch-readiness.mjs'
+      - 'tests/public-launch-readiness.test.mjs'
 permissions:
   contents: read
 jobs:
@@ -21,8 +23,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test tests/public-launch-readiness.test.mjs
       - run: node v4/scripts/release-drift.mjs
         env:
+          PR_DIAGNOSTIC_ONLY: ${{ github.event_name == 'pull_request' }}
           EXPECTED_PRODUCTION_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
