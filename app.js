@@ -89,7 +89,7 @@ function setupMarketplaceAccount(){
  const logout=document.createElement('button');logout.type='button';logout.textContent='Keluar akun';logout.className='marketplace-account-logout';panel.append(logout);
  profile.append(summary,panel);link.after(profile);
  const roleNames={customer:'Pelanggan',owner:'Pemilik',worker:'Penjoki',management:'Manajemen',seller:'Penjual'};
- let serial=0,busy=false;
+ let serial=0,busy=false,accountRequest=null;
  function renderAccount(account){
   profile.open=false;profile.hidden=!account;link.hidden=Boolean(account);
   summary.textContent=account?'Akun: '+account.display_name:'Akun';
@@ -97,13 +97,15 @@ function setupMarketplaceAccount(){
   link.textContent=account?'Dashboard':'Masuk / Dasbor';
  }
  async function refreshAccount(){
-  if(busy)return;const seq=++serial;
-  // Hide stale identity immediately on navigation restoration and revalidation.
+  if(busy||document.hidden||accountRequest)return;
+  const seq=++serial,controller=new AbortController();accountRequest=controller;
+  // Never persist an identity or reuse a response across a visibility/logout boundary.
   renderAccount(null);
-  try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)});const account=r.ok?marketplaceAccountState(await r.json()):null;if(seq===serial&&!busy)renderAccount(account);}catch{if(seq===serial&&!busy)renderAccount(null);}
+  try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});const account=r.ok?marketplaceAccountState(await r.json()):null;if(seq===serial&&!busy&&!document.hidden)renderAccount(account);}catch{if(seq===serial&&!busy)renderAccount(null);}
+  finally{if(accountRequest===controller)accountRequest=null;}
  }
  logout.addEventListener('click',async()=>{
-  if(busy)return;busy=true;serial++;logout.disabled=true;
+  if(busy)return;busy=true;serial++;accountRequest?.abort();accountRequest=null;logout.disabled=true;
   try{const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok&&r.status!==401)throw Error('Logout gagal');renderAccount(null);showToast('Akun telah keluar.');}
   catch{showToast('Keluar akun belum berhasil dikonfirmasi. Coba lagi.');}
   finally{busy=false;logout.disabled=false;refreshAccount();}
@@ -111,7 +113,7 @@ function setupMarketplaceAccount(){
  document.addEventListener('click',e=>{if(!profile.contains(e.target))profile.open=false;});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profile.open){profile.open=false;summary.focus();}});
  addEventListener('pageshow',e=>{if(e.persisted)refreshAccount();});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccount();else{serial++;renderAccount(null);}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccount();else{serial++;accountRequest?.abort();accountRequest=null;renderAccount(null);}});
  addEventListener('online',refreshAccount);
  refreshAccount();
 }
@@ -267,15 +269,24 @@ document.addEventListener('pointermove', event => {
   });
 }, {passive: true});
 
-let scrollScheduled = false;
+let scrollScheduled = false, scrollExtent = 0, extentDirty = true;
+const progressBar=$('#scrollProgress'),scrollHeader=$('.site-header'),backTop=$('#backToTop');
 function updateScroll() {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  $('#scrollProgress')?.style.setProperty('transform', `scaleX(${max > 0 ? scrollY / max : 0})`);
-  $('.site-header')?.classList.toggle('scrolled', scrollY > 12);
-  $('#backToTop')?.classList.toggle('visible', scrollY > 600); scrollScheduled = false;
+  // Group layout reads before style writes and cache geometry until resize/content change.
+  const y=scrollY;
+  if(extentDirty){scrollExtent=Math.max(0,document.documentElement.scrollHeight-innerHeight);extentDirty=false;}
+  progressBar?.style.setProperty('transform', `scaleX(${scrollExtent > 0 ? Math.min(1,Math.max(0,y/scrollExtent)) : 0})`);
+  scrollHeader?.classList.toggle('scrolled',y>12);
+  backTop?.classList.toggle('visible',y>600);
+  scrollScheduled=false;
 }
-window.addEventListener('scroll', () => { if (!scrollScheduled) { requestAnimationFrame(updateScroll); scrollScheduled = true; } }, { passive: true });
-updateScroll();
+function scheduleScroll(){if(!scrollScheduled){scrollScheduled=true;requestAnimationFrame(updateScroll);}}
+function invalidateScroll(){extentDirty=true;scheduleScroll();}
+window.addEventListener('scroll',scheduleScroll,{passive:true});
+window.addEventListener('resize',invalidateScroll,{passive:true});
+if('ResizeObserver' in window){const extentObserver=new ResizeObserver(invalidateScroll);extentObserver.observe(document.body);}
+else window.addEventListener('scroll',()=>{extentDirty=true;},{passive:true});
+scheduleScroll();
 $('#backToTop')?.addEventListener('click', () => { window.scrollTo({ top: 0, behavior: reducedMotion.matches || motionPaused ? 'instant' : 'smooth' }); $('.brand')?.focus({ preventScroll: true }); });
 if ($('#featuredServices')) $('#featuredServices').innerHTML = ['gta-nexo-spark', 'akun-game-random', 'windows-license'].map(id => services.find(s => s.id === id)).filter(Boolean).map((service,index)=>serviceCard(service,index,false)).join('');
 
