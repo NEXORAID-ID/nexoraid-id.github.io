@@ -33,11 +33,18 @@ query_count = 0
 def progress(message):
     print(message, flush=True)
 
+def database_name():
+    config=json.loads(CONFIG.read_text())
+    name=config['d1_databases'][0]['database_name']
+    if not re.fullmatch(r'nexoraid-v4(?:-fresh-[0-9]{8}(?:-[a-z0-9]{1,12})?)?',name):
+        raise ValueError('Unknown database name')
+    return name
+
 def query(sql):
     global query_count
     query_count += 1
     progress(f"  D1 read-only query #{query_count}")
-    result = json.loads(run(WRANGLER + ["execute","nexoraid-v4","--remote","--config",str(CONFIG),"--json","--command",sql]))
+    result = json.loads(run(WRANGLER + ["execute",database_name(),"--remote","--config",str(CONFIG),"--json","--command",sql]))
     if not isinstance(result,list) or len(result)!=1 or result[0].get("success") is not True:
         raise ValueError("Remote query failed")
     rows = result[0].get("results")
@@ -168,7 +175,7 @@ def main():
         if not args.confirm_write_freeze:
             raise ValueError("Write freeze required")
         config=json.loads(CONFIG.read_text())
-        dbs=[d for d in config.get("d1_databases",[]) if d.get("binding")=="DB" and d.get("database_name")=="nexoraid-v4"]
+        dbs=[d for d in config.get("d1_databases",[]) if d.get("binding")=="DB" and d.get("database_name")==database_name()]
         if config.get("name")!="nexoraid-v4" or len(dbs)!=1 or not re.fullmatch("[a-fA-F0-9-]{36}",dbs[0]["database_id"]):
             raise ValueError("Invalid target")
         if config.get("vars",{}).get("PUBLIC_ORIGIN")!="https://nexoraid-v4.nexoraid.workers.dev":
@@ -221,7 +228,7 @@ def main():
             encrypted=work/"backup.sql.age"
             phase = "Export production database"
             progress(phase)
-            run(WRANGLER+["export","nexoraid-v4","--remote","--config",str(CONFIG),"--output",str(sql)])
+            run(WRANGLER+["export",database_name(),"--remote","--config",str(CONFIG),"--output",str(sql)])
             if not sql.is_file() or sql.stat().st_size==0:
                 raise ValueError("Empty backup")
             phase = "Encrypt backup"

@@ -8,7 +8,7 @@ test('all authorized deployment routes pin Wrangler and gate migrations before r
   const s=await read(p);
   assert.ok(!/wrangler@4(?:\s|["']|$)/m.test(s),p);
   const gate=s.indexOf('node v4/scripts/financial-migration-gate.mjs');
-  const migrate=s.indexOf('d1 migrations apply nexoraid-v4 --remote');
+  const migrate=s.search(/d1 migrations apply (?:nexoraid-v4|"\$D1_DATABASE_NAME") --remote/);
   assert.ok(gate>=0&&migrate>gate,p);
   assert.ok(s.indexOf('deploy --dry-run')>=0&&s.indexOf('deploy --dry-run')<migrate,p);
   assert.ok(s.indexOf('node tests/browser.mjs')>=0&&s.indexOf('node tests/browser.mjs')<migrate,p);
@@ -31,7 +31,9 @@ test('production workflow exposes a read-only Fresh Start diagnostic before the 
  const s=await read('.github/workflows/cloudflare-v4.yml');
  const inventory=s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs');
  const gate=s.indexOf('run: node v4/scripts/financial-migration-gate.mjs');
- const mutate=s.indexOf('d1 migrations apply nexoraid-v4 --remote');
+ const mutate=s.search(/d1 migrations apply (?:nexoraid-v4|"\$D1_DATABASE_NAME") --remote/);
  assert.ok(inventory>=0&&inventory<gate&&gate<mutate);
  assert.ok(s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs',inventory+1)>mutate);
 });
+
+test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');assert.ok(a.indexOf('fresh-start-cutover-gate.py')<a.indexOf("d1','execute'"));assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});

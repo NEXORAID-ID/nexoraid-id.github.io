@@ -30,6 +30,12 @@ TARGET=re.compile(r"nexoraid-v4-fresh-[0-9]{8}(?:-[a-z0-9]{1,12})?")
 def canonical(rows):
     return sorted(json.dumps(row,sort_keys=True,ensure_ascii=True,separators=(",",":")) for row in rows)
 
+def row_digest(query,tables):
+    payload={t:canonical(query(f'SELECT * FROM "{t}"')) for t in sorted(tables)}
+    return hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+TRIAL_DETAIL=("orders","order_finance","checkout_groups","checkout_items","order_ticket_links","web_ticket_outbox","audit_events")
+
 def config_rows(db,table):
     db.row_factory=sqlite3.Row
     return [dict(row) for row in db.execute(f'SELECT * FROM "{table}"')]
@@ -190,7 +196,7 @@ def main():
                     raise ValueError("Source changed")
                 if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                     raise ValueError("Target integrity failed")
-                result={"prepared":True,"production_changed":False,"source_id":source_id,"target_id":a.target_id,"target_name":a.target_name,"candidate_sha":commit,"backup_sha256":digest,"schema":migrations,"config_sha256":hashlib.sha256(config_sql.encode()).hexdigest(),"target_counts":target_counts,"verified_at":datetime.now(timezone.utc).isoformat()}
+                result={"prepared":True,"production_changed":False,"confirmed_trial":True,"confirmed_freeze":True,"source_counts":before,"source_config_sha256":row_digest(source_query,bundle.CONFIG),"source_trial_sha256":row_digest(source_query,TRIAL_DETAIL),"source_id":source_id,"target_id":a.target_id,"target_name":a.target_name,"candidate_sha":commit,"backup_sha256":digest,"schema":migrations,"config_sha256":hashlib.sha256(config_sql.encode()).hexdigest(),"target_counts":target_counts,"verified_at":datetime.now(timezone.utc).isoformat()}
                 with a.output.open("x") as f:
                     json.dump(result,f,indent=2)
                 print(json.dumps({"prepared":True,"production_changed":False,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))

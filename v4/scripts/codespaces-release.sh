@@ -18,10 +18,12 @@ for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_
   export "$var=$value"
 done
 [[ "$PUBLIC_ORIGIN" == https://nexoraid-v4.nexoraid.workers.dev && "$MAINTENANCE_MODE" == true ]] || { echo "Production freeze not configured."; exit 1; }
-for var in WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED; do
+D1_DATABASE_NAME="$(gh variable get D1_DATABASE_NAME --env cloudflare-v4 --repo "$REPO" 2>/dev/null || true)"
+export D1_DATABASE_NAME="${D1_DATABASE_NAME:-nexoraid-v4}"
+for var in WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED; do
   if value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO" 2>/dev/null)"; then
     [[ "$value" == true || "$value" == false ]] || exit 1
-  elif [[ "$var" == DIRECT_CHECKOUT_ENABLED ]]; then value=false
+  elif [[ "$var" == DIRECT_CHECKOUT_ENABLED || "$var" == SHARED_CART_ENABLED ]]; then value=false
   else value=true
   fi
   export "$var=$value"
@@ -56,7 +58,7 @@ read -rp "Confirm HYPEBOTX and all other production writers are stopped: type FR
 [[ "$answer" == FROZEN ]] || exit 1
 SITE_URL="$PUBLIC_ORIGIN" npm run build
 node v4/scripts/prepare.mjs
-npx --yes wrangler@4.168.0 d1 migrations list nexoraid-v4 --remote --config v4/.generated/wrangler.json
+npx --yes wrangler@4.168.0 d1 migrations list "$D1_DATABASE_NAME" --remote --config v4/.generated/wrangler.json
 evidence_dir="$(mktemp -d "$state/evidence.XXXXXXXX")"
 python3 v4/scripts/finance-backup.py --candidate origin/main --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
 echo "Verified backup stored in https://github.com/$backup_repo/releases"
