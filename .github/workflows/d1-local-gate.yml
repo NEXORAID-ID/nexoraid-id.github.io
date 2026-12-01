@@ -29,6 +29,7 @@ jobs:
         run: python3 tests/restore-check.test.py
       - name: Rehearse fresh-start configuration preservation in memory
         run: python3 tests/fresh-start.test.py
+      - name: Verify offline Fresh Start bundle
         run: python3 tests/fresh-start-bundle.test.py
       - name: Apply migrations only to temporary local D1
         run: |
