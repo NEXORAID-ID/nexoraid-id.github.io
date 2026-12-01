@@ -28,7 +28,15 @@ def run(args, **kwargs):
     return subprocess.run(args, cwd=ROOT, check=True, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, timeout=300, **kwargs).stdout
 
+query_count = 0
+
+def progress(message):
+    print(message, flush=True)
+
 def query(sql):
+    global query_count
+    query_count += 1
+    progress(f"  D1 read-only query #{query_count}")
     result = json.loads(run(WRANGLER + ["execute","nexoraid-v4","--remote","--config",str(CONFIG),"--json","--command",sql]))
     if not isinstance(result,list) or len(result)!=1 or result[0].get("success") is not True:
         raise ValueError("Remote query failed")
@@ -154,7 +162,9 @@ def main():
     parser.add_argument("--confirm-write-freeze",action="store_true",help="Owner has paused business writes and other writers")
     args=parser.parse_args()
     os.umask(0o077)
+    phase = "Validate configuration and private destination"
     try:
+        progress(phase)
         if not args.confirm_write_freeze:
             raise ValueError("Write freeze required")
         config=json.loads(CONFIG.read_text())
@@ -182,9 +192,13 @@ def main():
             raise ValueError("Unsafe evidence or backup destination")
         if (dest/"NEXORAID-FINANCE-EVIDENCE.json").exists():
             raise ValueError("Evidence already exists; use a new directory")
+        phase = "Validate recovery key"
+        progress(phase)
         recipient=run(["age-keygen","-y",str(identity)]).decode().strip()
         if not recipient.startswith("age1") or "\n" in recipient:
             raise ValueError("Invalid public recipient")
+        phase = "Read migration history"
+        progress(phase)
         applied=[r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]
         # Pin once so a moving branch cannot change the SQL between hashing and rehearsal.
         candidate=run(["git","rev-parse","--verify",args.candidate+"^{commit}"]).decode().strip()
@@ -197,20 +211,30 @@ def main():
             migration_sql.append(raw.decode("utf-8"))
         if actual_digest.hexdigest()!=digest:
             raise ValueError("Rehearsal migration digest mismatch")
+        phase = "Check live maintenance and capture source snapshot"
+        progress(phase)
         verify_live_freeze()
         before=source_snapshot()
         with tempfile.TemporaryDirectory(prefix="nexoraid-finance-") as work:
             work=pathlib.Path(work)
             sql=work/"backup.sql"
             encrypted=work/"backup.sql.age"
+            phase = "Export production database"
+            progress(phase)
             run(WRANGLER+["export","nexoraid-v4","--remote","--config",str(CONFIG),"--output",str(sql)])
             if not sql.is_file() or sql.stat().st_size==0:
                 raise ValueError("Empty backup")
+            phase = "Encrypt backup"
+            progress(phase)
             run(["age","-r",recipient,"-o",str(encrypted),str(sql)])
+            phase = "Reconcile source after export"
+            progress(phase)
             if source_snapshot()!=before or [r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]!=applied:
                 raise ValueError("Source changed during snapshot")
             # Create exclusively, never overwrite previous recovery points.
             stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            phase = "Store and independently download encrypted backup"
+            progress(phase)
             if args.private_backup_repo:
                 encrypted,target=private_release_roundtrip(args.private_backup_repo,encrypted,work,stamp)
             else:
@@ -223,17 +247,25 @@ def main():
             def checksum(path):
                 with path.open("rb") as handle:
                     return hashlib.file_digest(handle,"sha256").hexdigest()
+            phase = "Verify external ciphertext checksum"
+            progress(phase)
             checksum_value=checksum(target)
             if checksum_value!=checksum(encrypted):
                 raise ValueError("Encrypted copy mismatch")
             # Restore from the actual external ciphertext, not the original plaintext.
+            phase = "Decrypt downloaded backup and rehearse isolated migration"
+            progress(phase)
             recovered=run(["age","-d","-i",str(identity),str(target)])
             restore.verify(recovered.decode("utf-8"),before,migrations=migration_sql)
+            phase = "Reconcile source after restore"
+            progress(phase)
             if source_snapshot()!=before:
                 raise ValueError("Source changed during restore")
             verify_live_freeze()
             if args.private_backup_repo:
                 private_backup_repo(args.private_backup_repo)
+            phase = "Write verified evidence"
+            progress(phase)
             evidence={"database_id":dbs[0]["database_id"],"migration_digest":digest,
                       "pending_migrations":pending,"backup_sha256":checksum_value,
                       "verified_at":datetime.now(timezone.utc).isoformat(),
@@ -245,8 +277,13 @@ def main():
         print("Encrypted backup, external copy checksum, isolated restore and independent reconciliation passed.")
         print("Evidence file created in the selected external directory. Owner must approve and set the environment secret.")
         return 0
-    except (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError,restore.sqlite3.Error):
-        print("Backup gate failed. Check trusted terminal configuration, freeze, destination and source integrity. No migration attempted.",file=sys.stderr)
+    except (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError,restore.sqlite3.Error) as exc:
+        # Never print exception text, commands, SQL, paths, or subprocess output.
+        kind = type(exc).__name__
+        detail = ""
+        if isinstance(exc, subprocess.CalledProcessError):
+            detail = f"; subprocess exit {exc.returncode}"
+        print(f"Backup gate failed during: {phase} ({kind}{detail}). No migration attempted.", file=sys.stderr, flush=True)
         return 1
 
 if __name__=="__main__":
