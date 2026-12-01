@@ -12,7 +12,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONFIG = ("users", "management_grants", "account_suspensions", "catalog_overrides", "service_policies", "rental_capacity", "suppliers", "saved_services")
 TRANSIENT = {"sessions", "session_metadata", "worker_presence", "api_rate_limits", "notification_reads", "customer_cart_drafts"}
-ORDERS = {"orders", "order_finance", "order_work", "order_settlements", "support_cases", "payment_claims", "order_reviews", "order_refunds", "order_ticket_links", "rejected_payment_claims", "order_attachments", "order_messages", "order_plans", "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox", "rental_reservations", "order_policy_snapshots", "order_receipts", "receipt_refunds", "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis"}
+ORDERS = {"orders", "order_finance", "order_work", "order_settlements", "support_cases", "payment_claims", "order_reviews", "order_refunds", "order_ticket_links", "rejected_payment_claims", "order_attachments", "order_messages", "order_plans", "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox", "rental_reservations", "order_policy_snapshots", "order_receipts", "receipt_refunds", "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis", "order_worker_handoffs"}
 REVIEW = {"audit_events", "payout_requests", "operating_expenses", "supplier_movements", "investor_capital", "investor_distributions", "cash_opening", "investor_attestations", "cash_period_closes", "payout_approvals", "investor_post_policies", "investor_noncash_bonuses"}
 
 def tables(db):
@@ -44,7 +44,7 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit):
         checked(source)
         expected = set(CONFIG) | TRANSIENT | ORDERS | REVIEW
         found = tables(source)
-        if tables(target) != expected or found not in (expected, expected - {"customer_cart_drafts"}, expected - {"customer_cart_drafts", "checkout_fee_charges"}):
+        if tables(target) != expected or found not in (expected, expected - {"order_worker_handoffs"}, expected - {"order_worker_handoffs", "customer_cart_drafts"}, expected - {"order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges"}):
             raise ValueError("Unclassified schema")
         if source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
             raise ValueError("Active orders require resolution")

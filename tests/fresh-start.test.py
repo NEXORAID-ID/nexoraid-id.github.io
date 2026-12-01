@@ -14,7 +14,7 @@ ORDER = {"orders", "order_finance", "order_work", "order_settlements", "support_
          "rejected_payment_claims", "order_attachments", "order_messages", "order_plans",
          "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox",
          "rental_reservations", "order_policy_snapshots", "order_receipts", "receipt_refunds",
-         "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis"}
+         "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis", "order_worker_handoffs"}
 REVIEW = {"audit_events", "payout_requests", "operating_expenses", "supplier_movements",
           "investor_capital", "investor_distributions", "cash_opening", "investor_attestations",
           "cash_period_closes", "payout_approvals", "investor_post_policies",

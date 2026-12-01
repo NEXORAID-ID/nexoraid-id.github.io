@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFile,readdir} from 'node:fs/promises';
+import {handoffOrder,handoffPercent} from '../v4/worker-handoff.mjs';
+test('owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker',async()=>{
+ const s=new DatabaseSync(':memory:');s.exec('PRAGMA foreign_keys=ON');
+ try{
+ const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(x=>x.endsWith('.sql')).sort())s.exec(await readFile(new URL(n,dir),'utf8'));
+ const owner='111111111111111111',a='222222222222222222',b='333333333333333333',c='444444444444444444',other='555555555555555555',now=10000,id='11111111-1111-4111-8111-111111111111';
+ for(const u of [owner,a,b,c,other])s.prepare('INSERT INTO users VALUES(?,?,?,1)').run(u,'fixture',[a,b,other].includes(u)?'worker':'customer');
+ for(const u of [a,b,other])s.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(u,1,now);
+ s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000',100000,1,1)").run(id,c);
+ s.prepare("INSERT INTO checkout_groups VALUES('g',?,'fixture-key','[]',1,1)").run(c);
+ s.prepare("INSERT INTO checkout_items VALUES('g',?)").run(id);
+ s.prepare("INSERT INTO checkout_fee_charges VALUES('g',?,500,?,1)").run(id,owner);
+ s.prepare("UPDATE orders SET assigned_to=?,status='claimed' WHERE id=?").run(a,id);
+ s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,100500,'joki','paid',?,1,?,2,'fixture-paid')").run(id,owner,owner);
+ s.prepare("UPDATE orders SET status='processing' WHERE id=?").run(id);
+ s.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(id,a,'Old work evidence',now-1);
+ const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async run(){return {meta:{changes:Number(s.prepare(q).run(...this.args).changes)}};}};}};
+ const env={OWNER_DISCORD_ID:owner,HANDOFF_FADLY_ID:a,HANDOFF_RIZKI_ID:b,DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async u=>Response.json({user:{id:u.split('/').at(-1)},roles:['1511392414516903966']})};
+ const body={worker_id:b,expected_worker_id:a,reason:'Tidak dapat melanjutkan'};
+ const call=(user={id:owner,role:'owner'},e=env,d=body)=>handoffOrder({db,env:e,user,order:{id,assigned_to:a,status:'processing',payment_state:'paid',invoice_kind:'joki'},body:d,time:now});
+ assert.equal(handoffPercent(env,a,b,'joki'),40);assert.equal(handoffPercent(env,a,other,'joki'),60);assert.equal(handoffPercent(env,a,b,'other'),60);
+ assert.equal((await call({id:c,role:'customer'})).status,403);
+ assert.equal((await call(undefined,{...env,HANDOFF_FADLY_ID:''})).status,503);
+ s.prepare('UPDATE worker_presence SET available=0 WHERE worker_id=?').run(b);assert.equal((await call()).status,409);
+ s.prepare('UPDATE worker_presence SET available=1 WHERE worker_id=?').run(b);
+ const busy='22222222-2222-4222-8222-222222222222';s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000','claimed',?,1,1)").run(busy,c,b);
+ assert.equal((await call()).status,409);s.prepare("UPDATE orders SET status='cancelled' WHERE id=?").run(busy);
+ assert.equal((await call()).status,200);assert.equal((await call()).status,409);
+ assert.equal(s.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to,b);
+ assert.equal(s.prepare('SELECT previous_evidence FROM order_worker_handoffs WHERE order_id=?').get(id).previous_evidence,'Old work evidence');
+ assert.throws(()=>s.prepare('UPDATE order_worker_handoffs SET worker_percent=60').run(),/handoff_immutable/);
+ assert.throws(()=>s.prepare('UPDATE orders SET assigned_to=? WHERE id=?').run(other,id),/handoff_assignment_locked/);
+ assert.throws(()=>s.prepare("UPDATE orders SET status='completed' WHERE id=?").run(id),/evidence_required/);
+ s.prepare("UPDATE order_work SET worker_id=?,evidence='New worker evidence' WHERE order_id=?").run(b,id);
+ s.prepare("UPDATE orders SET status='completed' WHERE id=?").run(id);
+ const result=s.prepare('SELECT worker_id,gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id);
+ assert.equal(result.worker_id,b);assert.equal(result.gross,100500);assert.equal(result.worker_share,40000);assert.equal(result.owner_share,60500);
+ assert.equal(s.prepare('SELECT COUNT(*) n FROM order_worker_handoffs').get().n,1);
+ }finally{s.close();}
+});

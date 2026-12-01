@@ -92,6 +92,9 @@ async function detail(id){const ticket=++detailSerial,keepExtra=detailId===id&&$
   const support=node('a','Buka kontak & tiket Discord');support.href='/kontak.html';if(!simple)panel.append(support);(simple?primary:host).append(panel);
  }
  if(user.role==='worker'&&o.status==='requested'&&!own){if(randomAssignmentExclusive)host.append(node('p','Order dibagikan otomatis. Aktifkan status ON untuk ikut pembagian.'));else button(controls,'Ambil pesanan',()=>change(id,'claim',{}));}
+ if(user.role==='owner'&&o.assigned_to&&o.payment_state==='paid'&&['claimed','confirmed','processing'].includes(o.status)){
+  fields(host,'Alihkan penjoki (khusus Owner)',[{key:'worker_id',label:'ID Discord penjoki pengganti yang ON dan tidak sibuk',max:20},{key:'reason',label:'Alasan pengalihan (10–300 karakter)',type:'textarea',max:300}],b=>{if(confirm('Alihkan order? Komisi ditentukan oleh kebijakan server, bukti lama dipertahankan dan penjoki baru wajib mengirim bukti sendiri.'))return change(id,'handoff',{...b,expected_worker_id:o.assigned_to});});
+ }
  if(oversees()&&['requested','claimed','confirmed'].includes(o.status)&&!randomAssignmentExclusive){
   const assignment=node('section','','assignment-panel');host.append(assignment);
   try{

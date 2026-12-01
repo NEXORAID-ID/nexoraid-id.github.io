@@ -1,0 +1,27 @@
+import {guildMembership,discordWorkerRole} from './membership.mjs';
+const snow=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
+export function handoffPercent(env,from,to,kind){
+ if(kind!=='joki')return 60;
+ const a=env.HANDOFF_FADLY_ID,b=env.HANDOFF_RIZKI_ID;
+ if(!snow(a)||!snow(b)||a===b||a===env.OWNER_DISCORD_ID||b===env.OWNER_DISCORD_ID)return null;
+ return from===a&&to===b?40:60;
+}
+export async function handoffOrder({db,env,user,order,body,time}){
+ if(user.role!=='owner'||user.id!==env.OWNER_DISCORD_ID)return {status:403,error:'Khusus Owner.'};
+ const target=body.worker_id,from=body.expected_worker_id,reason=typeof body.reason==='string'?body.reason.trim():'';
+ if(!snow(target)||!snow(from)||target===from||target===user.id||reason.length<10||reason.length>300)return {status:400,error:'Penjoki asal, tujuan dan alasan 10–300 karakter wajib.'};
+ if(order.assigned_to!==from||!['claimed','confirmed','processing'].includes(order.status)||order.payment_state!=='paid')return {status:409,error:'Order telah berubah, belum lunas atau tidak aktif.'};
+ const percent=handoffPercent(env,from,target,order.invoice_kind);
+ if(percent===null)return {status:503,error:'Owner harus mengonfigurasi ID Fadly dan Rizki sebelum pengalihan order joki.'};
+ const verified=await guildMembership(env,target,env.DISCORD_MEMBERSHIP_FETCH||fetch);
+ if(!discordWorkerRole(verified))return {status:verified.status===503?503:409,error:'Role Discord penjoki tujuan belum terverifikasi.'};
+ try{
+  const result=await db.prepare(`INSERT INTO order_worker_handoffs(order_id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at)
+  SELECT o.id,?,?,?,?,?,(SELECT evidence FROM order_work WHERE order_id=o.id AND worker_id=?),(SELECT submitted_at FROM order_work WHERE order_id=o.id AND worker_id=?),?
+  FROM orders o WHERE o.id=? AND o.assigned_to=?`).bind(from,target,user.id,percent,reason,from,from,time,order.id,from).run();
+  return result.meta.changes===1?{status:200,worker_percent:percent}:{status:409,error:'Order telah berubah.'};
+ }catch(e){
+  if(/handoff_|UNIQUE constraint|FOREIGN KEY constraint/.test(String(e.message)))return {status:409,error:'Pengalihan ditolak: penjoki sibuk, OFF, tidak memenuhi syarat, atau order berubah.'};
+  throw e;
+ }
+}
