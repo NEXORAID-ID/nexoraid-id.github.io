@@ -1,4 +1,4 @@
-import {serviceFeeSQL} from './direct-checkout.mjs';
+import {serviceFeeSQL,automaticQuoteEligibleSQL} from './direct-checkout.mjs';
 // Only the owner-configured policy authorizes an automatic fixed-price quote.
 // quoted_by records that policy principal; audit action distinguishes automation
 // from a human quote. No payment, fee allocation, or receipt is created.
@@ -9,7 +9,7 @@ export function fixedInvoiceStatements(db,{id,worker,owner,time,requireCanonical
  db.prepare(`INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at)
  SELECT o.id,o.estimate+(${serviceFeeSQL}),CASE WHEN substr(o.service_id,1,4)='gta-' THEN 'joki' ELSE 'other' END,?,?
  FROM orders o WHERE changes()=1 AND o.id=? AND o.assigned_to=? AND o.status='claimed' AND o.updated_at=?
- AND o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999999-(${serviceFeeSQL})
+ AND ${automaticQuoteEligibleSQL} AND o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999999-(${serviceFeeSQL})
  AND (substr(o.service_id,1,4)='gta-' OR o.estimate>=10000)
  AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))
  ${requireCanonical?"AND EXISTS(SELECT 1 FROM web_ticket_outbox q JOIN order_ticket_links l ON l.order_id=q.order_id AND l.customer_id=o.customer_id AND l.channel_id=q.channel_id WHERE q.order_id=o.id AND q.delivered_at IS NOT NULL AND q.message_id IS NOT NULL AND l.guild_id='1487728359482851348')":''}
