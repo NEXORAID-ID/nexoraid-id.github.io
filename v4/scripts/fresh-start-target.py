@@ -1,0 +1,202 @@
+"""Owner-only Fresh Start preparation. Creates no database, changes no live binding,
+and never writes to the source. Prepare a separate empty D1 selected by exact name+ID.
+The verified source backup remains an archive. Configuration is imported from RAM only.
+"""
+import argparse
+import contextlib
+import hashlib
+import importlib.util
+import json
+import os
+import pathlib
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+ROOT=pathlib.Path(__file__).resolve().parents[2]
+def load(name):
+    spec=importlib.util.spec_from_file_location(name,ROOT/"v4/scripts"/(name+".py"))
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+bundle=load("fresh-start-bundle")
+backup=load("finance-backup")
+UUID=re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",re.I)
+TARGET=re.compile(r"nexoraid-v4-fresh-[0-9]{8}(?:-[a-z0-9]{1,12})?")
+
+def canonical(rows):
+    return sorted(json.dumps(row,sort_keys=True,ensure_ascii=True,separators=(",",":")) for row in rows)
+
+def config_rows(db,table):
+    db.row_factory=sqlite3.Row
+    return [dict(row) for row in db.execute(f'SELECT * FROM "{table}"')]
+
+def verify_target_identity(source_id,target_id,target_name,inventory):
+    if not UUID.fullmatch(source_id) or not UUID.fullmatch(target_id) or source_id.lower()==target_id.lower() or not TARGET.fullmatch(target_name):
+        raise ValueError("Distinct dedicated target required")
+    if not isinstance(inventory,list):
+        raise ValueError("Invalid provider inventory")
+    source=[d for d in inventory if (d.get("uuid") or d.get("id"))==source_id and d.get("name")=="nexoraid-v4"]
+    target=[d for d in inventory if (d.get("uuid") or d.get("id"))==target_id and d.get("name")==target_name]
+    if len(source)!=1 or len(target)!=1:
+        raise ValueError("Provider identity mismatch")
+
+def remote_query(config,name,sql):
+    response=json.loads(backup.run(backup.WRANGLER+["execute",name,"--remote","--config",str(config),"--json","--command",sql]))
+    if not isinstance(response,list) or len(response)!=1 or response[0].get("success") is not True or not isinstance(response[0].get("results"),list):
+        raise ValueError("Remote inventory unavailable")
+    return response[0]["results"]
+
+def names(query):
+    return {r["name"] for r in query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('d1_migrations','_cf_KV','_cf_METADATA')")}
+
+def counts(query,tables):
+    output={}
+    ordered=sorted(tables)
+    for start in range(0,len(ordered),10):
+        part=ordered[start:start+10]
+        result=query("SELECT "+",".join(f'(SELECT COUNT(*) FROM "{t}") AS "{t}"' for t in part))
+        if len(result)!=1 or set(result[0])!=set(part) or any(type(n) is not int or n<0 for n in result[0].values()):
+            raise ValueError("Invalid count response")
+        output.update(result[0])
+    return output
+
+def validate_source(query,source,expected,migrations,confirm_queue):
+    found=names(query)
+    history=[r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]
+    if history!=migrations[:len(history)] or len(history)<24:
+        raise ValueError("Unexpected live migration history")
+    missing={t for n,t in [("0025_direct_checkout.sql","checkout_fee_charges"),("0026_customer_cart_drafts.sql","customer_cart_drafts"),("0027_worker_handoffs.sql","order_worker_handoffs")] if n not in history}
+    if found!=expected-missing:
+        raise ValueError("Unclassified live schema")
+    source_found=bundle.tables(source)
+    for t in bundle.CONFIG:
+        if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(source,t)):
+            raise ValueError("Configuration changed since backup")
+    report=counts(query,found-bundle.TRANSIENT)
+    for t,n in report.items():
+        before=bundle.count(source,t) if t in source_found else 0
+        if n!=before:
+            raise ValueError("Durable count changed since backup")
+    for t in ("orders","order_finance","checkout_groups","checkout_items","order_ticket_links","web_ticket_outbox","audit_events"):
+        if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(source,t)):
+            raise ValueError("Trial order or audit record changed since backup")
+    if any(report[t] for t in bundle.REVIEW-{"audit_events"}):
+        raise ValueError("Financial review required")
+    if query("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
+        raise ValueError("Active order")
+    queue=query("SELECT COUNT(*) AS n FROM web_ticket_outbox WHERE delivered_at IS NULL")
+    if len(queue)!=1 or type(queue[0].get("n")) is not int or (queue[0]["n"] and not confirm_queue):
+        raise ValueError("Trial outbox classification required")
+    return report
+
+def verify_clean_target(query,expected_db,migrations):
+    expected=bundle.tables(expected_db)
+    if names(query)!=expected:
+        raise ValueError("Target schema differs")
+    if [r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]!=migrations:
+        raise ValueError("Target migration history differs")
+    got=counts(query,expected)
+    for t in expected:
+        if got[t]!=bundle.count(expected_db,t):
+            raise ValueError("Target row count differs")
+    for t in bundle.CONFIG:
+        if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(expected_db,t)):
+            raise ValueError("Target configuration differs")
+    return got
+
+def main():
+    p=argparse.ArgumentParser()
+    for n in ("backup","evidence","identity","output"):
+        p.add_argument("--"+n,type=pathlib.Path,required=True)
+    p.add_argument("--target-name",required=True)
+    p.add_argument("--target-id",required=True)
+    for n in ("confirm-all-orders-trial","confirm-audit-trial","confirm-trial-queue","confirm-write-freeze","prepare-target"):
+        p.add_argument("--"+n,action="store_true")
+    a=p.parse_args()
+    os.umask(0o077)
+    phase="Owner and backup validation"
+    try:
+        if os.environ.get("CI")=="true" or os.environ.get("GITHUB_ACTIONS")=="true" or not a.confirm_write_freeze:
+            raise ValueError("Owner-only freeze required")
+        for path in (a.backup,a.evidence,a.identity,a.output):
+            if ROOT in path.expanduser().resolve().parents or path.expanduser().resolve()==ROOT:
+                raise ValueError("Private paths outside repository required")
+        if a.output.exists() or a.identity.stat().st_mode&0o077:
+            raise ValueError("Private key and exclusive evidence path required")
+        config=json.loads(backup.CONFIG.read_text())
+        bindings=config.get("d1_databases",[])
+        if config.get("name")!="nexoraid-v4" or config.get("vars",{}).get("PUBLIC_ORIGIN")!="https://nexoraid-v4.nexoraid.workers.dev" or config.get("vars",{}).get("MAINTENANCE_MODE")!="true" or len(bindings)!=1 or bindings[0].get("binding")!="DB" or bindings[0].get("database_name")!="nexoraid-v4":
+            raise ValueError("Production source config mismatch")
+        source_id=bindings[0]["database_id"]
+        evidence=json.loads(a.evidence.read_text())
+        digest=hashlib.sha256(a.backup.read_bytes()).hexdigest()
+        if evidence.get("database_id")!=source_id or evidence.get("backup_sha256")!=digest or any(evidence.get(k) is not True for k in ("external_encrypted_copy","isolated_restore_verified","independent_totals_matched","attachment_checksums_matched","isolated_upgrade_rehearsed")):
+            raise ValueError("Verified source ciphertext required")
+        sql=subprocess.run(["age","-d","-i",str(a.identity),str(a.backup)],check=True,capture_output=True,timeout=120).stdout.decode()
+        config_sql,report=bundle.config_bundle(sql,confirm_trial=a.confirm_all_orders_trial,discard_trial_audit=a.confirm_audit_trial)
+        migrations=sorted(p.name for p in (ROOT/"v4/migrations").glob("*.sql"))
+        if any(int(n[:4])!=i+1 for i,n in enumerate(migrations)):
+            raise ValueError("Invalid migration sequence")
+        commit=backup.run(["git","rev-parse","HEAD"]).decode().strip()
+        if backup.run(["git","status","--porcelain","--untracked-files=no"]).strip():
+            raise ValueError("Tracked candidate changes")
+        with contextlib.closing(sqlite3.connect(":memory:")) as source,contextlib.closing(bundle.fixture()) as expected_db:
+            source.set_authorizer(lambda action,*_:sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH,sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK)
+            source.executescript(sql)
+            expected_db.executescript(config_sql)
+            expected=bundle.tables(expected_db)
+            phase="Provider identity and frozen source verification"
+            inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
+            verify_target_identity(source_id,a.target_id,a.target_name,inventory)
+            backup.verify_live_freeze()
+            source_query=lambda q:remote_query(backup.CONFIG,"nexoraid-v4",q)
+            before=validate_source(source_query,source,expected,migrations,a.confirm_trial_queue)
+            # Use a distinct temporary config and explicit target name; never use
+            # the production config for migration or import.
+            with tempfile.TemporaryDirectory(prefix="fresh-target-",dir=backup.CONFIG.parent) as temp:
+                target_config=pathlib.Path(temp)/"wrangler.json"
+                target_config.write_text(json.dumps({"name":"nexoraid-fresh-preparation","compatibility_date":"2026-10-01","d1_databases":[{"binding":"DB","database_name":a.target_name,"database_id":a.target_id,"migrations_dir":"../../migrations"}]}))
+                target_query=lambda q:remote_query(target_config,a.target_name,q)
+                phase="Confirm target empty"
+                if names(target_query) or target_query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type IN ('view','trigger')")!=[{"n":0}]:
+                    raise ValueError("Target already initialized; do not reuse")
+                if target_query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='d1_migrations'")!=[{"n":0}]:
+                    raise ValueError("Target migration ledger already exists")
+                if not a.prepare_target:
+                    print(json.dumps({"verified_source":True,"empty_target":True,"production_changed":False,"prepared":False,"excluded_orders":report["excluded_orders"]}))
+                    return 0
+                phase="Initialize dedicated target schema"
+                backup.run(backup.WRANGLER+["migrations","apply",a.target_name,"--remote","--config",str(target_config)])
+                if names(target_query)!=expected or [r["name"] for r in target_query("SELECT name FROM d1_migrations ORDER BY name")]!=migrations or any(counts(target_query,expected).values()):
+                    raise ValueError("New target not empty or exact")
+                phase="Import only configuration"
+                # RAM-backed file is exclusive and private; never pass row data
+                # as a command-line argument or write plaintext to persistent disk.
+                if not pathlib.Path("/dev/shm").is_dir():
+                    raise ValueError("RAM-backed scratch required")
+                with tempfile.TemporaryDirectory(prefix="nexoraid-config-",dir="/dev/shm") as ram:
+                    data=pathlib.Path(ram)/"configuration.sql"
+                    data.write_text(config_sql)
+                    if config_sql.strip():
+                        backup.run(backup.WRANGLER+["execute",a.target_name,"--remote","--config",str(target_config),"--file",str(data)])
+                phase="Verify target and unchanged source"
+                target_counts=verify_clean_target(target_query,expected_db,migrations)
+                backup.verify_live_freeze()
+                if validate_source(source_query,source,expected,migrations,a.confirm_trial_queue)!=before:
+                    raise ValueError("Source changed")
+                if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
+                    raise ValueError("Target integrity failed")
+                result={"prepared":True,"production_changed":False,"source_id":source_id,"target_id":a.target_id,"target_name":a.target_name,"candidate_sha":commit,"backup_sha256":digest,"schema":migrations,"config_sha256":hashlib.sha256(config_sql.encode()).hexdigest(),"target_counts":target_counts,"verified_at":datetime.now(timezone.utc).isoformat()}
+                with a.output.open("x") as f:
+                    json.dump(result,f,indent=2)
+                print(json.dumps({"prepared":True,"production_changed":False,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))
+    except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error,subprocess.SubprocessError):
+        print("Fresh Start blocked during "+phase+". Production binding unchanged; if target was partially initialized, do not reuse it.",file=sys.stderr)
+        return 1
+    return 0
+if __name__=="__main__":
+    sys.exit(main())
