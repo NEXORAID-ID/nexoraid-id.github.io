@@ -1,0 +1,32 @@
+name: cPanel native candidate
+on:
+  pull_request:
+    paths: ['hosting/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node hosting/prepare-local.mjs
+      - run: node --test hosting/native-hosting.test.mjs
+      - run: npm test
+      - name: Assemble private-root web application
+        run: |
+          mkdir -p "$RUNNER_TEMP/package/nexoraid-web"
+          cp -r dist v4 hosting services-data.js catalog.js package.json "$RUNNER_TEMP/package/nexoraid-web/"
+          rm -rf "$RUNNER_TEMP/package/nexoraid-web/v4/.generated"
+          cd "$RUNNER_TEMP/package"
+          zip -qr "$RUNNER_TEMP/NEXORAID-cPanel-Node-SQL.zip" nexoraid-web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORAID-cPanel-Node-SQL
+          path: ${{ runner.temp }}/NEXORAID-cPanel-Node-SQL.zip
+          if-no-files-found: error
