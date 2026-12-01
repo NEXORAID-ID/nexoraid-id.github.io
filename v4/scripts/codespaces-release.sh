@@ -31,6 +31,7 @@ if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
   echo
   export CLOUDFLARE_API_TOKEN
 fi
+curl -fsS https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -e '.success == true and .result.status == "active"' >/dev/null
 curl -fsS "$PUBLIC_ORIGIN/api/health" | jq -e '.status=="ok" and .database_ready==true and .maintenance==true' >/dev/null
 owner="$(gh api user --jq .login)"
 backup_repo="$owner/nexoraid-private-backup"
@@ -46,6 +47,7 @@ if [[ ! -f "$key" ]]; then
   age-keygen -o "$key"
 fi
 chmod 600 "$key"
+age-keygen -y "$key" >/dev/null 2>&1 || { echo "Invalid recovery key. Restore your saved identity before retrying."; exit 1; }
 echo "Recovery key: $key"
 echo "Open it privately in the Codespaces editor (code \"$key\"). Save and verify a copy in your own offline/password-manager storage. Never share or commit the key."
 read -rp "Type KEY-SAVED after verifying the external recovery copy: " answer
