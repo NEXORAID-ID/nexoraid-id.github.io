@@ -2,7 +2,8 @@ import {writeFile} from 'node:fs/promises';
 import {verifyReleaseHealth} from './deployment-verification.mjs';
 import {inspectCatalog} from './catalog-readiness.mjs';
 import {services} from '../../services-data.js';
-const expected=process.env.GITHUB_SHA;
+import {inspectOAuthEntry, publicLaunchReady, diagnosticProbeReady} from './public-launch-readiness.mjs';
+const expected=process.env.EXPECTED_PRODUCTION_SHA||process.env.GITHUB_SHA;
 if(!/^[a-f0-9]{40}$/i.test(expected||''))throw Error('Expected Git SHA missing');
 const report={checked_at:new Date().toISOString(),repository_sha:expected,production_sha:null,health:null,sha_match:false,match:false,public_ready:false,migration_inventory_verified:false};
 try{
@@ -23,6 +24,15 @@ try{
  report.catalog_http_status=r.status;
  report.catalog=inspectCatalog(r.ok?await r.json():null,services);
 }catch{report.catalog={contract_ok:false,errors:['catalog_request_failed']};}
+// Probe public OAuth entry without following the redirect or printing cookies/state.
+try{
+ const response=await fetch('https://nexoraid-v4.nexoraid.workers.dev/api/auth/login',{redirect:'manual',cache:'no-store',headers:{'Sec-Fetch-Mode':'navigate'},signal:AbortSignal.timeout(15000)});
+ report.oauth_entry=inspectOAuthEntry(response.status,response.headers.get('location'));
+}catch{report.oauth_entry={error:'PUBLIC_OAUTH_PROBE_FAILED'};}
+const diagnosticOnly=process.env.PR_DIAGNOSTIC_ONLY==='true'&&process.env.GITHUB_EVENT_NAME==='pull_request';
+report.mode=diagnosticOnly?'pr_observation_only':'strict_public_release';
+report.public_launch_verified=publicLaunchReady(report)&&!diagnosticOnly;
+report.diagnostic_probe_ok=diagnosticProbeReady(report);
 console.log(JSON.stringify(report,null,2));
 await writeFile('release-drift-evidence.json',JSON.stringify(report,null,2)+'\n');
-if(!report.match||!report.public_ready)process.exitCode=1;
+if(!(diagnosticOnly?report.diagnostic_probe_ok:report.public_launch_verified))process.exitCode=1;
