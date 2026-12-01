@@ -1,3 +1,4 @@
+import {handoffOrder} from './worker-handoff.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
 import {directMarker,exactPaymentAmount,serviceFeeSQL} from './direct-checkout.mjs';
 import {manualClaimBlocked} from './worker-dispatch.mjs';
@@ -68,7 +69,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const rows=(await db.prepare('SELECT '+columns+' FROM all_order_settlements WHERE '+where+' ORDER BY order_id LIMIT 51').bind(...(worker?[user.id,before]:[before])).all()).results;
   const settlements=rows.slice(0,50);return json({settlements,next:rows.length>50?settlements.at(-1).order_id:null});
  }
- const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})(?:\/(quote|payment|evidence|assign|cancel|seller-fee|cost-basis|finance|assignable))?$/);
+ const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})(?:\/(quote|payment|evidence|assign|cancel|seller-fee|cost-basis|finance|assignable|handoff))?$/);
  if(!match||!uuid.test(match[1]))return null;
  const [,id,action]=match;
  const order=await db.prepare('SELECT '+orderFields+joins+' WHERE o.id=?').bind(id).first();
@@ -108,6 +109,10 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
  const b=await readBody(r),t=now();if(!b)return err('Data tidak valid.',400);
+ if(action==='handoff'){
+  const outcome=await handoffOrder({db,env,user,order,body:b,time:t});
+  return outcome.status===200?json({ok:true,worker_percent:outcome.worker_percent}):err(outcome.error,outcome.status);
+ }
  if(action==='seller-fee'||action==='cost-basis'){
   if(user.role!=='owner')return err('Khusus owner.',403);
   const ref=typeof b.reference==='string'?b.reference.trim():'',note=typeof b.note==='string'?b.note.trim():'';

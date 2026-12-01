@@ -50,9 +50,11 @@ async function main(){
  if(!files.some(x=>Number(x.slice(0,4))>=16)){console.log('No new financial migration files; existing deploy gate unchanged.');return;}
  const config=JSON.parse(await readFile('v4/.generated/wrangler.json','utf8'));
  const databaseId=validateProductionTarget(config);
+ // Independently verify the live binding, or require the dedicated approved Fresh Start gate.
+ execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py'],{stdio:'inherit',timeout:300000});
  // Query the actual migration inventory using the existing authorized D1 configuration.
  // Never print remote response, credentials, database ID or raw errors.
- const response=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute','nexoraid-v4','--remote','--config','v4/.generated/wrangler.json','--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+ const response=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',config.d1_databases[0].database_name,'--remote','--config','v4/.generated/wrangler.json','--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
  if(!Array.isArray(response)||response.length!==1||response[0].success!==true||!Array.isArray(response[0].results))throw Error('Migration inventory unavailable');
  const applied=response[0].results.map(x=>x.name);
  // Only validated migration filenames are printed, never the remote response or business data.

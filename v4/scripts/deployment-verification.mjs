@@ -37,7 +37,7 @@ export function validateProductionTarget(config,expectedOrigin=PRODUCTION_ORIGIN
  requireProductionOrigin(expectedOrigin);
  const targets=config?.d1_databases?.filter(d=>d.binding==='DB');
  if(config?.name!=='nexoraid-v4'||config.vars?.PUBLIC_ORIGIN!==expectedOrigin||
-    targets?.length!==1||targets[0].database_name!=='nexoraid-v4'||
+    targets?.length!==1||!/^nexoraid-v4(?:-fresh-\d{8}(?:-[a-z0-9]{1,12})?)?$/.test(targets[0].database_name||'')||
     !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(targets[0].database_id||''))
    throw Error('Unexpected production target');
  return targets[0].database_id;
@@ -49,7 +49,7 @@ export async function verifyProductionMigrations(){
  const local=(await readdir(new URL('../migrations/',import.meta.url))).filter(n=>n.endsWith('.sql'));
  let response;
  try{
-   response=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute','nexoraid-v4','--remote','--config',configPath,'--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+   response=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',config.d1_databases[0].database_name,'--remote','--config',configPath,'--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
  }catch{throw Error('Production migration inventory query failed');}
  return verifyMigrationHistory(local,readAppliedHistory(response));
 }

@@ -1,4 +1,5 @@
 import {verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies} from './deployment-verification.mjs';
+import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 const origin=requireProductionOrigin(process.env.PUBLIC_ORIGIN);
 const config=JSON.parse(await readFile('v4/.generated/wrangler.json','utf8'));
@@ -15,6 +16,7 @@ async function check(path,validate,expected=200,headers={}){
  throw Error(path+': '+last.message);
 }
 const expected=process.env.RELEASE_SHA||process.env.GITHUB_SHA;
+execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py','--verify-live'],{stdio:'inherit',timeout:120000});
 const appliedCount=await verifyProductionMigrations();
 console.log('Exact production migration inventory verified: '+appliedCount+' migrations');
 await check('/api/health',async r=>{

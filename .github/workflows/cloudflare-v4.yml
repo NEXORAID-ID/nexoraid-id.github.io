@@ -35,10 +35,13 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'nexoraid-v4' }}
       D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
       PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
       MAINTENANCE_MODE: ${{ vars.MAINTENANCE_MODE }}
       WEB_RANDOM_ASSIGNMENT_EXCLUSIVE: ${{ vars.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE || 'true' }}
+      HANDOFF_FADLY_ID: ${{ vars.HANDOFF_FADLY_ID }}
+      HANDOFF_RIZKI_ID: ${{ vars.HANDOFF_RIZKI_ID }}
       SHARED_CART_ENABLED: ${{ vars.SHARED_CART_ENABLED || 'false' }}
       DIRECT_CHECKOUT_ENABLED: ${{ vars.DIRECT_CHECKOUT_ENABLED || 'false' }}
       AUTO_FIXED_INVOICE_ENABLED: ${{ vars.AUTO_FIXED_INVOICE_ENABLED || 'true' }}
@@ -92,6 +95,7 @@ jobs:
         run: node v4/scripts/fresh-start-inventory.mjs
       - name: Guard financial migrations with verified backup evidence
         env:
+          NEXORAID_FRESH_START_EVIDENCE: ${{ secrets.NEXORAID_FRESH_START_EVIDENCE }}
           NEXORAID_FINANCE_BACKUP_EVIDENCE: ${{ secrets.NEXORAID_FINANCE_BACKUP_EVIDENCE }}
         run: node v4/scripts/financial-migration-gate.mjs
       - name: Apply D1 migrations and deploy
@@ -102,7 +106,7 @@ jobs:
           trap 'rm -f -- "$secret_file"' EXIT
           node --input-type=module -e 'process.stdout.write(JSON.stringify({DISCORD_CLIENT_SECRET:process.env.DISCORD_CLIENT_SECRET,DISCORD_MEMBERSHIP_BOT_TOKEN:process.env.DISCORD_MEMBERSHIP_BOT_TOKEN,NEXORAID_TICKET_MACHINE_KEY:process.env.NEXORAID_TICKET_MACHINE_KEY,NEXORAID_BOT_API_KEY:process.env.NEXORAID_BOT_API_KEY}))' > "$secret_file"
           npx --yes wrangler@4.168.0 deploy --dry-run --config v4/.generated/wrangler.json --secrets-file "$secret_file"
-          npx --yes wrangler@4.168.0 d1 migrations apply nexoraid-v4 --remote --config v4/.generated/wrangler.json
+          npx --yes wrangler@4.168.0 d1 migrations apply "$D1_DATABASE_NAME" --remote --config v4/.generated/wrangler.json
           npx --yes wrangler@4.168.0 deploy --config v4/.generated/wrangler.json --secrets-file "$secret_file"
       - name: Verify deployment
         run: node v4/scripts/verify.mjs

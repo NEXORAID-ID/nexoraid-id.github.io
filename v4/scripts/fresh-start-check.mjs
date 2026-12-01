@@ -13,7 +13,7 @@ export const OPERATIONAL_TABLES=Object.freeze([
  'investor_distributions','rejected_payment_claims','order_messages','order_plans',
  'checkout_groups','checkout_items','checkout_fee_charges','completed_refunds','cash_period_closes','payout_approvals',
  'order_receipts','receipt_refunds','seller_order_fees','seller_settlements','order_cost_basis',
- 'investor_noncash_bonuses','order_policy_snapshots','ticket_closure_fences','customer_cart_drafts'
+ 'investor_noncash_bonuses','order_policy_snapshots','ticket_closure_fences','customer_cart_drafts','order_worker_handoffs'
 ]);
 export function inventoryQuery(){
  return OPERATIONAL_TABLES.map(name=>"SELECT '"+name+"' AS table_name, COUNT(*) AS n FROM "+name).join(' UNION ALL ');
@@ -33,7 +33,7 @@ async function main(){
  const config=JSON.parse(await readFile(path,'utf8'));
  validateProductionTarget(config);
  const query=sql=>{
-  const result=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute','nexoraid-v4','--remote','--config',path,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+  const result=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',config.d1_databases[0].database_name,'--remote','--config',path,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
   if(!Array.isArray(result)||result.length!==1||result[0]?.success!==true||!Array.isArray(result[0].results))throw Error('Inventory unavailable');
   return result;
  };
