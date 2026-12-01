@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Owner-operated Codespaces flow; never run in Actions.
+set -euo pipefail
+umask 077
+cd "$(git rev-parse --show-toplevel)"
+REPO=NEXORAID-ID/nexoraid-id.github.io
+export REPO
+unset GITHUB_TOKEN GH_TOKEN
+[[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || { echo "Run in your own Codespace."; exit 1; }
+for cmd in gh node npm python3 age age-keygen jq curl git; do command -v "$cmd" >/dev/null; done
+gh auth status
+git fetch origin main
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "Update main to the reviewed release before running."; exit 1; }
+git diff --quiet && git diff --cached --quiet || { echo "Tracked changes present; preserve them before proceeding."; exit 1; }
+for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_ID PUBLIC_ORIGIN MAINTENANCE_MODE; do
+  value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO")"
+  [[ -n "$value" ]] || { echo "Missing $var"; exit 1; }
+  export "$var=$value"
+done
+[[ "$PUBLIC_ORIGIN" == https://nexoraid-v4.nexoraid.workers.dev && "$MAINTENANCE_MODE" == true ]] || { echo "Production freeze not configured."; exit 1; }
+for var in WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED; do
+  if value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO" 2>/dev/null)"; then
+    [[ "$value" == true || "$value" == false ]] || exit 1
+  elif [[ "$var" == DIRECT_CHECKOUT_ENABLED ]]; then value=false
+  else value=true
+  fi
+  export "$var=$value"
+done
+if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+  read -rsp "Cloudflare D1 API token: " CLOUDFLARE_API_TOKEN
+  echo
+  export CLOUDFLARE_API_TOKEN
+fi
+curl -fsS "$PUBLIC_ORIGIN/api/health" | jq -e '.status=="ok" and .database_ready==true and .maintenance==true' >/dev/null
+owner="$(gh api user --jq .login)"
+backup_repo="$owner/nexoraid-private-backup"
+if ! gh repo view "$backup_repo" --json visibility >/dev/null 2>&1; then
+  gh repo create "$backup_repo" --private --add-readme
+fi
+[[ "$(gh repo view "$backup_repo" --json visibility --jq .visibility)" == PRIVATE ]] || { echo "Backup destination must be PRIVATE."; exit 1; }
+state="$HOME/.local/state/nexoraid-backup"
+mkdir -p "$state"
+chmod 700 "$state"
+key="$state/owner.agekey"
+if [[ ! -f "$key" ]]; then
+  age-keygen -o "$key"
+fi
+chmod 600 "$key"
+echo "Recovery key: $key"
+echo "Open it privately in the Codespaces editor (code \"$key\"). Save and verify a copy in your own offline/password-manager storage. Never share or commit the key."
+read -rp "Type KEY-SAVED after verifying the external recovery copy: " answer
+[[ "$answer" == KEY-SAVED ]] || exit 1
+read -rp "Confirm HYPEBOTX and all other production writers are stopped: type FROZEN: " answer
+[[ "$answer" == FROZEN ]] || exit 1
+SITE_URL="$PUBLIC_ORIGIN" npm run build
+node v4/scripts/prepare.mjs
+npx --yes wrangler@4.168.0 d1 migrations list nexoraid-v4 --remote --config v4/.generated/wrangler.json
+evidence_dir="$(mktemp -d "$state/evidence.XXXXXXXX")"
+python3 v4/scripts/finance-backup.py --candidate origin/main --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
+echo "Verified backup stored in https://github.com/$backup_repo/releases"
+echo "Evidence: $evidence_dir/NEXORAID-FINANCE-EVIDENCE.json"
+read -rp "Type DEPLOY to approve the verified backup and dispatch the maintenance release: " answer
+[[ "$answer" == DEPLOY ]] || exit 1
+gh secret set NEXORAID_FINANCE_BACKUP_EVIDENCE --repo "$REPO" --env cloudflare-v4 < "$evidence_dir/NEXORAID-FINANCE-EVIDENCE.json"
+gh workflow run cloudflare-v4.yml --ref main --repo "$REPO"
+echo "Workflow dispatched, not yet deployed. Keep maintenance and writers frozen until verified."
+echo "After checking the externally saved key, remove the temporary Codespaces key yourself; never delete your recovery copy."
