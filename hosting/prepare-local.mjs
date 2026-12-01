@@ -12,6 +12,7 @@ for(const name of await readdir('dist')){
   s=s.replace("'https://nexoraid-v4.nexoraid.workers.dev/api/catalog'","'/api/catalog'");
  }
  s=s.replaceAll("new URL('https://nexoraid-v4.nexoraid.workers.dev/portal.html')","new URL('/portal.html',window.location.origin)");
+ if(name==='catalog.js')s=s.replace("export const MARKETPLACE_ORIGIN='https://nexoraid-v4.nexoraid.workers.dev';","export const MARKETPLACE_ORIGIN=globalThis.location?.origin||'https://example.invalid';");
  s=s.replaceAll('https://nexoraid-v4.nexoraid.workers.dev/','/');
  // CSP can rely on same origin; retain other original policy directives.
  s=s.replaceAll(' https://nexoraid-v4.nexoraid.workers.dev','');
