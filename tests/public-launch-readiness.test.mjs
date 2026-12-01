@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {inspectOAuthEntry,publicLaunchReady} from '../v4/scripts/public-launch-readiness.mjs';
+import {inspectOAuthEntry,publicLaunchReady,diagnosticProbeReady} from '../v4/scripts/public-launch-readiness.mjs';
 const make=()=>{const u=new URL('https://discord.com/oauth2/authorize');for(const [k,v] of Object.entries({scope:'identify guilds.members.read',code_challenge_method:'S256',code_challenge:'a'.repeat(43),redirect_uri:'https://nexoraid-v4.nexoraid.workers.dev/api/auth/callback',state:'fixture-private-state'}))u.searchParams.set(k,v);return u;};
 test('public OAuth entry requires the exact trusted redirect, PKCE and both scopes',()=>{
  const u=make(),r=inspectOAuthEntry(303,u.href);assert.equal(r.ok,true);assert.ok(!JSON.stringify(r).includes('fixture-private-state'));
@@ -12,4 +12,13 @@ test('public OAuth entry requires the exact trusted redirect, PKCE and both scop
 test('public launch gate rejects maintenance, catalog drift, OAuth failure and release mismatch',()=>{
  const r={match:true,public_ready:true,health:{maintenance:false},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
  for(const x of [{match:false},{public_ready:false},{health:{maintenance:true}},{catalog:{contract_ok:false}},{oauth_entry:{ok:false}}])assert.equal(publicLaunchReady({...r,...x}),false);
+});
+
+test('PR diagnostic can observe an intentional freeze without certifying public readiness',()=>{
+ const r={http_status:200,match:false,public_ready:false,health:{database_configured:true,database_ready:true,login_configured:true,schema:27,maintenance:true},catalog:{contract_ok:true},oauth_entry:{status:503,ok:false}};
+ assert.equal(diagnosticProbeReady(r),true);assert.equal(publicLaunchReady(r),false);
+ assert.equal(diagnosticProbeReady({...r,oauth_entry:{status:500}}),false);
+ assert.equal(diagnosticProbeReady({...r,health:{...r.health,database_ready:false}}),false);
+ assert.equal(diagnosticProbeReady({...r,catalog:{contract_ok:false}}),false);
+ assert.equal(diagnosticProbeReady({...r,health:{...r.health,maintenance:false}}),false);
 });
