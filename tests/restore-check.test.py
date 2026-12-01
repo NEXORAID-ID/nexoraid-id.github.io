@@ -4,6 +4,8 @@ import pathlib
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("restore_check", ROOT / "v4/scripts/restore-check.py")
@@ -261,6 +263,59 @@ class RecoveryDrill(unittest.TestCase):
                 self.assertEqual(recovered.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='service_policies'").fetchone()[0],0)
             self.assertEqual(restore.snapshot(source), original)
             self.assertEqual(source.execute("SELECT COUNT(*) FROM sessions").fetchone()[0],1)
+
+class PrivateBackupTests(unittest.TestCase):
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("finance_backup", ROOT / "v4/scripts/finance-backup.py")
+        self.backup = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.backup)
+
+    def test_reject_public_internal_foreign_or_wrong_repo(self):
+        repo = "owner/nexoraid-private-backup"
+        for visibility in ("PUBLIC", "INTERNAL"):
+            with patch.object(self.backup, "run", side_effect=[
+                b"owner", json.dumps({"nameWithOwner": repo, "visibility": visibility,
+                    "isPrivate": visibility != "PUBLIC"}).encode()]):
+                with self.assertRaises(ValueError):
+                    self.backup.private_backup_repo(repo)
+        with patch.object(self.backup, "run", return_value=b"other"):
+            with self.assertRaises(ValueError):
+                self.backup.private_backup_repo(repo)
+        with patch.object(self.backup, "run") as run:
+            with self.assertRaises(ValueError):
+                self.backup.private_backup_repo("owner/website")
+            run.assert_not_called()
+
+    def test_private_repo_exact_owner(self):
+        repo = "owner/nexoraid-private-backup"
+        with patch.object(self.backup, "run", side_effect=[
+            b"owner", json.dumps({"nameWithOwner": repo, "visibility": "PRIVATE",
+                                  "isPrivate": True}).encode()]):
+            self.assertEqual(self.backup.private_backup_repo(repo), repo)
+
+    def test_roundtrip_restores_from_download_not_upload(self):
+        repo = "owner/nexoraid-private-backup"
+        with tempfile.TemporaryDirectory() as tmp:
+            work = pathlib.Path(tmp)
+            encrypted = work / "backup.sql.age"
+            encrypted.write_bytes(b"synthetic-ciphertext")
+            calls = []
+            def gh(args):
+                calls.append(args)
+                if args[:3] == ["gh", "release", "download"]:
+                    target = pathlib.Path(args[args.index("--dir") + 1])
+                    (target / args[args.index("--pattern") + 1]).write_bytes(b"independent-download")
+                return b""
+            with patch.object(self.backup, "private_backup_repo", return_value=repo) as verify:
+                with patch.object(self.backup, "run", side_effect=gh):
+                    original, downloaded = self.backup.private_release_roundtrip(repo, encrypted, work, "20261201T000000Z")
+            self.assertEqual(verify.call_count, 3)
+            self.assertEqual(original.read_bytes(), b"synthetic-ciphertext")
+            self.assertEqual(downloaded.read_bytes(), b"independent-download")
+            self.assertNotEqual(original, downloaded)
+            self.assertEqual(calls[0][:3], ["gh", "release", "create"])
+            self.assertEqual(calls[1][:3], ["gh", "release", "download"])
+            self.assertIn(str(original), calls[0])
 
 if __name__ == "__main__":
     unittest.main()
