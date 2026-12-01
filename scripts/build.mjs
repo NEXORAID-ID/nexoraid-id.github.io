@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG, services } from '../services-data.js';
 import { escapeHTML, priceCSV } from '../catalog.js';
+import {responsiveHero} from './responsive-hero.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist');
@@ -17,6 +18,12 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await mkdir(path.join(output, 'assets'), { recursive: true });
 
+const heroOriginal=await readFile(path.join(root,'assets/nexoraid-logo-transparent.png'));
+const variants=responsiveHero(heroOriginal);
+for(const {size,bytes} of variants){if(bytes.length>=heroOriginal.length||(size===480&&bytes.length>400*1024))throw Error('Hero responsive image budget exceeded');await writeFile(path.join(output,'assets/nexoraid-hero-'+size+'.png'),bytes);}
+const heroSet=variants.map(({size})=>'assets/nexoraid-hero-'+size+'.png '+size+'w').join(', ');
+const heroSizes='(max-width: 700px) 330px, (max-width: 1200px) 44vw, 620px';
+console.log('Responsive hero bytes: '+variants.map(v=>v.size+'='+v.bytes.length).join(', '));
 const layout = await readFile(path.join(root,'index.html'),'utf8');
 const header=layout.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0];
 const footer=layout.match(/<footer class="footer">[\s\S]*?<\/footer>/)?.[0];
@@ -47,6 +54,13 @@ for (const page of pages) {
     const canonical = page === 'detail.html' ? '' : `<link rel="canonical" href="${new URL(page === 'index.html' ? '' : page, siteURL).href}">`;
     content = content.replace('</head>', `${canonical}<meta property="og:image" content="${new URL('assets/nexoraid-logo-transparent.png', siteURL).href}"><meta property="og:image:alt" content="NEXORAID — Digital Services"><meta property="og:site_name" content="NEXORAID"></head>`);
   }
+  if(page==='index.html'){
+    content=content.replace('as="image" href="assets/nexoraid-logo-transparent.png"','as="image" href="assets/nexoraid-hero-480.png" imagesrcset="'+heroSet+'" imagesizes="'+heroSizes+'"');
+    content=content.replace('src="assets/nexoraid-logo-transparent.png" width="1254" height="1254"','src="assets/nexoraid-hero-480.png" srcset="'+heroSet+'" sizes="'+heroSizes+'" width="480" height="480"');
+  }
+  // Place the static fallback CSP before any scripts/styles it is intended to govern.
+  const metaCsp=content.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/i)?.[0];
+  if(metaCsp)content=content.replace(metaCsp,'').replace(/<meta charset="utf-8">/i,m=>m+metaCsp);
   if(page !== '404.html') content = content.replace('</head>', '<meta name="nexoraid-build" content="static"></head>');
   await writeFile(path.join(output, page), content);
 }

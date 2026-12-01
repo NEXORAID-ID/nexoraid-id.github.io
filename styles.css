@@ -404,16 +404,16 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .service-card.is-visible:hover { transform: translateY(-5px); }
 @keyframes float-art { 0%, 100% { transform: perspective(900px) translateY(0) rotateY(-7deg) rotateZ(-2deg); } 50% { transform: perspective(900px) translateY(-12px) rotateY(7deg) rotateZ(2deg); } }
 @keyframes nav-panel-in { from { opacity: 0; transform: translateY(-7px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes pulse-glow { 0%, 100% { opacity: .65; box-shadow: 0 0 5px #f276caaa; } 50% { opacity: 1; box-shadow: 0 0 15px #f276caee; } }
+@keyframes pulse-glow { 0%, 100% { opacity: .65; } 50% { opacity: 1; } }
 @keyframes aura-breathe { 0%, 100% { opacity: .5; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.12); } }
 @keyframes float-chip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes orbit-turn { to { transform: rotate(335deg); } }
 @keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes answer-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 /* Purple / pink / blue motion system: transform and opacity do the heavy lifting. */
-.hero h1 span { background-size: 200% 100%; animation: color-flow 7s ease-in-out infinite; }
+.hero h1 span { background-size: 100% 100%; }
 .hero-copy { animation: enter-stage .9s cubic-bezier(.2,.8,.2,1) both; }
-.hero-art { animation: enter-stage .9s .12s cubic-bezier(.2,.8,.2,1) both; }
+.hero-art { animation: none; opacity: 1; }
 .hero-proof { animation: enter-stage .9s .32s cubic-bezier(.2,.8,.2,1) both; }
 .page-heading { animation: enter-stage .7s cubic-bezier(.2,.8,.2,1) both; }
 .hero-actions { animation: enter-stage .9s .2s cubic-bezier(.2,.8,.2,1) both; }
@@ -444,7 +444,7 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 @keyframes seller-price-glow { 0%, 100% { text-shadow: 0 0 12px #ffffff52; } 50% { text-shadow: 0 0 28px #ffffffc4, 0 0 36px #63c8ff55; } }
 @keyframes enter-stage { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
 @keyframes color-flow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-@keyframes logo-breathe { 0%, 100% { filter: drop-shadow(0 0 0 #63c8ff00); } 50% { filter: drop-shadow(0 0 7px #63c8ff88); } }
+@keyframes logo-breathe { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 @keyframes button-sheen { 0%, 65% { transform: translateX(-80%); } 90%, 100% { transform: translateX(80%); } }
 @keyframes orbit-first { from { transform: rotate(-20deg) scaleY(.63); } to { transform: rotate(340deg) scaleY(.63); } }
 @keyframes orbit-second { from { transform: rotate(55deg) scaleY(.75); } to { transform: rotate(415deg) scaleY(.75); } }

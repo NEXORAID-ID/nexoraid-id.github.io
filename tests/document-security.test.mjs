@@ -13,6 +13,8 @@ test('HTML responses deny embedding and preserve existing CSP and cache policy',
   const r=await worker.fetch(new Request(origin+p),{ASSETS});
   assert.equal(r.status,p==='/not-found'?404:200);
   assert.equal(r.headers.get('x-frame-options'),'DENY');
+  assert.equal(r.headers.get('strict-transport-security'),'max-age=86400');
+  assert.equal(r.headers.get('cross-origin-opener-policy'),'same-origin');
   assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
   assert.match(r.headers.get('content-security-policy'),/default-src 'self'/);
   assert.equal(r.headers.get('x-content-type-options'),'nosniff');
