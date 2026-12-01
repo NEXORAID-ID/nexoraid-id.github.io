@@ -69,5 +69,13 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal(settled.gross,150500);assert.equal(settled.worker_share,10000);assert.equal(settled.owner_share,140500);
   const comp=sql.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_charge_ledger WHERE order_id=?').get(id);assert.equal(comp.base_amount,150000);assert.equal(comp.service_fee,500);assert.equal(comp.fee_received,500);assert.equal(comp.fee_refunded,0);
   assert.equal((await dispatch()).assigned,true);assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,first);
+  // On-demand supplier products must not create a payable automatic invoice.
+  const preorder=await call(c2,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'supplier-preorder-001'});
+  assert.equal(preorder.status,201);
+  const pre=(await preorder.json()).order;
+  assert.equal(pre.invoice_amount,null);assert.equal(pre.direct_checkout,0);assert.equal(pre.service_fee,500);
+  assert.equal((await call(management,'orders/'+pre.id+'/quote',{amount:14000,supplier_confirmed:true})).status,403);
+  assert.equal((await call(owner,'orders/'+pre.id+'/quote',{amount:14000})).status,400);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_finance WHERE order_id=?').get(pre.id).n,0);
  }finally{sql.close();}
 });

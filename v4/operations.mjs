@@ -1,6 +1,6 @@
 import {handoffOrder} from './worker-handoff.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
-import {directMarker,exactPaymentAmount,serviceFeeSQL} from './direct-checkout.mjs';
+import {directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
 import {manualClaimBlocked} from './worker-dispatch.mjs';
 import {PRESENCE_TTL} from './worker-dispatch.mjs';
 import {feeTrialEnabled,trialQuote} from './checkout-fee-trial.mjs';
@@ -123,6 +123,9 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(action==='quote'){
   if(!over)return err('Akses management diperlukan.',403);
   if(order.direct_checkout)return err('Tagihan harga tetap terkunci sejak checkout.',409);
+  const preorder=supplierPreorder(order.service_id);
+  if(preorder&&(user.role!=='owner'||user.id!==env.OWNER_DISCORD_ID))return err('Hanya Owner dapat menetapkan tagihan pre-order pemasok.',403);
+  if(preorder&&b.supplier_confirmed!==true)return err('Konfirmasi ketersediaan, hak distribusi, biaya aktual dan syarat pemasok sebelum menerbitkan tagihan.',400);
   const kind=financeKind(order.service_id),amount=b.amount,fee=order.service_fee||0;
   if(!Number.isSafeInteger(amount)||amount<1||amount>999999999-fee||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
   if(!['claimed','confirmed','processing'].includes(order.status))return err('Order harus sudah diambil penjoki.',409);
@@ -130,10 +133,11 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(order.received_amount>0)return err('Invoice terkunci setelah dana diterima.',409);
   if(order.payment_claimed)return err('Invoice dikunci karena ada laporan pembayaran. Owner harus meninjau laporan dahulu.',409);
   if(feeTrialEnabled(env)){
+   if(preorder)return err('Tagihan pre-order tidak tersedia dalam simulasi fee lama.',409);
    try{return await trialQuote(db,{id,amount,kind,actor:user.id,time:t})?json({ok:true}):err('Invoice berubah atau terkunci.',409);}
    catch(e){if(/fee_|invoice_limit|CHECK constraint|UNIQUE constraint/.test(String(e.message)))return err('Alokasi biaya atau nominal invoice tidak valid.',409);throw e;}
   }
-  return mutate(db,db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) SELECT id,?,?,?,? FROM orders WHERE id=? AND status IN ('claimed','confirmed','processing') ON CONFLICT(order_id) DO UPDATE SET amount=excluded.amount,quoted_by=excluded.quoted_by,quoted_at=excluded.quoted_at WHERE order_finance.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=order_finance.order_id) AND NOT EXISTS(SELECT 1 FROM order_receipts WHERE order_id=order_finance.order_id)").bind(amount+fee,kind,user.id,t,id),user.id,'invoice:quote',id,t);
+  return mutate(db,db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) SELECT id,?,?,?,? FROM orders WHERE id=? AND status IN ('claimed','confirmed','processing') ON CONFLICT(order_id) DO UPDATE SET amount=excluded.amount,quoted_by=excluded.quoted_by,quoted_at=excluded.quoted_at WHERE order_finance.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=order_finance.order_id) AND NOT EXISTS(SELECT 1 FROM order_receipts WHERE order_id=order_finance.order_id)").bind(amount+fee,kind,user.id,t,id),user.id,preorder?'invoice:quote_supplier_confirmed':'invoice:quote',id,t);
  }
  if(action==='payment'){
   if(user.role!=='owner')return err('Hanya owner dapat memverifikasi pembayaran.',403);
