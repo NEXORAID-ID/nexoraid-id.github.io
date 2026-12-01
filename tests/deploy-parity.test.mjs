@@ -26,3 +26,12 @@ test('manual redeploy and prepare copy the identical portal asset list',async()=
  const b=manual.match(/for file in (.*?)\s*; do cp/ )?.[1]?.split(/\s+/);
  assert.ok(a?.length&&b?.length);assert.deepEqual([...a].sort(),[...b].sort());
 });
+
+test('production workflow exposes a read-only Fresh Start diagnostic before the financial migration gate',async()=>{
+ const s=await read('.github/workflows/cloudflare-v4.yml');
+ const inventory=s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs');
+ const gate=s.indexOf('run: node v4/scripts/financial-migration-gate.mjs');
+ const mutate=s.indexOf('d1 migrations apply nexoraid-v4 --remote');
+ assert.ok(inventory>=0&&inventory<gate&&gate<mutate);
+ assert.ok(s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs',inventory+1)>mutate);
+});

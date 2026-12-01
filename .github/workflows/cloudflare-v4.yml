@@ -87,6 +87,9 @@ jobs:
           # Hosted Ubuntu runner includes Chromium runtime libraries; avoid unrelated apt repositories.
           npx playwright install chromium
           node tests/browser.mjs
+      - name: Fresh-start pre-migration read-only aggregate inventory
+        continue-on-error: true
+        run: node v4/scripts/fresh-start-inventory.mjs
       - name: Guard financial migrations with verified backup evidence
         env:
           NEXORAID_FINANCE_BACKUP_EVIDENCE: ${{ secrets.NEXORAID_FINANCE_BACKUP_EVIDENCE }}
