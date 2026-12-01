@@ -2,6 +2,7 @@ import {writeFile} from 'node:fs/promises';
 import {verifyReleaseHealth} from './deployment-verification.mjs';
 import {inspectCatalog} from './catalog-readiness.mjs';
 import {services} from '../../services-data.js';
+import {inspectOAuthEntry, publicLaunchReady} from './public-launch-readiness.mjs';
 const expected=process.env.EXPECTED_PRODUCTION_SHA||process.env.GITHUB_SHA;
 if(!/^[a-f0-9]{40}$/i.test(expected||''))throw Error('Expected Git SHA missing');
 const report={checked_at:new Date().toISOString(),repository_sha:expected,production_sha:null,health:null,sha_match:false,match:false,public_ready:false,migration_inventory_verified:false};
@@ -25,11 +26,9 @@ try{
 }catch{report.catalog={contract_ok:false,errors:['catalog_request_failed']};}
 // Probe public OAuth entry without following the redirect or printing cookies/state.
 try{
- const response=await fetch('https://nexoraid-v4.nexoraid.workers.dev/api/auth/login',{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(15000)});
- const location=response.headers.get('location');
- const u=location?new URL(location):null;
- report.oauth_entry={status:response.status,official_discord_redirect:u?.origin==='https://discord.com'&&u.pathname==='/oauth2/authorize',identify_scope:u?.searchParams.get('scope')?.split(' ').includes('identify')===true,pkce_s256:u?.searchParams.get('code_challenge_method')==='S256',callback_matches:u?.searchParams.get('redirect_uri')==='https://nexoraid-v4.nexoraid.workers.dev/api/auth/callback'};
+ const response=await fetch('https://nexoraid-v4.nexoraid.workers.dev/api/auth/login',{redirect:'manual',cache:'no-store',headers:{'Sec-Fetch-Mode':'navigate'},signal:AbortSignal.timeout(15000)});
+ report.oauth_entry=inspectOAuthEntry(response.status,response.headers.get('location'));
 }catch{report.oauth_entry={error:'PUBLIC_OAUTH_PROBE_FAILED'};}
 console.log(JSON.stringify(report,null,2));
 await writeFile('release-drift-evidence.json',JSON.stringify(report,null,2)+'\n');
-if(!report.match||!report.public_ready)process.exitCode=1;
+if(!publicLaunchReady(report))process.exitCode=1;
