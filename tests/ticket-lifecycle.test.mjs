@@ -53,3 +53,21 @@ test('close and reopen preserve active order; only exact verified deletion settl
  }finally{sql.close();}
 });
 test('unpaid or unresolved complaints never authorize deletion',async()=>{const {sql,call,pay}=await fixture();try{assert.equal((await call('ticket-lifecycle-close')).status,409);pay();sql.prepare("INSERT INTO support_cases(id,order_id,customer_id,kind,message,created_at) VALUES(?,?,?,'complaint','Synthetic open complaint',3)").run('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',id,customer);assert.equal((await call('ticket-lifecycle-close')).status,409);}finally{sql.close();}});
+
+test('concurrent close replay cannot resurrect a closure ID after another request reopens it',async()=>{
+ const {sql,db,call,pay}=await fixture();try{
+ pay();
+ const realBatch=db.batch.bind(db);let intercepted=false;
+ db.batch=async stmts=>{
+  if(!intercepted){intercepted=true;db.batch=realBatch;
+   assert.equal((await call('ticket-lifecycle-close')).body.state,'closed_pending_delete');
+   assert.equal((await call('ticket-lifecycle-reopen')).body.state,'reopened');
+  }
+  return realBatch(stmts);
+ };
+ assert.equal((await call('ticket-lifecycle-close')).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM ticket_closure_fences').get().n,0);
+ assert.equal(sql.prepare('SELECT status FROM orders').get().status,'claimed');
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_settlements').get().n,0);
+ }finally{sql.close();}
+});

@@ -39,10 +39,10 @@ export async function ticketLifecycle(db,b,guild,owner,t){
   if(old)return await has(closedTag)&&old.closed_at===null?ack('closed_pending_delete'):conflict();
   if(await has(closedTag))return conflict(); // a reopened closure UUID cannot be reused
   await db.batch([
-   stmt(`INSERT INTO ticket_closure_fences(closure_id,customer_id,guild_id,channel_id,ticket_id,started_at) SELECT cid,customer,guild,channel,ticket,stamp FROM i WHERE ${eligible} ON CONFLICT DO NOTHING`),
+   stmt(`INSERT INTO ticket_closure_fences(closure_id,customer_id,guild_id,channel_id,ticket_id,started_at) SELECT cid,customer,guild,channel,ticket,stamp FROM i WHERE ${eligible} AND NOT EXISTS(SELECT 1 FROM audit_events a WHERE a.actor_id=? AND a.action=? AND a.target_id=i.cid) ON CONFLICT DO NOTHING`,system,closedTag),
    stmt("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,cid,stamp FROM i WHERE changes()=1",system,closedTag)
   ]);
-  return await read()&&await has(closedTag)?ack('closed_pending_delete'):conflict();
+  const current=await read();return current?.closed_at===null&&await has(closedTag)?ack('closed_pending_delete'):conflict();
  }
  if(!old){if(b.action==='ticket-lifecycle-reopen'&&await has(reopenedTag))return ack('reopened');return conflict();}
  if(!await has(closedTag))return conflict();
