@@ -151,6 +151,13 @@ try{
    order.payment_claimed=1;await p.getByRole('button',{name:'Perbarui status',exact:true}).click();
    await p.getByRole('heading',{name:'Menunggu verifikasi pembayaran',exact:true}).waitFor();
    assert.equal(await p.locator('#orderDetail input[type=file]').count(),0);
+   await p.locator('#closeDetail').click();
+   Object.assign(order,{direct_checkout:0,status:'confirmed',payment_claimed:0});
+   await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();
+   await p.locator('#orderDetail[data-order-mode="buyer"] .qris-payment').waitFor();
+   assert.equal(await p.getByRole('heading',{name:'Tugaskan penjoki',exact:true}).count(),0);
+   assert.equal(await p.getByRole('heading',{name:'Verifikasi pembayaran manual',exact:true}).count(),0);
+   assert.equal(await p.getByRole('heading',{name:'Atur tenggat',exact:true}).count(),0);
    await p.locator('#closeDetail').click();for(const key of Object.keys(order))delete order[key];Object.assign(order,savedOrder);
    await p.locator('#themeToggle').click();assert.ok(await p.locator('body.light-theme').count());await p.locator('#themeToggle').click();
    await p.locator('#layoutToggle').click();assert.equal(await p.locator('#orders.kanban .kanban-column').count(),6);await p.locator('#layoutToggle').click();
