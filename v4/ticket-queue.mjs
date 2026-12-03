@@ -1,6 +1,6 @@
 import {closureStatus} from './ticket-closure-status.mjs';
 import {closureFence} from './ticket-closure-fence.mjs';
-import {ticketLifecycle,ticketLifecycleMode} from './ticket-lifecycle.mjs';
+import {ticketLifecycle,ticketLifecycleMode,ticketLifecycleReadiness} from './ticket-lifecycle.mjs';
 import {services} from '../services-data.js';
 import {dispatchAvailableOrder} from './worker-dispatch.mjs';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -12,6 +12,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
  const b=await readBody(r),t=clock();
  if(b?.action==='health'){const probe=await db.prepare('SELECT COUNT(*) AS probe FROM web_ticket_outbox WHERE 0').first();return probe?.probe===0?json({ok:true}):err('Queue tidak siap.',503);}
+ if(b?.action==='ticket-lifecycle-readiness'){const result=await ticketLifecycleReadiness(db,b,guild,owner,t);return json(result.body,result.status);}
  if(b?.action==='ticket-lifecycle-capability')return json({ok:true,read_only:true,mode:ticketLifecycleMode});
  if(b?.action==='dispatch-policy')return json({ok:true,read_only:true,random_assignment_exclusive:exclusive===true});
  if(b?.action==='readiness'){
