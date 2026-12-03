@@ -16,6 +16,12 @@ fi
 npm --prefix "$work" ci --no-audit --no-fund >&2
 node -e 'const l=require(process.argv[1]);const ws=Object.entries(l.packages).filter(([p])=>/(^|\/)node_modules\/ws$/.test(p));if(!ws.length||ws.some(([,v])=>v.version!=="8.23.0"))throw Error("Unpatched ws dependency")' "$work/package-lock.json" >&2
 # Keep caller cwd/config semantics. npm output goes to stderr for JSON consumers.
-"$work/node_modules/.bin/wrangler" "$@" &
-child=$!
-wait "$child"
+# Foreground calls retain stdin for CLI confirmation. Only dev needs an
+# asynchronous child so CI can signal the wrapper and stop the local Worker.
+if [[ "${1:-}" != dev ]]; then
+  "$work/node_modules/.bin/wrangler" "$@"
+else
+  "$work/node_modules/.bin/wrangler" "$@" <&0 &
+  child=$!
+  wait "$child"
+fi
