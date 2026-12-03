@@ -146,7 +146,7 @@ async function handle(r,env){
   }
   if(m==='GET'&&(p==='/api/bot/health'||p==='/api/bot/orders'&&url.searchParams.get('probe')==='1'))return json({ok:true});
   p=p.replace('/api/bot/','/api/');
-  if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence)$/.test(p))||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
+  if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(m==='GET'&&p==='/api/workspace/payouts')||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence)$/.test(p))||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
   // In maintenance, authenticated bot mutations must stop before any actor provisioning.
   // Existing actors can still read orders; unknown actors cannot create a row via GET.
   if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
@@ -234,7 +234,7 @@ async function handle(r,env){
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
  if(!bot&&p.startsWith('/api/customer/')){const extra=await customer({p,m,user,env,r,readBody:body,sessionHash:await hash(getCookie(r,'nexo_session'))});if(extra)return extra;}
  if(!bot&&p.startsWith('/api/business/')){const extra=await business({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
- if(p==='/api/orders'&&m==='GET')return listOrders(env.DB,user,url);
+ if(p==='/api/orders'&&m==='GET')return listOrders(env.DB,user,url,exclusiveDispatch(env));
  if(p==='/api/orders'&&m==='POST'){
   const b=await body(r);
   if(!b||Object.keys(b).some(k=>!['service_id','quantity','request_id'].includes(k)))return err('Layanan, jumlah atau ID permintaan tidak valid.',400);
@@ -245,11 +245,12 @@ async function handle(r,env){
   const [_,id,action]=match;const t=now();
   if(action==='claim'){
    if(user.role!=='worker')return err('Akses penjoki diperlukan.',403);
-   if(await manualClaimBlocked(env.DB,id,env))return err('Order website dibagikan otomatis. Konfirmasi ON untuk menerima order.',409);
+   if(exclusiveDispatch(env)||await manualClaimBlocked(env.DB,id,env))return err('Order website dibagikan otomatis. Konfirmasi ON untuk menerima order.',409);
    const presence=await env.DB.prepare('SELECT available FROM worker_presence WHERE worker_id=?').bind(user.id).first();if(presence?.available===0)return err('Aktifkan ketersediaan untuk mengambil order.',409);
    const results=await env.DB.batch([env.DB.prepare("UPDATE orders SET status='claimed',assigned_to=?,updated_at=? WHERE id=? AND status='requested' AND assigned_to IS NULL AND customer_id<>? AND NOT EXISTS(SELECT 1 FROM worker_presence WHERE worker_id=? AND available=0) AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(user.id,t,id,user.id,user.id,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'claim',?,? WHERE changes()=1").bind(user.id,id,t)]);
    return results[0].meta.changes?json({ok:true}):err('Order tidak tersedia.',409);
   }
+  if(user.role==='worker'&&exclusiveDispatch(env))return err('Penjoki bekerja melalui tiket Discord.',403);
   const b=await body(r);const order=await env.DB.prepare('SELECT o.status,o.assigned_to,'+directMarker+' AS direct_checkout,f.state AS payment_state,w.worker_id AS evidence_worker,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,COALESCE((SELECT received FROM order_payment_totals WHERE order_id=o.id),0) AS received_amount FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id WHERE o.id=?').bind(id).first();
   if(!order||!b||!mayTransition(user.role,order.assigned_to,user.id,order.status,b.status))return err('Perubahan status tidak diizinkan.',403);
   if(b.status!=='cancelled'&&(order.direct_checkout===1||directCheckoutEnabled(env)&&await env.DB.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first()))return err('Progres order dibahas di tiket; penyelesaian hanya melalui Delete Ticket terverifikasi.',409);

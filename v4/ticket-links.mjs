@@ -9,7 +9,7 @@ export async function ticketLinks({p,m,user,env,bot,r,readBody}){
  if(!order)return err('Order tidak ditemukan.',404);
  const owns=order.customer_id===user.id;
  const allowed=owns||['owner','management'].includes(user.role)||user.role==='worker'&&order.assigned_to===user.id;
- if(!allowed||bot&&!owns)return err('Order tidak ditemukan.',404);
+ if(!allowed||bot&&!owns&&!(user.role==='worker'&&order.assigned_to===user.id&&m==='GET'))return err('Order tidak ditemukan.',404);
  if(m==='GET'){
   const ticket=await db.prepare('SELECT guild_id,channel_id,ticket_id,linked_at FROM order_ticket_links WHERE order_id=?').bind(id).first();
   const delivery=await db.prepare('SELECT delivered_at,channel_id,message_id,attempts FROM web_ticket_outbox WHERE order_id=?').bind(id).first();

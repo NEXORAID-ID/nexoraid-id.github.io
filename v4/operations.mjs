@@ -2,7 +2,7 @@ import {handoffOrder} from './worker-handoff.mjs';
 import {explicitOwner,guildMembership,discordOwnerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
 import {directCheckoutEnabled,directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
-import {manualClaimBlocked} from './worker-dispatch.mjs';
+import {manualClaimBlocked,exclusiveDispatch} from './worker-dispatch.mjs';
 import {PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
 import {feeTrialEnabled,trialQuote} from './checkout-fee-trial.mjs';
 const staff=r=>r==='owner'||r==='management';
@@ -13,15 +13,15 @@ const now=()=>Math.floor(Date.now()/1000);
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const err=(error,status)=>json({error},status);
 export function financeKind(serviceId){return serviceId==='seller'?'seller':serviceId.startsWith('gta-')?'joki':'other';}
-export function scopeFor(user){return staff(user.role)?{where:'1=1',args:[]}:user.role==='worker'?{where:"(o.customer_id=? OR o.assigned_to=? OR o.status='requested')",args:[user.id,user.id]}:{where:'o.customer_id=?',args:[user.id]};}
+export function scopeFor(user,exclusive=false){return staff(user.role)?{where:'1=1',args:[]}:user.role==='worker'?{where:exclusive?'(o.customer_id=? OR o.assigned_to=?)':"(o.customer_id=? OR o.assigned_to=? OR o.status='requested')",args:[user.id,user.id]}:{where:'o.customer_id=?',args:[user.id]};}
 // Keep cancelled order IDs, invoice snapshots and Discord links for audit/replay.
 const archivedSQL="(o.status='cancelled' AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='order:archive_unpaid'))";
 const archiveEligibleSQL="(o.status='cancelled' AND NOT EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='paid') AND NOT EXISTS(SELECT 1 FROM order_receipts r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_attachments p WHERE p.order_id=o.id AND p.kind='payment') AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_cost_basis c WHERE c.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_work w WHERE w.order_id=o.id))";
 const orderFields="o.*,"+archivedSQL+" AS archived,"+archiveEligibleSQL+" AS archive_eligible,"+directMarker+" AS direct_checkout,"+serviceFeeSQL+" AS service_fee,f.amount-("+serviceFeeSQL+") AS base_amount,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
 const joins=" FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_payment_totals pt ON pt.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id";
 function redact(o,user){if(user.role==='worker'&&o.status==='requested'&&o.customer_id!==user.id)return {...o,customer_id:null};return o;}
-export async function listOrders(db,user,url){
- const {where,args}=scopeFor(user);
+export async function listOrders(db,user,url,exclusive=false){
+ const {where,args}=scopeFor(user,exclusive);
  const status=url.searchParams.get('status')||'',q=(url.searchParams.get('q')||'').trim(),cursor=url.searchParams.get('cursor')||'';
  if(status==='archived'&&user.role!=='owner')return err('Khusus owner.',403);
  if(status&&status!=='archived'&&!statuses.includes(status)||q.length>100)return err('Filter tidak valid.',400);
@@ -34,8 +34,8 @@ export async function listOrders(db,user,url){
  const page=rows.slice(0,50).map(o=>redact(o,user));const last=page.at(-1);
  return json({orders:page,next:rows.length>50?last.created_at+':'+last.id:null});
 }
-export async function dashboardSummary(db,user){
- const {where,args}=scopeFor(user);
+export async function dashboardSummary(db,user,exclusive=false){
+ const {where,args}=scopeFor(user,exclusive);
  const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(user.role==='owner'?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
  const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const row of counts)totals[row.status]=row.count;
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
@@ -52,7 +52,7 @@ async function mutate(db,statement,actor,action,id,time,after=[]){
 }
 export async function operations({p,m,url,user,env,readBody,r}){
  const db=env.DB;
- if(p==='/api/dashboard'&&m==='GET')return dashboardSummary(db,user);
+ if(p==='/api/dashboard'&&m==='GET')return dashboardSummary(db,user,exclusiveDispatch(env));
  if(p==='/api/performance'&&m==='GET'){
   if(user.role!=='worker'&&!staff(user.role))return err('Akses tim diperlukan.',403);
   const mine=user.role==='worker',where=mine?'o.assigned_to=?':'o.assigned_to IS NOT NULL',args=mine?[user.id]:[],t=now();
@@ -81,7 +81,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  const order=await db.prepare('SELECT '+orderFields+joins+' WHERE o.id=?').bind(id).first();
  if(!order)return err('Order tidak ditemukan.',404);
  const owns=order.customer_id===user.id,assigned=order.assigned_to===user.id,over=staff(user.role);
- if(!over&&!owns&&!(user.role==='worker'&&(assigned||order.status==='requested')))return err('Order tidak ditemukan.',404);
+ if(!over&&!owns&&!(user.role==='worker'&&(assigned||!exclusiveDispatch(env)&&order.status==='requested')))return err('Order tidak ditemukan.',404);
  if(action==='assignable'){
   if(m!=='GET')return err('Metode tidak diizinkan.',405);
   if(!over)return err('Akses management diperlukan.',403);
