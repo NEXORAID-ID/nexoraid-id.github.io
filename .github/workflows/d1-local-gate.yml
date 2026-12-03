@@ -42,11 +42,11 @@ jobs:
           localdb="$(mktemp -d)"
           trap 'rm -rf "$localdb"' EXIT
           test "$RUNNER_ENVIRONMENT" = github-hosted
-          npx --yes wrangler@4.168.0 d1 migrations apply nexoraid-v4 --local --config v4/.generated/wrangler.json
-          npx --yes wrangler@4.168.0 d1 execute nexoraid-v4 --local --config v4/.generated/wrangler.json --command "SELECT COUNT(*) AS rows_in_empty_ledger FROM cash_movements;"
-          npx --yes wrangler@4.168.0 d1 export nexoraid-v4 --local --config v4/.generated/wrangler.json --output "$localdb/fixture.sql"
+          bash v4/scripts/wrangler-safe.sh d1 migrations apply nexoraid-v4 --local --config v4/.generated/wrangler.json
+          bash v4/scripts/wrangler-safe.sh d1 execute nexoraid-v4 --local --config v4/.generated/wrangler.json --command "SELECT COUNT(*) AS rows_in_empty_ledger FROM cash_movements;"
+          bash v4/scripts/wrangler-safe.sh d1 export nexoraid-v4 --local --config v4/.generated/wrangler.json --output "$localdb/fixture.sql"
           python3 v4/scripts/restore-check.py < "$localdb/fixture.sql"
-          npx --yes wrangler@4.168.0 dev --local --config v4/.generated/wrangler.json --ip 127.0.0.1 --port 8787 --var DISCORD_CLIENT_SECRET:synthetic-ci-only > "$localdb/worker.log" 2>&1 &
+          bash v4/scripts/wrangler-safe.sh dev --local --config v4/.generated/wrangler.json --ip 127.0.0.1 --port 8787 --var DISCORD_CLIENT_SECRET:synthetic-ci-only > "$localdb/worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true; rm -rf -- "$localdb"' EXIT
           ready=0
@@ -56,7 +56,7 @@ jobs:
           done
           if [ "$ready" != 1 ]; then cat "$localdb/worker.log"; exit 1; fi
           # Compare the actual local migration ledger and reported schema with the exact release inventory.
-          npx --yes wrangler@4.168.0 d1 execute nexoraid-v4 --local --config v4/.generated/wrangler.json --command "SELECT name FROM d1_migrations ORDER BY name;" --json > "$localdb/migrations.json"
+          bash v4/scripts/wrangler-safe.sh d1 execute nexoraid-v4 --local --config v4/.generated/wrangler.json --command "SELECT name FROM d1_migrations ORDER BY name;" --json > "$localdb/migrations.json"
           node --input-type=module - "$localdb/health.json" "$localdb/migrations.json" <<'NODE'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
@@ -88,10 +88,10 @@ jobs:
           config=v4/.generated/checkout-fixture.json
           trap 'rm -rf "$scratch"; rm -f "$config"' EXIT
           node --input-type=module -e 'import fs from "node:fs";const c=JSON.parse(fs.readFileSync("v4/.generated/wrangler.json"));c.name="nexoraid-checkout-fixture";c.main="../../tests/d1-checkout-runtime.mjs";delete c.assets;delete c.secrets;fs.writeFileSync(process.argv[1],JSON.stringify(c));' "$config"
-          npx --yes wrangler@4.168.0 d1 migrations apply nexoraid-v4 --local --persist-to "$scratch/state" --config "$config"
+          bash v4/scripts/wrangler-safe.sh d1 migrations apply nexoraid-v4 --local --persist-to "$scratch/state" --config "$config"
           # Candidate preview schema only: apply to isolated fixture storage, never remote.
-          npx --yes wrangler@4.168.0 d1 execute nexoraid-v4 --local --persist-to "$scratch/state" --config "$config" --file v4/candidates/checkout-service-fee.sql
-          npx --yes wrangler@4.168.0 dev --local --persist-to "$scratch/state" --config "$config" --ip 127.0.0.1 --port 8791 > "$scratch/worker.log" 2>&1 &
+          bash v4/scripts/wrangler-safe.sh d1 execute nexoraid-v4 --local --persist-to "$scratch/state" --config "$config" --file v4/candidates/checkout-service-fee.sql
+          bash v4/scripts/wrangler-safe.sh dev --local --persist-to "$scratch/state" --config "$config" --ip 127.0.0.1 --port 8791 > "$scratch/worker.log" 2>&1 &
           worker_pid=$!
           trap 'kill "$worker_pid" 2>/dev/null || true; rm -rf "$scratch"; rm -f "$config"' EXIT
           ready=0

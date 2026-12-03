@@ -22,7 +22,7 @@ spec = importlib.util.spec_from_file_location("restore_check", ROOT / "v4/script
 restore = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(restore)
 PATTERN = re.compile(r"^\d{4}_[a-z0-9_]+\.sql$")
-WRANGLER = ["npx", "--yes", "wrangler@4.168.0", "d1"]
+WRANGLER = ["bash", "v4/scripts/wrangler-safe.sh", "d1"]
 
 def run(args, **kwargs):
     return subprocess.run(args, cwd=ROOT, check=True, stdout=subprocess.PIPE,

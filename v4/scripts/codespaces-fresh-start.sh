@@ -57,7 +57,7 @@ read -rp "Discord User ID Fadly: " fadly
 read -rp "Discord User ID Rizki: " rizki
 [[ "$fadly" =~ ^[0-9]{17,20}$ && "$rizki" =~ ^[0-9]{17,20}$ && "$fadly" != "$rizki" && "$fadly" != "$OWNER_DISCORD_ID" && "$rizki" != "$OWNER_DISCORD_ID" ]] || { echo "Distinct verified worker IDs required."; exit 1; }
 target_name=nexoraid-v4-fresh-20261201
-wr() { npx --yes wrangler@4.168.0 "$@"; }
+wr() { bash v4/scripts/wrangler-safe.sh "$@"; }
 get_target() {
   wr d1 list --json | jq -er --arg name "$target_name" '[.[]|select(.name==$name)|(.uuid//.id)]|if length==0 then "" elif length==1 then .[0] else error("ambiguous target") end'
 }

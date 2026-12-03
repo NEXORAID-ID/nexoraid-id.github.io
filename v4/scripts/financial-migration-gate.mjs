@@ -54,7 +54,7 @@ async function main(){
  execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py'],{stdio:'inherit',timeout:300000});
  // Query the actual migration inventory using the existing authorized D1 configuration.
  // Never print remote response, credentials, database ID or raw errors.
- const response=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',config.d1_databases[0].database_name,'--remote','--config','v4/.generated/wrangler.json','--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+ const response=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',config.d1_databases[0].database_name,'--remote','--config','v4/.generated/wrangler.json','--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
  if(!Array.isArray(response)||response.length!==1||response[0].success!==true||!Array.isArray(response[0].results))throw Error('Migration inventory unavailable');
  const applied=response[0].results.map(x=>x.name);
  // Only validated migration filenames are printed, never the remote response or business data.
