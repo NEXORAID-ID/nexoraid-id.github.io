@@ -17,6 +17,16 @@ async function page(db,url,table,fields,where,args){
  const rows=(await db.prepare('SELECT '+fields+' FROM '+table+' WHERE '+where+' AND id>? ORDER BY id LIMIT 51').bind(...args,cursor).all()).results;
  return json({items:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
 }
+// WIB boundaries: inclusive start, exclusive end. Annual reports use the
+// same ledger, role checks and money definitions as monthly reports.
+export function reportPeriod(params,now){
+ const annual=params.has('year'),monthly=params.has('month');
+ if(params.getAll('year').length>1||params.getAll('month').length>1||annual&&monthly)return null;
+ const value=annual?params.get('year'):params.get('month')||new Date(now*1000+25200000).toISOString().slice(0,7);
+ if(annual?!/^\d{4}$/.test(value)||value<'2000'||value>'2100':!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value<'2000-01'||value>'2100-12')return null;
+ const [y,mo=1]=value.split('-').map(Number);
+ return {value,annual,start:Date.UTC(y,mo-1,1)/1000-25200,end:Date.UTC(y,annual?12:mo,1)/1000-25200};
+}
 export async function workspace({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=epoch(),get=m==='GET',post=m==='POST';
  if(p==='/api/workspace/payouts'&&(get||post)){
@@ -52,15 +62,14 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/workspace/report'&&get){
   if(!staff(user))return deny();
-  const month=url.searchParams.get('month')||new Date(t*1000+7*3600000).toISOString().slice(0,7);
-  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month<'2000-01'||month>'2100-12')return err('Periode tidak valid.');
-  const [y,mo]=month.split('-').map(Number),start=Date.UTC(y,mo-1,1)/1000-25200,end=Date.UTC(y,mo,1)/1000-25200;
+  const period=reportPeriod(url.searchParams,t);if(!period)return err('Periode tidak valid.');
+  const {value:month,annual,start,end}=period;
   const counts=(await db.prepare('SELECT status,COUNT(*) AS count FROM orders WHERE created_at>=? AND created_at<? GROUP BY status').bind(start,end).all()).results;
   const workers=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") THEN 1 ELSE 0 END AS available,COUNT(o.id) AS completed FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id LEFT JOIN orders o ON o.assigned_to=u.id AND o.status='completed' AND o.updated_at>=? AND o.updated_at<? WHERE u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) GROUP BY u.id ORDER BY completed DESC,u.id LIMIT 100").bind(t,t-PRESENCE_TTL,start,end).all()).results;
   const attendance=(await db.prepare("WITH e AS (SELECT actor_id,action,created_at,LEAD(created_at) OVER(PARTITION BY actor_id ORDER BY created_at,id) AS next_at FROM audit_events WHERE action IN ('worker:attendance:on','worker:attendance:off') AND actor_id=target_id AND created_at<=?) SELECT actor_id,SUM(MAX(0,MIN(COALESCE(next_at,?),?,?)-MAX(created_at,?))) AS seconds FROM e WHERE action='worker:attendance:on' AND created_at<? GROUP BY actor_id").bind(t,t,end,t,start,end).all()).results;
   const assignments=(await db.prepare("SELECT actor_id,COUNT(DISTINCT target_id) AS n FROM audit_events WHERE action='order:auto_assign' AND created_at>=? AND created_at<? GROUP BY actor_id").bind(start,end).all()).results;
   const active=(await db.prepare("SELECT assigned_to,COUNT(*) AS n FROM orders WHERE status IN ('claimed','confirmed','processing') AND assigned_to IS NOT NULL GROUP BY assigned_to").all()).results;
-  const result={month,counts,workers:workers.map(w=>({...w,attendance_seconds:attendance.find(a=>a.actor_id===w.id)?.seconds??0,auto_assigned:assignments.find(a=>a.actor_id===w.id)?.n??0,active:active.find(a=>a.assigned_to===w.id)?.n??0}))};
+  const result={month,...(annual?{period:'year',year:month}:{}),counts,workers:workers.map(w=>({...w,attendance_seconds:attendance.find(a=>a.actor_id===w.id)?.seconds??0,auto_assigned:assignments.find(a=>a.actor_id===w.id)?.n??0,active:active.find(a=>a.assigned_to===w.id)?.n??0}))};
   if(owner(user)){
    const completed=await db.prepare('SELECT COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<?').bind(start,end).first();
    const cost=await db.prepare('SELECT COALESCE(SUM(amount),0) AS expenses FROM operating_expenses WHERE created_at>=? AND created_at<?').bind(start,end).first();
@@ -68,10 +77,10 @@ export async function workspace({p,m,url,user,env,readBody,r}){
    const refunds=await db.prepare("SELECT COALESCE(SUM(-delta),0) AS refunded FROM cash_order_movements WHERE kind='refund' AND event_at>=? AND event_at<?").bind(start,end).first();
    const completedRefunds=await db.prepare('SELECT COALESCE(SUM(amount),0) AS completed_refund_cost FROM completed_refunds WHERE created_at>=? AND created_at<?').bind(start,end).first();
    const payouts=await db.prepare("SELECT COALESCE(SUM(amount),0) AS paid_out FROM payout_requests WHERE state='paid' AND reviewed_at>=? AND reviewed_at<?").bind(start,end).first();
-   const daily=(await db.prepare("SELECT date(created_at,'unixepoch','+7 hours') AS day,SUM(gross) AS gross,SUM(owner_share) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<? GROUP BY day ORDER BY day").bind(start,end).all()).results;
+   const daily=(await db.prepare("SELECT "+(annual?"strftime('%Y-%m',created_at,'unixepoch','+7 hours')":"date(created_at,'unixepoch','+7 hours')")+" AS day,SUM(gross) AS gross,SUM(owner_share) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<? GROUP BY day ORDER BY day").bind(start,end).all()).results;
    const attribution=await db.prepare("SELECT COALESCE(SUM(c.amount),0) AS cost_basis_total,COUNT(CASE WHEN c.order_id IS NULL THEN 1 END) AS cost_basis_missing,COALESCE(SUM(CASE WHEN c.order_id IS NOT NULL THEN s.owner_share-c.amount ELSE 0 END),0) AS known_contribution_margin FROM all_order_settlements s LEFT JOIN order_cost_basis c ON c.order_id=s.order_id WHERE s.created_at>=? AND s.created_at<?").bind(start,end).first();
    // Actual consolidated cash flow, independent of settlement/accrual totals. All days use WIB.
-   const cash_daily=(await db.prepare("SELECT date(event_at,'unixepoch','+7 hours') AS day,SUM(CASE WHEN delta>0 THEN delta ELSE 0 END) AS incoming,SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END) AS outgoing,SUM(delta) AS net,COUNT(*) AS movement_count FROM cash_movements WHERE event_at>=? AND event_at<? GROUP BY day ORDER BY day").bind(start,end).all()).results;
+   const cash_daily=(await db.prepare("SELECT "+(annual?"strftime('%Y-%m',event_at,'unixepoch','+7 hours')":"date(event_at,'unixepoch','+7 hours')")+" AS day,SUM(CASE WHEN delta>0 THEN delta ELSE 0 END) AS incoming,SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END) AS outgoing,SUM(delta) AS net,COUNT(*) AS movement_count FROM cash_movements WHERE event_at>=? AND event_at<? GROUP BY day ORDER BY day").bind(start,end).all()).results;
    const cash_month=cash_daily.reduce((a,d)=>({incoming:a.incoming+d.incoming,outgoing:a.outgoing+d.outgoing,net:a.net+d.net,movement_count:a.movement_count+d.movement_count}),{incoming:0,outgoing:0,net:0,movement_count:0});
    result.finance={...attribution,...completed,...cost,...cash,...refunds,...payouts,...completedRefunds,recorded_margin:completed.owner_share-cost.expenses-completedRefunds.completed_refund_cost,daily,cash_daily,cash_month};
   }
