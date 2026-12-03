@@ -127,6 +127,23 @@ try{
    await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();await p.locator('#orderDialog[open]').waitFor();
    assert.equal(await p.getByRole('button',{name:'Ambil pesanan',exact:true}).isVisible(),role==='worker');assert.equal(await p.getByRole('button',{name:'Batalkan permintaan',exact:true}).isVisible(),['customer','seller'].includes(role));assert.equal(await p.getByRole('heading',{name:'Tugaskan penjoki'}).isVisible(),['owner','management'].includes(role));if(['owner','management'].includes(role)){assert.equal(await p.getByLabel('Pilih penjoki').locator('option').count(),2);assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true,includeHidden:true}).count(),1);assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true}).count(),0);await p.locator('details[data-order-group=operations] > summary').click();assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true}).count(),1);}
    assert.equal(await p.locator('.qris-payment').count(),0);
+   if(role==='owner'){
+    assert.equal(await p.locator('#orderDetail .owner-order-summary').count(),1);
+    const saved={...order};Object.assign(order,{direct_checkout:1,invoice_amount:15499,payment_state:'quoted',payment_claimed:0});
+    await p.locator('#orderDetail .owner-order-summary').getByRole('button',{name:'Perbarui status'}).click();
+    await p.getByRole('heading',{name:'Menunggu pembayaran',exact:true}).waitFor();
+    assert.equal(await p.getByRole('heading',{name:'Verifikasi pembayaran manual',exact:true}).count(),0);
+    assert.equal(await p.locator('#orderDetail details[data-order-group=details]').getAttribute('open'),null);
+    assert.equal(await p.getByRole('button',{name:'Batalkan pesanan',exact:true}).count(),0);
+    order.payment_claimed=1;
+    await p.locator('#orderDetail .owner-order-summary').getByRole('button',{name:'Perbarui status'}).click();
+    await p.getByRole('heading',{name:'Periksa pembayaran',exact:true}).waitFor();
+    assert.equal(await p.getByRole('heading',{name:'Verifikasi pembayaran manual',exact:true}).isVisible(),true);
+    assert.equal(await p.getByRole('heading',{name:'Tiket Discord',exact:true}).count(),1);
+    const keys=await p.locator('#orderDetail details[data-order-group]').evaluateAll(ds=>ds.map(d=>d.dataset.orderGroup));
+    assert.equal(new Set(keys).size,keys.length);
+    for(const k of Object.keys(order))delete order[k];Object.assign(order,saved);
+   }
    await p.keyboard.press('Escape');await p.locator('#orderDialog').waitFor({state:'hidden'});order.status='confirmed';order.payment_state='quoted';order.invoice_amount=15000;
    await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();await p.locator('#orderDialog[open]').waitFor();
    assert.equal(await p.locator('.qris-payment').isVisible(),['customer','seller'].includes(role));if(['customer','seller'].includes(role)){assert.equal(await p.locator('.customer-step h3').innerText(),'Bayar tagihan');assert.equal(await p.getByRole('button',{name:'Kirim laporan pembayaran'}).isVisible(),true);assert.equal(await p.locator('.customer-order-extra').getAttribute('open'),null);assert.equal(await p.locator('#requestPane').isHidden(),true);}
