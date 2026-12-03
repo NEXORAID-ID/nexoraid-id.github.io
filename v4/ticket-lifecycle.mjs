@@ -81,4 +81,9 @@ export async function ticketLifecycle(db,b,guild,owner,t){
  }
  return result({error:'Aksi tidak valid.'},400);
 }
+export async function ticketLifecycleReadiness(db,b,guild,owner,t){
+ if(!snow(b.customer_id)||!snow(b.channel_id)||!snow(guild)||!snow(owner)||typeof b.ticket_id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(b.ticket_id))return result({error:'Identitas tiket tidak valid.'},400);
+ const row=await db.prepare(cte+`SELECT CASE WHEN ${eligible} THEN 1 ELSE 0 END AS ready FROM i`).bind('00000000-0000-0000-0000-000000000000',b.customer_id,guild,b.channel_id,b.ticket_id,owner,t).first();
+ return result({ok:true,read_only:true,mode,eligible:row?.ready===1});
+}
 export {mode as ticketLifecycleMode};
