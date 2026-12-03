@@ -4,6 +4,17 @@ export const categories = {
 };
 
 export const PAGE_SIZE = 9;
+// Browse families once, but preserve direct SKU search, saved items and deep links.
+export function browseCatalog(services,{query='',savedOnly=false,priceType='all',maxPrice=null}={}){
+ if(String(query).trim()||savedOnly||priceType!=='all'||maxPrice!==null)return services;
+ const ids=new Set(services.map(s=>s.id));
+ return services.filter(s=>!(s.parent_id&&ids.has(s.parent_id))&&!(ids.has('gta-heist')&&/^gta-heist-(login|mabar)-\d+$/.test(s.id)));
+}
+export function compactPages(current,total){
+ if(!Number.isInteger(total)||total<2)return [];
+ const page=Math.max(1,Math.min(total,Math.trunc(current)||1));
+ return [...new Set([1,page-1,page,page+1,total].filter(n=>n>=1&&n<=total))].sort((a,b)=>a-b).flatMap((n,i,all)=>i&&n-all[i-1]>1?[null,n]:[n]);
+}
 const synonyms = { joki:'boost', lisensi:'license', lisence:'license', hp:'mobile', handphone:'mobile', ponsel:'mobile', reseller:'seller', 'windows':'windows', 'akun':'akun' };
 export function searchTerms(query) { return String(query ?? '').normalize('NFKC').toLocaleLowerCase('id').trim().split(/\s+/).filter(Boolean); }
 export function matchesSearch(text, terms) { const normalized = text.normalize('NFKC').toLocaleLowerCase('id'); return terms.every(t=>normalized.includes(t) || (Object.hasOwn(synonyms,t) && normalized.includes(synonyms[t]))); }

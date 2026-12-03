@@ -41,8 +41,8 @@ try{
   await page.goto(url+'login.html');assert.ok(await page.locator('#login').isVisible());assert.equal(await page.locator('#login').getAttribute('href'),'https://nexoraid-v4.nexoraid.workers.dev/api/auth/login');assert.deepEqual(await page.locator('.role-grid strong').allTextContents(),['Pelanggan','Penjoki','Manajemen','Pemilik','Penjual']);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.goto(url+'layanan.html?category=software');
   await page.locator('#serviceGrid [data-basket="optiwindows"]').waitFor();
-  await page.locator('#serviceGrid [data-compare="optiwindows"]').click();
-  await page.reload();await page.locator('#serviceGrid [data-compare="optiwindows"][aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('#serviceGrid [data-compare]').count(),0);await page.locator('.catalog-options > summary').click();await page.locator('#compareMode').check();await page.locator('#serviceGrid [data-compare="optiwindows"]').click();
+  await page.reload();await page.locator('.catalog-options > summary').click();await page.locator('#compareMode').check();await page.locator('#serviceGrid [data-compare="optiwindows"][aria-pressed="true"]').waitFor();
   await page.locator('#serviceGrid [data-favorite="optiwindows"]').click();
   await page.locator('#savedOnly').check();await page.locator('#serviceGrid [data-basket="optiwindows"]').waitFor();assert.equal(await page.locator('#serviceGrid article').count(),1);
   await page.locator('#serviceGrid [data-basket="optiwindows"]').click();await page.goto(url+'keranjang.html');await page.locator('[data-quantity="optiwindows"]').waitFor();

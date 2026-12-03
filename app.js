@@ -1,6 +1,6 @@
 import { CONFIG, services as baselineServices } from './services-data.js';
 import { getLiveCatalog } from './live-catalog.js';
-import { categories, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
+import { categories, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 const catalogue=await getLiveCatalog(baselineServices,location);
 const services=catalogue.services;
@@ -38,7 +38,7 @@ function serviceCard(service, index = 0, compareEnabled = false) {
     <h3><a href="${serviceHref(service.id)}">${esc(service.name)}</a></h3><p>${esc(service.desc)}</p>
     <div class="service-price"><small>${service.price === 'Sesuai Request' ? 'Harga sesuai kebutuhan' : 'Harga layanan'}</small><strong>${esc(service.price)}</strong>${stockLabel(service)?`<small>${esc(stockLabel(service))}</small>`:''}</div>
     <div class="service-actions"><a class="text-link" href="${serviceHref(service.id)}" aria-label="Lihat detail ${esc(service.name)}">Lihat detail ↗</a>${service.orderable===false||stockBlocked(service)?'':`<a class="btn btn-primary btn-sm" href="${serviceHref(service.id)}#pesan" aria-label="Pesan ${esc(service.name)}">Pesan ↗</a>`}</div>
-    <div class="card-tools"><button type="button" class="compare-add" data-favorite="${esc(service.id)}" aria-pressed="${favorites.includes(service.id)}">${favorites.includes(service.id)?'♥ Tersimpan':'♡ Favorit'}</button>${service.orderable===false||stockBlocked(service)?'':`<button type="button" class="compare-add" data-basket="${esc(service.id)}">+ Keranjang</button>`}</div>${compareEnabled ? `<button type="button" class="compare-add" data-compare="${esc(service.id)}" aria-pressed="false">+ Bandingkan</button>` : ''}</article>`;
+    <div class="card-tools"><button type="button" class="compare-add" data-favorite="${esc(service.id)}" aria-pressed="${favorites.includes(service.id)}">${favorites.includes(service.id)?'♥ Tersimpan':'♡ Favorit'}</button>${service.orderable===false||stockBlocked(service)||service.id==='gta-heist'||baselineServices.some(s=>s.parent_id===service.id)?'':`<button type="button" class="compare-add" data-basket="${esc(service.id)}">+ Keranjang</button>`}</div>${compareEnabled ? `<button type="button" class="compare-add" data-compare="${esc(service.id)}" aria-pressed="false">+ Bandingkan</button>` : ''}</article>`;
 }
 
 // Progressive enhancement: content remains visible without JavaScript.
@@ -296,13 +296,14 @@ if (grid) {
   const compareSelection = new Map(safeSelection(readStore('nexoraid-compare',[]),services,3).map(id=>[id,services.find(s=>s.id===id)]));
   const maxPrice=$('#maxPrice'), priceType=$('#priceType'), savedOnly=$('#savedOnly');
   $('#advancedFilters').hidden=false;
+  const compareMode=$('#compareMode');compareMode.checked=false;
   const comparePanel = $('#comparePanel');
   const compareTable = $('#compareTable');
   const compareSummary = $('#compareSummary');
   function renderComparison() {
     const selected = [...compareSelection.values()];
     saveStore('nexoraid-compare',selected.map(s=>s.id));
-    comparePanel.hidden = selected.length === 0;
+    comparePanel.hidden = !compareMode.checked || selected.length === 0;
     grid.querySelectorAll('[data-compare]').forEach(button => {
       const active = compareSelection.has(button.dataset.compare);
       button.setAttribute('aria-pressed', String(active));
@@ -359,7 +360,7 @@ if (grid) {
     maxPrice.value=/^\d{1,12}$/.test(params.get('max')||'')?params.get('max'):''; priceType.value=['fixed','variable'].includes(params.get('type'))?params.get('type'):'all'; savedOnly.checked=params.get('saved')==='1';
   }
   function render(mode = 'replace', moveFocus = false) {
-    const result = queryCatalog(services, { category, query: search.value, sort: sort.value, page, maxPrice:maxPrice.value===''?null:Math.max(0,Number(maxPrice.value)), priceType:priceType.value, savedIds:savedOnly.checked?favorites:null }); page = result.currentPage;
+    const priceLimit=maxPrice.value===''?null:Math.max(0,Number(maxPrice.value));const result = queryCatalog(browseCatalog(services,{query:search.value,savedOnly:savedOnly.checked,priceType:priceType.value,maxPrice:priceLimit}), { category, query: search.value, sort: sort.value, page, maxPrice:priceLimit, priceType:priceType.value, savedIds:savedOnly.checked?favorites:null }); page = result.currentPage;
     const params = new URLSearchParams();
     if (category !== 'all') params.set('category', category);
     if (search.value.trim()) params.set('q', search.value.trim());
@@ -369,18 +370,20 @@ if (grid) {
     if (mode !== 'none') history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
     $$('[data-filter]').forEach(button => { const active = button.dataset.filter === category; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); });
     $('#resultCount').textContent = result.total ? `${result.total} layanan · Menampilkan ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, result.total)}` : '0 layanan ditemukan';
-    grid.innerHTML = result.rows.map((service, index) => serviceCard(service, index, true)).join(''); $('#emptyState').hidden = result.total !== 0; renderComparison();
-    $('#pagination').innerHTML = result.totalPages > 1 ? Array.from({ length: result.totalPages }, (_, i) => `<button type="button" class="page-button ${page === i + 1 ? 'active' : ''}" data-page="${i + 1}" ${page === i + 1 ? 'aria-current="page"' : ''} aria-label="Halaman ${i + 1}">${i + 1}</button>`).join('') : '';
+    grid.innerHTML = result.rows.map((service, index) => serviceCard(service, index, compareMode.checked)).join(''); $('#emptyState').hidden = result.total !== 0; renderComparison();
+    const pager=$('#pagination');pager.innerHTML=result.totalPages>1?`<button type="button" class="page-button page-prev" data-page="${page-1}" ${page===1?'disabled':''} aria-label="Halaman sebelumnya">‹</button><span class="page-summary">Halaman ${page} / ${result.totalPages}</span><div class="page-numbers">${compactPages(page,result.totalPages).map(n=>n===null?'<span aria-hidden="true">…</span>':`<button type="button" class="page-button ${page===n?'active':''}" data-page="${n}" ${page===n?'aria-current="page"':''} aria-label="Halaman ${n}">${n}</button>`).join('')}</div><button type="button" class="page-button page-next" data-page="${page+1}" ${page===result.totalPages?'disabled':''} aria-label="Halaman berikutnya">›</button>`:'';
+    
     $('#clearSearch').hidden = !search.value; document.querySelector('.static-catalog')?.setAttribute('hidden',''); updateFavorites(); reveal();
     if (moveFocus) { $('#resultCount').focus({ preventScroll: true }); $('#catalogControls').scrollIntoView({ behavior: reducedMotion.matches || motionPaused ? 'instant' : 'smooth', block: 'start' }); }
   }
   search.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { page = 1; render(); }, 150); });
   $('#catalogSearchForm').addEventListener('submit', event => { event.preventDefault(); clearTimeout(searchTimer); page = 1; render('push'); });
+  compareMode.addEventListener('change',()=>render('none'));
   sort.addEventListener('change', () => { clearTimeout(searchTimer); page = 1; render('push'); });
   $$('[data-filter]').forEach(button => button.addEventListener('click', () => { clearTimeout(searchTimer); category = button.dataset.filter; page = 1; render('push'); }));
   $('#clearSearch').addEventListener('click', () => { clearTimeout(searchTimer); search.value = ''; page = 1; render(); search.focus(); });
   $('#resetFilters').addEventListener('click', () => { clearTimeout(searchTimer); maxPrice.value='';priceType.value='all';savedOnly.checked=false;search.value = ''; sort.value = 'recommended'; category = 'all'; page = 1; render('push'); search.focus(); });
-  $('#pagination').addEventListener('click', event => { const button = event.target.closest('[data-page]'); if (button) { page = Number(button.dataset.page); render('push', true); } });
+  $('#pagination').addEventListener('click', event => { const button = event.target.closest('[data-page]'); if (button&&!button.disabled) { page = Number(button.dataset.page); render('push', true); } });
   window.addEventListener('popstate', () => { clearTimeout(searchTimer); readURL(); render('none'); });
   for(const control of [maxPrice,priceType,savedOnly])control.addEventListener('change',()=>{clearTimeout(searchTimer);page=1;render('push');});
   $('#clearAdvanced').addEventListener('click',()=>{clearTimeout(searchTimer);maxPrice.value='';priceType.value='all';savedOnly.checked=false;page=1;render('push');});
@@ -429,7 +432,7 @@ if (detail) {
     const suggestions = related.length ? related : services.filter(item => item.id !== service.id).slice(0, 3);
     detail.innerHTML = `<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="index.html">Beranda</a><span>/</span><a href="layanan.html?category=${service.category}">${esc(categories[service.category])}</a><span>/</span><span aria-current="page">${esc(service.name)}</span></nav>
       <div class="detail-layout"><div class="detail-main"><span class="category-label">${esc(categories[service.category])}</span><h1>${esc(service.name)}</h1><p class="lead">${esc(service.desc)}</p>
-      <section class="detail-spec"><h2>Detail layanan</h2><dl class="spec-list">${service.details.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>${policy?`<section class="detail-spec"><h2>Garansi dan promo</h2><p>${esc(policy.warranty_days===null?'Garansi belum ditetapkan.':('Garansi '+policy.warranty_days+' hari — '+policy.warranty_terms))}</p>${promo?`<p>${esc(promo.legacy?'Diskon lama: periode belum dikonfirmasi.':('Promo '+promo.percent+'% · minimum '+promo.min_quantity+' paket · '+new Date(promo.start*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' – '+new Date(promo.end*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+promo.terms))}</p>`:''}</section>`:''}</div>
+      <details class="detail-spec detail-info"><summary>Detail layanan</summary><dl class="spec-list">${service.details.map(([key, value]) => `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>${policy?`<section class="detail-spec"><h2>Garansi dan promo</h2><p>${esc(policy.warranty_days===null?'Garansi belum ditetapkan.':('Garansi '+policy.warranty_days+' hari — '+policy.warranty_terms))}</p>${promo?`<p>${esc(promo.legacy?'Diskon lama: periode belum dikonfirmasi.':('Promo '+promo.percent+'% · minimum '+promo.min_quantity+' paket · '+new Date(promo.start*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' – '+new Date(promo.end*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB · '+promo.terms))}</p>`:''}</section>`:''}</div>
       <aside class="order-panel" id="pesan"><span class="kicker">RINGKASAN PEMESANAN</span><h2>Pesan layanan</h2><span class="muted">Harga katalog</span><strong class="order-price">${esc(service.price)}</strong><p>Pilih paket dan jumlah. Bayar tagihan resmi, kirim bukti, lalu lanjut melalui tiket Discord.</p>
       <div class="order-draft">${variantSelect}${estimateUI}<button type="button" class="btn btn-primary btn-block" id="buyNow">Beli sekarang</button><button type="button" class="btn btn-ghost btn-block" data-basket="${esc(service.id)}">Tambahkan ke keranjang</button><details class="purchase-help"><summary>Opsi lain &amp; bantuan</summary><button type="button" class="btn btn-ghost btn-block" data-favorite="${esc(service.id)}" aria-pressed="false">Favorit</button><a class="btn btn-ghost btn-block" href="kontak.html">Kontak &amp; tiket ↗</a><p class="muted">Jika perlu bantuan sebelum membeli, isi catatan opsional ini untuk disalin ke tiket.</p><label for="orderPlatform">Platform / perangkat (opsional)</label><input id="orderPlatform" maxlength="100" placeholder="Contoh: PC"><label for="orderRequest">Catatan bantuan (opsional)</label><textarea id="orderRequest" rows="3" maxlength="500" placeholder="Jangan masukkan kata sandi atau OTP"></textarea><button type="button" class="btn btn-ghost btn-block" id="copyOrder">Salin ringkasan (bantuan)</button><button type="button" class="text-link share-link" id="copyServiceLink">Salin tautan layanan ↗</button></details></div>
       <div class="order-note">Harga, ketersediaan, kompatibilitas, risiko dan estimasi dikonfirmasi tim melalui tiket. Gunakan layanan hanya untuk akun atau perangkat milikmu atau yang kamu berwenang kelola. <a href="kebijakan.html">Ketentuan dan privasi</a>.</div><a class="text-link" href="cara-order.html">Lihat cara pemesanan →</a></aside></div>
