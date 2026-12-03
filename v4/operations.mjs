@@ -1,6 +1,6 @@
 import {handoffOrder} from './worker-handoff.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
-import {directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
+import {directCheckoutEnabled,directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
 import {manualClaimBlocked} from './worker-dispatch.mjs';
 import {PRESENCE_TTL} from './worker-dispatch.mjs';
 import {feeTrialEnabled,trialQuote} from './checkout-fee-trial.mjs';
@@ -102,6 +102,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(!action&&m==='GET'){
   const visible=redact(order,user);
+  if(order.direct_checkout===1||directCheckoutEnabled(env)&&await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first())visible.ticket_completion_mode='verified_delete_v1';
   if(feeTrialEnabled(env)&&(over||owns||assigned)){
    const components=await db.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_fee_ledger_components WHERE order_id=?').bind(id).first();
    Object.assign(visible,{fee_trial:true,...(components||{})});
@@ -162,6 +163,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(action==='evidence'){
   if(user.role!=='worker'||!assigned)return err('Hanya penjoki yang ditugaskan.',403);
+  if(order.direct_checkout===1||directCheckoutEnabled(env)&&await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first())return err('Bukti hasil dibahas di tiket Discord dan disimpan oleh arsip otomatis.',409);
   const evidence=typeof b.evidence==='string'?b.evidence.trim():'';
   if(evidence.length<10||evidence.length>500)return err('Catatan bukti 10–500 karakter.',400);
   return mutate(db,db.prepare("INSERT INTO order_work(order_id,worker_id,evidence,submitted_at) SELECT id,?,?,? FROM orders WHERE id=? AND assigned_to=? AND status='processing' ON CONFLICT(order_id) DO UPDATE SET worker_id=excluded.worker_id,evidence=excluded.evidence,submitted_at=excluded.submitted_at").bind(user.id,evidence,t,id,user.id),user.id,'work:evidence',id,t);
