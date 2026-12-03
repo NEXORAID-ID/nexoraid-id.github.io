@@ -22,7 +22,6 @@ AND (
  OR (?='management' AND EXISTS(SELECT 1 FROM management_grants WHERE user_id=?))
  OR (?='worker' AND EXISTS(SELECT 1 FROM users u WHERE u.id=?
   AND u.id=orders.assigned_to AND u.role='worker'
-  AND (orders.status='confirmed' OR (orders.status='claimed' AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=orders.id AND a.action='invoice:direct_checkout') AND EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=orders.id AND f.state='paid')))
   AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)))
 )
 AND NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=?)
