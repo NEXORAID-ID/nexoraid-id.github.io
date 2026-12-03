@@ -2,9 +2,22 @@
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const error=(message,status)=>json({error:message},status);
+// Stored snapshots may contain retired SKUs. Validate their structure without
+// consulting today's catalogue, so the owner can replace or clear an old draft.
+// New saves and checkout still require live catalogue validation.
+function validStoredItems(items,raw){
+ if(!Array.isArray(items)||items.length>5)return false;
+ const seen=new Set();
+ for(const item of items){
+  if(!item||Object.keys(item).length!==2||typeof item.service_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(item.service_id)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99||seen.has(item.service_id))return false;
+  seen.add(item.service_id);
+ }
+ const canonical=items.map(({service_id,quantity})=>({service_id,quantity})).sort((a,b)=>a.service_id.localeCompare(b.service_id));
+ return JSON.stringify(canonical)===raw;
+}
 export async function sharedCart({db,user,m,readBody,normalize,clock=()=>Math.floor(Date.now()/1000),token=()=>crypto.randomUUID()}){
  const read=()=>db.prepare('SELECT revision,items,updated_at FROM customer_cart_drafts WHERE user_id=?').bind(user.id).first();
- const decode=row=>{if(!row)return {revision:null,items:[],updated_at:null};const items=JSON.parse(row.items);if(!uuid(row.revision)||!Array.isArray(items)||(items.length&&JSON.stringify(normalize(items))!==row.items))throw Error('Invalid stored cart');return {...row,items};};
+ const decode=row=>{if(!row)return {revision:null,items:[],updated_at:null};const items=JSON.parse(row.items);if(!uuid(row.revision)||!validStoredItems(items,row.items))throw Error('Invalid stored cart');return {...row,items};};
  if(m==='GET')return json(decode(await read()));
  if(m!=='POST')return error('Metode tidak diizinkan.',405);
  const b=await readBody();
