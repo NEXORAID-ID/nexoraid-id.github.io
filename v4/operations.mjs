@@ -164,6 +164,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   catch(e){if(/direct_exact_owner_proof_required|receipt_not_allowed|receipt_limit|cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Penerimaan tidak dapat dicatat atau referensi sudah digunakan.',409);throw e;}
  }
  if(action==='evidence'){
+  if(user.role==='worker'&&exclusiveDispatch(env))return err('Bukti hasil dibahas di tiket Discord.',403);
   if(user.role!=='worker'||!assigned)return err('Hanya penjoki yang ditugaskan.',403);
   if(order.direct_checkout===1||directCheckoutEnabled(env)&&await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first())return err('Bukti hasil dibahas di tiket Discord dan disimpan oleh arsip otomatis.',409);
   const evidence=typeof b.evidence==='string'?b.evidence.trim():'';
