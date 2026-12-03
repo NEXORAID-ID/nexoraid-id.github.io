@@ -210,12 +210,13 @@ async function detail(id,mode){const same=detailId===id&&$('orderDialog').open,p
    const secondary=[...controls.children].filter(e=>/^(Batalkan|Cetak tagihan)/.test(e.textContent));
    group('details','Rincian pesanan & tindakan lainnya',[...ownerMeta,...secondary]);
    if(!controls.childElementCount)controls.remove();
+   group('admin','Administrasi pesanan (opsional)',[...host.children].filter(e=>e.matches('details[data-order-group]')||e.tagName==='FORM'&&e.querySelector('h3')?.textContent==='Tolak laporan pembayaran'));
   }
  }
  // Commit one complete render, only if this request is still current.
  if(ticket!==detailSerial||sessionInvalid)return;
  detailId=id;$('orderDetail').dataset.orderMode=staffMode?'staff':simple?'buyer':'internal';$('detailTitle').textContent=title(o);$('orderDetail').replaceChildren(...host.childNodes);
- if(!$('orderDialog').open)$('orderDialog').showModal();}
+ if(!$('orderDialog').open)$('orderDialog').showModal();if(!same)$('orderDialog').scrollTop=0;}
 async function team(append=false){
  const host=$('members');
  const r=await viewData(host,()=>api('team'+(append&&teamCursor?'?after='+encodeURIComponent(teamCursor):'')),()=>team(),append);
