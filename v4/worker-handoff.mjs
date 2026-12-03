@@ -1,3 +1,4 @@
+import {PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
 import {guildMembership,discordWorkerRole} from './membership.mjs';
 const snow=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
 export function handoffPercent(env,from,to,kind){
@@ -16,9 +17,16 @@ export async function handoffOrder({db,env,user,order,body,time}){
  const verified=await guildMembership(env,target,env.DISCORD_MEMBERSHIP_FETCH||fetch);
  if(!discordWorkerRole(verified))return {status:verified.status===503?503:409,error:'Role Discord penjoki tujuan belum terverifikasi.'};
  try{
-  const result=await db.prepare(`INSERT INTO order_worker_handoffs(order_id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at)
+  const insertion=db.prepare(`INSERT INTO order_worker_handoffs(order_id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at)
   SELECT o.id,?,?,?,?,?,(SELECT evidence FROM order_work WHERE order_id=o.id AND worker_id=?),(SELECT submitted_at FROM order_work WHERE order_id=o.id AND worker_id=?),?
-  FROM orders o WHERE o.id=? AND o.assigned_to=?`).bind(from,target,user.id,percent,reason,from,from,time,order.id,from).run();
+  FROM orders o WHERE o.id=? AND o.assigned_to=?`).bind(from,target,user.id,percent,reason,from,from,time,order.id,from);
+  // Keep the immutable schema-27 trigger's recent-presence check. Refresh only a verified,
+  // explicitly persistent ON row, within the same transaction as the guarded handoff.
+  const [, ,result]=await db.batch([
+   db.prepare('UPDATE worker_presence SET updated_at=? WHERE worker_id=? AND available=1 AND updated_at<=? AND '+persistentPresenceSQL('worker_presence')).bind(time,target,time-PRESENCE_TTL),
+   db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'worker:attendance:renew',?,? WHERE changes()=1").bind(target,target,time),
+   insertion
+  ]);
   return result.meta.changes===1?{status:200,worker_percent:percent}:{status:409,error:'Order telah berubah.'};
  }catch(e){
   if(/handoff_|UNIQUE constraint|FOREIGN KEY constraint/.test(String(e.message)))return {status:409,error:'Pengalihan ditolak: penjoki sibuk, OFF, tidak memenuhi syarat, atau order berubah.'};

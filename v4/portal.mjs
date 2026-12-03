@@ -28,9 +28,9 @@ async function refreshWorkerAvailability(){
  panel.hidden=false;panel.replaceChildren(node('p','Memeriksa status kesiapan...'));
  try{
   const p=await api('workspace/presence');if(sessionInvalid)return;
-  panel.replaceChildren(node('strong',p.available?'ON — Siap menerima order':'OFF — Tidak menerima order otomatis'),node('p',p.available&&p.expires_at?'Aktif sampai '+new Date(p.expires_at*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB':'Konfirmasi ON untuk ikut pembagian order acak. Berlaku 4 jam.'));
-  button(panel,p.available?'Perpanjang ON':'Saya ON / siap bekerja',async()=>{await api('workspace/presence',{available:true});await refreshWorkerAvailability();});
-  if(p.available)button(panel,'Saya OFF',async()=>{await api('workspace/presence',{available:false});await refreshWorkerAvailability();});
+  panel.replaceChildren(node('strong',p.available?'ON — Siap menerima order':'OFF — Tidak menerima order otomatis'),node('p',p.persistent?'Aktif hingga absen keluar.':p.available?'Status lama. Absen masuk kembali.':'Absen masuk untuk menerima order.'));
+  if(!p.persistent)button(panel,'Absen masuk (ON)',async()=>{await api('workspace/presence',{available:true});await refreshWorkerAvailability();});
+  if(p.available)button(panel,'Absen keluar (OFF)',async()=>{await api('workspace/presence',{available:false});await refreshWorkerAvailability();});
  }catch(e){if(!sessionInvalid){panel.replaceChildren(node('p','Status kesiapan belum dapat diperiksa.'));button(panel,'Coba lagi',refreshWorkerAvailability);}}
 }
 function syncConnection(){const offline=navigator.onLine===false;$('connectionNotice').hidden=!offline;if(!offline&&user)status('Terhubung.');}

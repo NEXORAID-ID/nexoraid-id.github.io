@@ -1,4 +1,4 @@
-import {activePresence,PRESENCE_TTL} from './worker-dispatch.mjs';
+import {activePresence,PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
 // Workspace records are manual attestations; no bank transfer or payment gateway is called.
 const staff=u=>['owner','management'].includes(u.role),owner=u=>u.role==='owner';
 const idRe=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -56,7 +56,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month<'2000-01'||month>'2100-12')return err('Periode tidak valid.');
   const [y,mo]=month.split('-').map(Number),start=Date.UTC(y,mo-1,1)/1000-25200,end=Date.UTC(y,mo,1)/1000-25200;
   const counts=(await db.prepare('SELECT status,COUNT(*) AS count FROM orders WHERE created_at>=? AND created_at<? GROUP BY status').bind(start,end).all()).results;
-  const workers=(await db.prepare("SELECT u.id,u.display_name,COALESCE(p.available,1) AS available,COUNT(o.id) AS completed FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id LEFT JOIN orders o ON o.assigned_to=u.id AND o.status='completed' AND o.updated_at>=? AND o.updated_at<? WHERE u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) GROUP BY u.id ORDER BY completed DESC,u.id LIMIT 100").bind(start,end).all()).results;
+  const workers=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") THEN 1 ELSE 0 END AS available,COUNT(o.id) AS completed FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id LEFT JOIN orders o ON o.assigned_to=u.id AND o.status='completed' AND o.updated_at>=? AND o.updated_at<? WHERE u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) GROUP BY u.id ORDER BY completed DESC,u.id LIMIT 100").bind(t,t-PRESENCE_TTL,start,end).all()).results;
   const result={month,counts,workers};
   if(owner(user)){
    const completed=await db.prepare('SELECT COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<?').bind(start,end).first();
@@ -76,9 +76,14 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/workspace/presence'&&(get||post)){
   if(user.role!=='worker')return deny();
-  if(get){const row=await db.prepare('SELECT available,updated_at FROM worker_presence WHERE worker_id=?').bind(user.id).first();return json({available:activePresence(row,t),expires_at:activePresence(row,t)?row.updated_at+PRESENCE_TTL:null});}
+  if(get){const row=await db.prepare('SELECT p.available,p.updated_at,'+persistentPresenceSQL('p')+' AS persistent FROM worker_presence p WHERE worker_id=?').bind(user.id).first();const available=activePresence(row,t),persistent=available&&Boolean(row?.persistent);return json({available,persistent,expires_at:available&&!persistent?row.updated_at+PRESENCE_TTL:null});}
   const b=await readBody(r);if(typeof b?.available!=='boolean')return err('Status tidak valid.');
-  return write(db,db.prepare('INSERT INTO worker_presence VALUES(?,?,?) ON CONFLICT(worker_id) DO UPDATE SET available=excluded.available,updated_at=excluded.updated_at').bind(user.id,Number(b.available),t),user,'worker:presence',user.id,t);
+  // Idempotent repeated ON/OFF does not restart attendance or fairness counters.
+  await db.batch([
+   db.prepare('INSERT INTO worker_presence VALUES(?,?,?) ON CONFLICT(worker_id) DO UPDATE SET available=excluded.available,updated_at=excluded.updated_at WHERE worker_presence.available<>excluded.available OR (excluded.available=1 AND NOT '+persistentPresenceSQL('worker_presence')+')').bind(user.id,Number(b.available),t),
+   db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,b.available?'worker:attendance:on':'worker:attendance:off',user.id,t)
+  ]);
+  return json({ok:true,id:user.id});
  }
  if(p==='/api/workspace/support'&&get){
   return page(db,url,'support_cases','id,order_id,customer_id,kind,message,state,resolution,created_at,resolved_at',staff(user)?'1=1':'customer_id=?',staff(user)?[]:[user.id]);

@@ -1,17 +1,18 @@
 import {freeWorkerSQL,paidDirectOrLegacySQL} from './direct-checkout.mjs';
 import {fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
-// A worker must explicitly confirm availability; no row is OFF. Confirmation expires after four hours.
+// Legacy ON expires; an explicit new attendance ON stays active until OFF. Existing stale rows do not reactivate.
 export const PRESENCE_TTL=4*60*60;
-export function activePresence(row,now){return row?.available===1&&Number.isSafeInteger(row.updated_at)&&row.updated_at<=now&&row.updated_at>now-PRESENCE_TTL;}
+export const persistentPresenceSQL=alias=>`EXISTS(SELECT 1 FROM audit_events ap WHERE ap.actor_id=${alias}.worker_id AND ap.target_id=${alias}.worker_id AND ap.created_at=${alias}.updated_at AND ap.action IN ('worker:attendance:on','worker:attendance:renew'))`;
+export function activePresence(row,now){return row?.available===1&&Number.isSafeInteger(row.updated_at)&&row.updated_at<=now&&(Boolean(row.persistent)||row.updated_at>now-PRESENCE_TTL);}
 const sameTicketFree=(orderId)=>`NOT EXISTS(SELECT 1 FROM orders busy WHERE busy.assigned_to=u.id AND busy.status IN ('claimed','confirmed','processing') AND NOT EXISTS(SELECT 1 FROM order_ticket_links bl JOIN order_ticket_links tl ON tl.guild_id=bl.guild_id AND tl.channel_id=bl.channel_id AND tl.ticket_id=bl.ticket_id AND tl.customer_id=bl.customer_id WHERE bl.order_id=busy.id AND tl.order_id=${orderId} AND bl.customer_id=busy.customer_id))`;
-const eligible="u.role='worker' AND u.id<>? AND u.id<>? AND p.available=1 AND p.updated_at>? AND p.updated_at<=? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AND "+freeWorkerSQL;
+const eligible="u.role='worker' AND u.id<>? AND u.id<>? AND p.available=1 AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") AND p.updated_at<=? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AND "+freeWorkerSQL;
 export async function dispatchAvailableOrder(db,{now,owner,verifyWorker,clock=()=>now,autoInvoice=false}){
  // Only new canonical web orders with a confirmed ticket mapping; never import historic channels.
  const possible=eligible.replace("u.id<>?","u.id<>o.customer_id").replace(freeWorkerSQL,sameTicketFree('o.id'));
  const orders=(await db.prepare("SELECT o.id,o.customer_id FROM orders o JOIN web_ticket_outbox q ON q.order_id=o.id JOIN order_ticket_links l ON l.order_id=o.id AND l.customer_id=o.customer_id AND l.channel_id=q.channel_id WHERE o.status='requested' AND o.assigned_to IS NULL AND "+paidDirectOrLegacySQL+" AND q.delivered_at IS NOT NULL AND q.message_id IS NOT NULL AND l.guild_id='1487728359482851348' AND NOT EXISTS(SELECT 1 FROM ticket_closure_fences f WHERE f.guild_id=l.guild_id AND (f.channel_id=l.channel_id OR f.ticket_id=l.ticket_id)) AND EXISTS(SELECT 1 FROM users u JOIN worker_presence p ON p.worker_id=u.id WHERE "+possible+") ORDER BY o.created_at,o.id LIMIT 20").bind(owner||'',now-PRESENCE_TTL,now).all()).results;
  const verification=new Map();let attempts=0;
  for(const order of orders){
- const candidates=(await db.prepare("SELECT u.id FROM users u JOIN worker_presence p ON p.worker_id=u.id WHERE "+eligible.replace(freeWorkerSQL,sameTicketFree('?'))+" ORDER BY CASE WHEN "+freeWorkerSQL+" THEN 0 ELSE 1 END, (SELECT COUNT(*) FROM audit_events a WHERE a.actor_id=u.id AND a.action='order:auto_assign' AND a.created_at>=p.updated_at), RANDOM() LIMIT 5").bind(order.customer_id,owner||'',now-PRESENCE_TTL,now,order.id).all()).results;
+ const candidates=(await db.prepare("SELECT u.id FROM users u JOIN worker_presence p ON p.worker_id=u.id WHERE "+eligible.replace(freeWorkerSQL,sameTicketFree('?'))+" ORDER BY CASE WHEN "+freeWorkerSQL+" THEN 0 ELSE 1 END, (SELECT COUNT(*) FROM audit_events a WHERE a.actor_id=u.id AND a.action='order:auto_assign' AND a.created_at>=?), RANDOM() LIMIT 5").bind(order.customer_id,owner||'',now-PRESENCE_TTL,now,order.id,Math.floor((now+25200)/86400)*86400-25200).all()).results;
  for(const candidate of candidates){
   if(!/^\d{17,20}$/.test(candidate.id))continue;
   if(!verification.has(candidate.id)){
