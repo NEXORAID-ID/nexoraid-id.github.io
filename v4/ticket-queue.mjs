@@ -1,3 +1,4 @@
+import {machineOwnerCommands} from './owner-ticket-commands.mjs';
 import {closureStatus} from './ticket-closure-status.mjs';
 import {closureFence} from './ticket-closure-fence.mjs';
 import {ticketLifecycle,ticketLifecycleMode,ticketLifecycleReadiness} from './ticket-lifecycle.mjs';
@@ -66,6 +67,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
   return json({ok:true,read_only:true,random_assignment_exclusive:exclusive,orders:rows.map(row=>({...row,ticket_completion_mode:ticketLifecycleMode}))});
  }
  if(maintenance)return err('Antrean dalam pemeliharaan.',503);
+ if(['owner-ticket-commands','owner-ticket-claim','owner-ticket-result'].includes(b?.action))return machineOwnerCommands(db,b,t);
  if(['ticket-lifecycle-close','ticket-lifecycle-reopen','ticket-lifecycle-prepare','ticket-lifecycle-finish'].includes(b?.action)){const result=await ticketLifecycle(db,b,guild,owner,t);return json(result.body,result.status);}
  if(b?.action==='dispatch'){if(typeof verifyWorker!=='function')return err('Verifikasi penjoki belum siap.',503);return json(await dispatchAvailableOrder(db,{now:t,owner,verifyWorker,clock,autoInvoice,maxTickets}));}
  if(['closure-begin','closure-finish','closure-state'].includes(b?.action)){
