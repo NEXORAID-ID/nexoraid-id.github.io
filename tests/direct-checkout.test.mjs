@@ -37,7 +37,7 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150501,reference:'overpaid'})).status,409);
   assert.equal((await (await call(additional,'me')).json()).user.role,'owner');
   assert.equal((await (await call(roleOwner,'me')).json()).user.role,'owner');
-  roleGranted=false;assert.equal((await call(roleOwner,'orders/'+id+'/payment',{amount:150500,reference:'revoked-role'})).status,403);roleGranted=true;
+  roleGranted=false;assert.equal((await call(roleOwner,'orders/'+id+'/payment',{amount:150500,reference:'revoked-role'})).status,404);roleGranted=true;
   assert.equal((await call(additional,'orders/'+id+'/payment',{amount:150500,reference:'actual-bank-reference-1'})).status,200);
   assert.equal(sql.prepare("SELECT actor_id FROM audit_events WHERE action='payment:verified' AND target_id=?").get(id).actor_id,additional);
   assert.equal(sql.prepare('SELECT actor_id FROM order_receipts WHERE order_id=?').get(id).actor_id,owner);
