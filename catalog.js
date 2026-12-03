@@ -45,6 +45,17 @@ export function pricingInfo(price) {
  if(values.length===1)return {type:'starting',min:values[0],max:null};
  return {type:'quote',min:null,max:null};
 }
+// Heist SKUs predate the parent_id convention. Match only canonical active IDs;
+ // never infer an orderable SKU from a price or a marketing label.
+export function orderPackageOptions(service,services){
+ const heist=service.id==='gta-heist';
+ const children=services.filter(s=>s.parent_id===service.id||heist&&/^gta-heist-(login|mabar)-(1|5|10|20|30|40|50|80|100|120|150)$/.test(s.id));
+ if(heist||children.length)return children.flatMap(s=>{
+  const amount=fixedPriceValue(s.price);if(s.orderable===false||s.enabled===false||rentalStockBlocked(s)||amount===null)return [];
+  return [{id:s.id,serviceId:s.id,label:heist?s.name.replace(/^GTA Online — /,''):s.details[0]?.[0]==='Harga portal saat ini'?s.name:s.details[0]?.[0]||s.name,amount}];
+ });
+ return packageOptions(service);
+}
 export function packageOptions(service){
  if(pricingInfo(service.price).type!=='starting')return [];
  return service.details.flatMap(([label,value],index)=>{const match=value.match(/^Rp\s*(\d{1,3}(?:\.\d{3})+|\d+)(?=\s|$)/i);return match?[{id:String(index),label,amount:Number(match[1].replaceAll('.',''))}]:[];});

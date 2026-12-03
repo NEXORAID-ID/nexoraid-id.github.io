@@ -1,6 +1,6 @@
 import { CONFIG, services as baselineServices } from './services-data.js';
 import { getLiveCatalog } from './live-catalog.js';
-import { categories, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, packageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
+import { categories, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 const catalogue=await getLiveCatalog(baselineServices,location);
 const services=catalogue.services;
@@ -420,10 +420,10 @@ if (detail) {
     } else {
     const serviceURL = new URL(serviceHref(service.id), location.href).href;
     const policy=service.policy,promo=policy?.promo;
-    const linkedVariants=services.filter(s=>s.parent_id===service.id);
-    const options=linkedVariants.length?linkedVariants.flatMap(s=>{const amount=fixedPriceValue(s.price);return amount===null?[]:[{id:s.id,serviceId:s.id,label:s.details[0][0]==='Harga portal saat ini'?s.name:s.details[0][0],amount}];}):packageOptions(service);
+    const options=orderPackageOptions(service,services);
+    const requiresPackage=service.id==='gta-heist'||options.some(o=>o.serviceId)||baselineServices.some(s=>s.parent_id===service.id);
     const pricing=pricingInfo(service.price);
-    const variantSelect=options.length?'<label for="orderVariant">Pilih paket katalog</label><select id="orderVariant"><option value="">Konfirmasi paket melalui tiket</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+' — '+money(o.amount)+'</option>').join('')+'</select>':'';
+    const variantSelect=options.length?'<label for="orderVariant">Pilih paket katalog</label><select id="orderVariant"><option value="">'+(requiresPackage?'Pilih paket':'Konfirmasi paket melalui tiket')+'</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+' — '+money(o.amount)+'</option>').join('')+'</select>':'';
     const estimateUI=pricing.type==='fixed'||options.length?'<label for="orderQuantity">Jumlah</label><input type="number" id="orderQuantity" min="1" max="99" value="1"><p id="orderEstimate" role="status"></p>':'';
     const related = services.filter(item => item.category === service.category && item.id !== service.id).slice(0, 3);
     const suggestions = related.length ? related : services.filter(item => item.id !== service.id).slice(0, 3);
@@ -440,15 +440,15 @@ if (detail) {
       const raw=Number(input?.value||1);
       const quantity=Number.isInteger(raw)?Math.max(1,Math.min(99,raw)):1;
       const actual=selected?.serviceId?services.find(s=>s.id===selected.serviceId):service;
-      const amount=selected&&!selected.serviceId?selected.amount:effectiveCatalogUnit(actual,quantity);
+      const amount=requiresPackage&&!selected?null:selected&&!selected.serviceId?selected.amount:effectiveCatalogUnit(actual,quantity);
       return {selected,quantity,total:amount===null?null:amount*quantity};
     }
-    function updateEstimate(){const order=currentOrder();const add=detail.querySelector('[data-basket]');if(add){add.dataset.basket=order.selected?.serviceId||service.id;add.dataset.quantity=String(order.quantity);}const target=$('#orderEstimate');if(!target)return;target.textContent=order.total===null?'Pilih paket untuk melihat estimasi.':'Subtotal indikatif: '+money(order.total)+' (harga final dikonfirmasi tim)';}
+    function updateEstimate(){const order=currentOrder();const add=detail.querySelector('[data-basket]');const blocked=requiresPackage&&!order.selected?.serviceId||Boolean(order.selected&&!order.selected.serviceId);if(add){add.dataset.basket=order.selected?.serviceId||service.id;add.dataset.quantity=String(order.quantity);add.disabled=blocked;}$('#buyNow').disabled=blocked;const target=$('#orderEstimate');if(!target)return;target.textContent=order.total===null?'Pilih paket yang tersedia.':'Subtotal: '+money(order.total)+' · biaya checkout Rp500';}
     $('#orderVariant')?.addEventListener('change',updateEstimate);
     $('#orderQuantity')?.addEventListener('input',updateEstimate);
     $('#orderQuantity')?.addEventListener('change',()=>{$('#orderQuantity').value=String(currentOrder().quantity);updateEstimate();});
     updateEstimate();
-    $('#buyNow').addEventListener('click',()=>{const order=currentOrder();if(options.some(o=>o.serviceId)&&!order.selected){showToast('Pilih varian layanan terlebih dahulu.');return;}if(order.selected&&!order.selected.serviceId){showToast('Paket ini memerlukan konfirmasi tim; pilih layanan yang tersedia di katalog aktif.');return;}openMarketplaceCheckout([{id:order.selected?.serviceId||service.id,quantity:order.quantity}]);});
+    $('#buyNow').addEventListener('click',()=>{const order=currentOrder();if(requiresPackage&&!order.selected?.serviceId){showToast('Pilih varian layanan terlebih dahulu.');return;}if(order.selected&&!order.selected.serviceId){showToast('Paket ini memerlukan konfirmasi tim; pilih layanan yang tersedia di katalog aktif.');return;}openMarketplaceCheckout([{id:order.selected?.serviceId||service.id,quantity:order.quantity}]);});
     $('#copyOrder').addEventListener('click', () => {const order=currentOrder();const info=(order.selected?order.selected.label+'; ':'')+$('#orderRequest').value.trim();const suffix='\nJumlah: '+order.quantity+(order.total===null?'':'\nSubtotal indikatif: '+money(order.total));copyText(orderText(service, serviceURL).replace('Game / platform / perangkat: ',()=> 'Game / platform / perangkat: '+$('#orderPlatform').value.trim()).replace('Paket / spesifikasi / request: ',()=> 'Paket / spesifikasi / request: '+info)+suffix, 'Ringkasan disalin. Tempelkan di tiket Discord.');});
     $('#copyServiceLink').addEventListener('click', () => copyText(serviceURL, 'Tautan layanan disalin.'));
     }

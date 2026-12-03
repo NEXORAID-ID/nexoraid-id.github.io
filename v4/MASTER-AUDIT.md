@@ -1,9 +1,9 @@
 # Master audit A01–A85 — evidence registry
-Status: candidate development, not stable. Source: owner-approved 26 Nov 2026 audit. Status labels: C = candidate implementation, O = open (defect, feature or verification); none are production-verified by this registry. Prior green CI for website PR #4 45822816039 and bot PR #6 45822887312 applies only to their initial commits, not later changes. Recheck current HEAD and tests before promotion.
+Status: candidate development, not stable. Source: owner-approved 26 Nov 2026 audit, superseded where conflicting by December Owner policy. Historical evidence is retained, not current acceptance. Status labels: C = candidate implementation, O = open (defect, feature or verification); none are production-verified by this registry. Prior green CI for website PR #4 45822816039 and bot PR #6 45822887312 applies only to their initial commits, not later changes. Recheck current HEAD and tests before promotion.
 
 | ID | Priority | Finding / required evidence | State |
 |---|---|---|---|
-| A01 | P0 | Live Discord membership before checkout | RUNTIME PROBE PASSED |
+| A01 | P0 | Discord OAuth and checkout before guild membership; ticket delivery requires verified membership | ISOLATED E2E PASSED; LIVE UAT OPEN |
 | A02 | P0 | Transactional ticket outbox | C |
 | A03 | P0 | Automatic bot delivery vs manual command | C |
 | A04 | P0 | OAuth PKCE | TEST PASSED |
