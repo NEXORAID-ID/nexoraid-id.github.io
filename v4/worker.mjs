@@ -151,7 +151,7 @@ async function handle(r,env){
   // Existing actors can still read orders; unknown actors cannot create a row via GET.
   if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
   // Finance status is strictly read-only: even an unknown actor must not create a user.
-  const financeRead=m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p);
+  const financeRead=m==='GET'&&(p==='/api/workspace/payouts'||/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p));
   if(env.MAINTENANCE_MODE!=='true'&&!financeRead)await env.DB.prepare("INSERT INTO users(id,display_name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=?) ON CONFLICT(id) DO NOTHING").bind(actor,'Discord '+actor,now(),actor).run();
   const u=await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
   if(u?.suspended)return err('Akun ditangguhkan.',403);
@@ -266,7 +266,8 @@ async function handle(r,env){
  if(p.endsWith('/ticket')){const linked=await ticketLinks({p,m,user,env,bot,r,readBody:body});if(linked)return linked;}
  if(!bot&&p.startsWith('/api/collaboration/')){const extra=await collaboration({p,m,url,user,env,r,readBody:body});if(extra)return extra;}
  if(!bot&&p==='/api/workspace/cash-ledger')return cashLedger({p,m,user,env,r,readBody:body});
- if((!bot||p==='/api/workspace/presence')&&p.startsWith('/api/workspace/')){const extra=await workspace({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
+ if(bot&&p==='/api/workspace/payouts'&&user.role!=='worker')return err('Khusus penjoki.',403);
+ if((!bot||p==='/api/workspace/presence'||p==='/api/workspace/payouts'&&m==='GET')&&p.startsWith('/api/workspace/')){const extra=await workspace({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
  if(!bot||p.endsWith('/evidence')||p.endsWith('/finance')){const extra=await operations({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
  if(p==='/api/security/retention-review'&&m==='GET'&&!bot){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
