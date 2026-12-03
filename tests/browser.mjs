@@ -175,7 +175,7 @@ try{
    await p.locator('#orderDetail .customer-order-extra > summary').click();
    await p.getByRole('heading',{name:'Beri ulasan',exact:true}).waitFor();
    await p.locator('#closeDetail').click();
-   Object.assign(order,{direct_checkout:0,status:'confirmed',payment_claimed:0});
+   Object.assign(order,{direct_checkout:0,status:'confirmed',payment_state:'quoted',payment_claimed:0});
    await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();
    await p.locator('#orderDetail[data-order-mode="buyer"] .qris-payment').waitFor();
    assert.equal(await p.getByRole('heading',{name:'Tugaskan penjoki',exact:true}).count(),0);
