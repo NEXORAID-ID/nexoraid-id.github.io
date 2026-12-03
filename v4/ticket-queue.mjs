@@ -1,5 +1,6 @@
 import {closureStatus} from './ticket-closure-status.mjs';
 import {closureFence} from './ticket-closure-fence.mjs';
+import {ticketLifecycle,ticketLifecycleMode} from './ticket-lifecycle.mjs';
 import {services} from '../services-data.js';
 import {dispatchAvailableOrder} from './worker-dispatch.mjs';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -11,6 +12,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
  const b=await readBody(r),t=clock();
  if(b?.action==='health'){const probe=await db.prepare('SELECT COUNT(*) AS probe FROM web_ticket_outbox WHERE 0').first();return probe?.probe===0?json({ok:true}):err('Queue tidak siap.',503);}
+ if(b?.action==='ticket-lifecycle-capability')return json({ok:true,read_only:true,mode:ticketLifecycleMode});
  if(b?.action==='dispatch-policy')return json({ok:true,read_only:true,random_assignment_exclusive:exclusive===true});
  if(b?.action==='readiness'){
   // Single read-only snapshot: never lease, backfill, mutate orders, or expose customer IDs.
@@ -60,9 +62,10 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    WHERE l.guild_id=? AND l.customer_id=? AND l.channel_id=? AND l.ticket_id=? AND q.delivered_at IS NOT NULL AND q.message_id IS NOT NULL
    ORDER BY o.id LIMIT 101`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).all()).results;
   if(rows.length>100||rows.some(x=>!uuid(x.id)||!snow(x.message_id)||!['requested','claimed','confirmed','processing','completed','cancelled'].includes(x.status)||!Number.isSafeInteger(x.updated_at)||(x.assigned_to!=null&&!snow(x.assigned_to))||!['refund_recorded','verified','cancelled','reported','partial','awaiting','unquoted'].includes(x.payment_status)))return err('Pemetaan pesan memerlukan pemeriksaan.',409);
-  return json({ok:true,read_only:true,random_assignment_exclusive:exclusive,orders:rows});
+  return json({ok:true,read_only:true,random_assignment_exclusive:exclusive,orders:rows.map(row=>({...row,ticket_completion_mode:ticketLifecycleMode}))});
  }
  if(maintenance)return err('Antrean dalam pemeliharaan.',503);
+ if(['ticket-lifecycle-close','ticket-lifecycle-reopen','ticket-lifecycle-prepare','ticket-lifecycle-finish'].includes(b?.action)){const result=await ticketLifecycle(db,b,guild,owner,t);return json(result.body,result.status);}
  if(b?.action==='dispatch'){if(typeof verifyWorker!=='function')return err('Verifikasi penjoki belum siap.',503);return json(await dispatchAvailableOrder(db,{now:t,owner,verifyWorker,clock,autoInvoice}));}
  if(['closure-begin','closure-finish','closure-state'].includes(b?.action)){
   const result=await closureFence(db,b,guild,t);
