@@ -142,6 +142,8 @@ try{
     await p.locator('#orderDetail .owner-order-summary').getByRole('button',{name:'Perbarui status'}).click();
     await p.getByRole('heading',{name:'Periksa pembayaran',exact:true}).waitFor();
     assert.equal(await p.getByRole('heading',{name:'Verifikasi pembayaran manual',exact:true}).isVisible(),true);
+    assert.equal(await p.getByRole('button',{name:'Verifikasi pembayaran QRIS',exact:true}).isVisible(),true);
+    assert.equal(await p.locator('#orderDetail details[data-order-group=admin]').getAttribute('open'),null);
     assert.equal(await p.getByRole('heading',{name:'Tiket Discord',exact:true}).count(),1);
     const keys=await p.locator('#orderDetail details[data-order-group]').evaluateAll(ds=>ds.map(d=>d.dataset.orderGroup));
     assert.equal(new Set(keys).size,keys.length);
