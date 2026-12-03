@@ -14,7 +14,7 @@ test('OFF leaves backlog, new ON worker receives next ticket without stealing as
  for(const [id,on] of [[a,1],[b,0]]){sql.prepare('INSERT INTO users VALUES(?,?)').run(id,'worker');sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,on,now);}
  for(let i=0;i<3;i++){const id='order'+i,c='customer'+i;sql.prepare("INSERT INTO orders VALUES(?,?,'requested',NULL,?,?)").run(id,c,i,now);sql.prepare("INSERT INTO web_ticket_outbox VALUES(?,?,?,?)").run(id,'channel'+i,'message'+i,now);sql.prepare("INSERT INTO order_ticket_links VALUES(?,?,?,?,?)").run(id,c,'channel'+i,guild,'ticket'+i);}
  const db={prepare(q){return {bind(...args){return {all:async()=>({results:sql.prepare(q).all(...args)}),run:()=>sql.prepare(q).run(...args)}}}},async batch(stmts){sql.exec('BEGIN');try{const r=stmts.map(s=>({meta:{changes:Number(s.run().changes)}}));sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
- const run=()=>dispatchAvailableOrder(db,{now,owner,verifyWorker:async()=>true});
+ const run=(maxTickets=1)=>dispatchAvailableOrder(db,{now,owner,maxTickets,verifyWorker:async()=>true});
  const assignee=id=>sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to;
  assert.equal((await run()).assigned,true);assert.equal(assignee('order0'),a);
  assert.equal((await run()).assigned,false);assert.equal(assignee('order1'),null);
@@ -24,5 +24,9 @@ test('OFF leaves backlog, new ON worker receives next ticket without stealing as
  assert.equal((await run()).assigned,false);
  sql.prepare("UPDATE orders SET status='completed' WHERE id='order1'").run();
  assert.equal((await run()).assigned,true);assert.equal(assignee('order2'),b);
+ for(let i=3;i<6;i++){const id='order'+i,c='customer'+i;sql.prepare("INSERT INTO orders VALUES(?,?,'requested',NULL,?,?)").run(id,c,i,now);sql.prepare("INSERT INTO web_ticket_outbox VALUES(?,?,?,?)").run(id,'channel'+i,'message'+i,now);sql.prepare("INSERT INTO order_ticket_links VALUES(?,?,?,?,?)").run(id,c,'channel'+i,guild,'ticket'+i);}
+ assert.equal((await run(2)).assigned,true);assert.equal((await run(2)).assigned,true);assert.equal((await run(2)).assigned,false);
+ for(const id of [a,b])assert.equal(sql.prepare("SELECT COUNT(*) n FROM orders WHERE assigned_to=? AND status='claimed'").get(id).n,2);
+ assert.equal(assignee('order5'),null);
  }finally{sql.close();}
 });
