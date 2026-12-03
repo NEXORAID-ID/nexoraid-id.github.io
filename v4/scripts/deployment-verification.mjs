@@ -49,7 +49,7 @@ export async function verifyProductionMigrations(){
  const local=(await readdir(new URL('../migrations/',import.meta.url))).filter(n=>n.endsWith('.sql'));
  let response;
  try{
-   response=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',config.d1_databases[0].database_name,'--remote','--config',configPath,'--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+   response=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',config.d1_databases[0].database_name,'--remote','--config',configPath,'--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
  }catch{throw Error('Production migration inventory query failed');}
  return verifyMigrationHistory(local,readAppliedHistory(response));
 }

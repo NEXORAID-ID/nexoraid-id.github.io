@@ -33,7 +33,7 @@ async function main(){
  const config=JSON.parse(await readFile(path,'utf8'));
  validateProductionTarget(config);
  const query=sql=>{
-  const result=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',config.d1_databases[0].database_name,'--remote','--config',path,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+  const result=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',config.d1_databases[0].database_name,'--remote','--config',path,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
   if(!Array.isArray(result)||result.length!==1||result[0]?.success!==true||!Array.isArray(result[0].results))throw Error('Inventory unavailable');
   return result;
  };

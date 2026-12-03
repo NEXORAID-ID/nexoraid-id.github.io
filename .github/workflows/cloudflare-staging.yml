@@ -39,13 +39,13 @@ jobs:
           node v4/scripts/prepare-staging.mjs
       - name: Verify target inventory and dry run
         run: |
-          npx --yes wrangler@4.168.0 d1 list --json > "$RUNNER_TEMP/staging-d1.json"
+          bash v4/scripts/wrangler-safe.sh d1 list --json > "$RUNNER_TEMP/staging-d1.json"
           node --input-type=module -e 'import fs from "node:fs";const rows=JSON.parse(fs.readFileSync(process.argv[1]));const match=rows.filter(x=>x.name==="nexoraid-v4-staging"&&(x.uuid??x.id)===process.env.STAGING_D1_DATABASE_ID);if(match.length!==1)throw Error("Dedicated staging database not found");' "$RUNNER_TEMP/staging-d1.json"
-          npx --yes wrangler@4.168.0 deploy --dry-run --config v4/.generated/wrangler-staging.json
+          bash v4/scripts/wrangler-safe.sh deploy --dry-run --config v4/.generated/wrangler-staging.json
       - name: Deploy only to dedicated staging
         run: |
-          npx --yes wrangler@4.168.0 d1 migrations apply nexoraid-v4-staging --remote --config v4/.generated/wrangler-staging.json
-          npx --yes wrangler@4.168.0 deploy --config v4/.generated/wrangler-staging.json
+          bash v4/scripts/wrangler-safe.sh d1 migrations apply nexoraid-v4-staging --remote --config v4/.generated/wrangler-staging.json
+          bash v4/scripts/wrangler-safe.sh deploy --config v4/.generated/wrangler-staging.json
       - name: Verify read-only staging boundaries
         run: |
           node --input-type=module -e 'import assert from "node:assert/strict";import fs from "node:fs";const o=process.env.STAGING_PUBLIC_ORIGIN;const get=async(p,method="GET")=>fetch(o+p,{method,redirect:"error",signal:AbortSignal.timeout(15000)});let r=await get("/api/health");assert.equal(r.status,200);const h=await r.json();assert.equal(h.release,process.env.GITHUB_SHA);assert.equal(h.database_ready,true);assert.equal(h.maintenance,true);r=await get("/api/catalog");assert.equal(r.status,200);assert.ok((await r.json()).services.length);for(const [p,m] of [["/api/auth/login","GET"],["/api/bot/ticket-queue","POST"],["/api/orders","POST"]])assert.equal((await get(p,m)).status,403);fs.writeFileSync("staging-evidence.json",JSON.stringify({release:h.release,schema:h.schema,read_only:true,isolated:true},null,2));'

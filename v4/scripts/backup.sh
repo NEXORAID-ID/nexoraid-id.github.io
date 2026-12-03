@@ -17,7 +17,7 @@ chmod 700 "$dest"
 work="$(mktemp -d)"
 file="$dest/nexoraid-v4-$(date -u +%Y%m%dT%H%M%SZ)-$$.sql.age"
 trap 'rm -rf -- "$work"; rm -f -- "$file.partial"' EXIT
-npx --yes wrangler@4.168.0 d1 export nexoraid-v4 --remote --config "$CONFIG" --output "$work/backup.sql"
+bash v4/scripts/wrangler-safe.sh d1 export nexoraid-v4 --remote --config "$CONFIG" --output "$work/backup.sql"
 [[ -s "$work/backup.sql" ]] || { echo 'Backup empty; abort.' >&2; exit 1; }
 age -r "$NEXORAID_BACKUP_AGE_RECIPIENT" -o "$file.partial" "$work/backup.sql"
 [[ -s "$file.partial" ]] || exit 1

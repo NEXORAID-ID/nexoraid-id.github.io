@@ -19,7 +19,7 @@ export function classifiedInventory(local,applied,found){
  return {tables,pending};
 }
 function query(sql){
- const r=JSON.parse(execFileSync('npx',['--yes','wrangler@4.168.0','d1','execute',databaseName,'--remote','--config',config,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+ const r=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',databaseName,'--remote','--config',config,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
  if(!Array.isArray(r)||r.length!==1||r[0].success!==true||!Array.isArray(r[0].results))throw Error('Inventory response invalid');return r[0].results;
 }
 async function main(){

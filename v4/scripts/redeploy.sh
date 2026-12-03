@@ -18,11 +18,11 @@ for file in portal.html portal.css portal.mjs portal-ui.mjs portal-core.mjs port
 npm install --no-save --package-lock=false playwright@1.56.1
 npx playwright install chromium
 node tests/browser.mjs
-npx --yes wrangler@4.168.0 whoami
-npx --yes wrangler@4.168.0 deploy --dry-run --config "$CONFIG"
+bash v4/scripts/wrangler-safe.sh whoami
+bash v4/scripts/wrangler-safe.sh deploy --dry-run --config "$CONFIG"
 bash v4/scripts/backup.sh
 node v4/scripts/financial-migration-gate.mjs
-npx --yes wrangler@4.168.0 d1 migrations apply nexoraid-v4 --remote --config "$CONFIG"
-npx --yes wrangler@4.168.0 deploy --config "$CONFIG"
+bash v4/scripts/wrangler-safe.sh d1 migrations apply nexoraid-v4 --remote --config "$CONFIG"
+bash v4/scripts/wrangler-safe.sh deploy --config "$CONFIG"
 node v4/scripts/verify.mjs
 echo "Portal: $PUBLIC_ORIGIN/portal.html"
