@@ -10,8 +10,11 @@ test('public OAuth entry requires the exact trusted redirect, PKCE and both scop
  assert.equal(inspectOAuthEntry(303,'invalid').ok,false);
 });
 test('public launch gate rejects maintenance, catalog drift, OAuth failure and release mismatch',()=>{
- const r={match:true,public_ready:true,health:{maintenance:false},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
+ const r={match:true,public_ready:true,expected_schema:27,health:{maintenance:false,schema:27,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
  for(const x of [{match:false},{public_ready:false},{health:{maintenance:true}},{catalog:{contract_ok:false}},{oauth_entry:{ok:false}}])assert.equal(publicLaunchReady({...r,...x}),false);
+ for(const expected_schema of [undefined,null,0,26,28])assert.equal(publicLaunchReady({...r,expected_schema}),false);
+ for(const key of ['random_assignment_exclusive','auto_fixed_invoice','direct_checkout','shared_cart'])for(const value of [false,undefined,'true'])assert.equal(publicLaunchReady({...r,health:{...r.health,[key]:value}}),false);
+ for(const schema of [18,26,28,'27',null])assert.equal(publicLaunchReady({...r,health:{...r.health,schema}}),false);
 });
 
 test('PR diagnostic can observe an intentional freeze without certifying public readiness',()=>{
