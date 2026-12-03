@@ -35,11 +35,13 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  assert.equal((await call({id:c,role:'customer'})).status,403);
  assert.equal((await call(undefined,{...env,HANDOFF_FADLY_ID:''})).status,503);
  s.prepare('UPDATE worker_presence SET available=0 WHERE worker_id=?').run(b);assert.equal((await call()).status,409);
- s.prepare('UPDATE worker_presence SET available=1 WHERE worker_id=?').run(b);
+ s.prepare('UPDATE worker_presence SET available=1,updated_at=? WHERE worker_id=?').run(now-20000,b);
+ s.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'worker:attendance:on',?,?)").run(b,b,now-20000);
  const busy='22222222-2222-4222-8222-222222222222';s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000','claimed',?,1,1)").run(busy,c,b);
  assert.equal((await call()).status,409);s.prepare("UPDATE orders SET status='cancelled' WHERE id=?").run(busy);
  assert.equal((await call()).status,200);assert.equal((await call()).status,409);
  assert.equal(s.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to,b);
+ assert.equal(s.prepare("SELECT COUNT(*) n FROM audit_events WHERE actor_id=? AND action='worker:attendance:renew'").get(b).n,1);
  assert.equal((await request(a,id)).status,404);
  assert.equal((await request(b,id)).status,200);
  assert.equal(s.prepare('SELECT previous_evidence FROM order_worker_handoffs WHERE order_id=?').get(id).previous_evidence,'Old work evidence');
