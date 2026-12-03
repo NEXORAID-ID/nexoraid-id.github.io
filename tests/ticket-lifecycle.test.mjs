@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFile,readdir} from 'node:fs/promises';
 import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
 import {closureFence} from '../v4/ticket-closure-fence.mjs';
+import {ticketLinks} from '../v4/ticket-links.mjs';
 const owner='111111111111111111',worker='222222222222222222',customer='333333333333333333',guild='1487728359482851348',channel='444444444444444444',transcript='555555555555555555',message='666666666666666666',id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',cid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 async function fixture(){
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
@@ -45,6 +46,7 @@ test('close and reopen preserve active order; only exact verified deletion settl
  assert.equal((await next('ticket-lifecycle-finish',{discord_deleted:true})).body.state,'deleted');
  assert.equal((await next('ticket-lifecycle-finish',{discord_deleted:true})).body.state,'deleted');
  assert.equal(sql.prepare('SELECT status FROM orders').get().status,'completed');
+ const link=await ticketLinks({p:'/api/orders/'+id+'/ticket',m:'GET',user:{role:'customer',id:customer},env:{DB:db},bot:false});assert.deepEqual(await link.json(),{ticket:null,sync:'archived',can_link:false});
  const s=sql.prepare('SELECT gross,worker_share,owner_share FROM order_settlements').get();assert.equal(s.gross,12500);assert.equal(s.worker_share,7500);assert.equal(s.owner_share,5000);
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_settlements').get().n,1);
  assert.match(sql.prepare('SELECT evidence FROM order_work').get().evidence,/SYSTEM: verified ticket deletion/);
