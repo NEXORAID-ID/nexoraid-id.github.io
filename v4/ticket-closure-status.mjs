@@ -11,3 +11,24 @@ export async function closureStatus(db,{customer_id,channel_id,ticket_id},guild)
  if(Object.values(counts).some(n=>!Number.isSafeInteger(n)||n<0))throw Error('Closure snapshot invalid');
  return {ok:true,eligible:counts.linked>0&&counts.active===0&&counts.uncertain===0&&counts.conflicts===0,...counts,read_only:true};
 }
+
+// Read-only candidate for the ticket-driven completion policy. Not a close/delete
+// authorization. The legacy terminal-only fence remains authoritative until a
+// transactional deletion-intent and post-deletion settlement protocol is enabled.
+export async function deletionCompletionReadiness(db,{customer_id,channel_id,ticket_id},guild){
+ const base=await closureStatus(db,{customer_id,channel_id,ticket_id},guild);
+ const row=await db.prepare(`WITH input(guild,customer,channel,ticket) AS (VALUES (?,?,?,?))
+ SELECT COUNT(*) AS ready FROM orders o CROSS JOIN input i
+ JOIN order_ticket_links l ON l.order_id=o.id AND l.customer_id=i.customer AND l.guild_id=i.guild AND l.channel_id=i.channel AND l.ticket_id=i.ticket
+ JOIN web_ticket_outbox q ON q.order_id=o.id AND q.channel_id=l.channel_id AND q.delivered_at IS NOT NULL AND q.message_id IS NOT NULL
+ JOIN order_finance f ON f.order_id=o.id AND f.state='paid' AND f.paid_by IS NOT NULL
+ WHERE o.customer_id=i.customer AND o.status IN ('claimed','confirmed','processing') AND o.assigned_to IS NOT NULL AND o.assigned_to<>o.customer_id
+ AND NOT EXISTS(SELECT 1 FROM payment_claims p WHERE p.order_id=o.id)
+ AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id)
+ AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id)
+ AND (f.kind IN ('joki','other') OR (f.kind='seller' AND EXISTS(SELECT 1 FROM seller_order_fees sf WHERE sf.order_id=o.id)))`).bind(guild,customer_id,channel_id,ticket_id).first();
+ const ready=Number(row?.ready);if(!Number.isSafeInteger(ready)||ready<0||ready>base.active)throw Error('Deletion completion snapshot invalid');
+ return {...base,ready_for_ticket_completion:ready,blocked_active:base.active-ready,
+  deletion_candidate:base.linked>0&&base.uncertain===0&&base.conflicts===0&&base.active===ready,
+  deletion_authorized:false};
+}

@@ -30,6 +30,8 @@ export async function closureFence(db,b,guild,t){
  if(b.action==='closure-finish'){
   if(!snow(b.transcript_channel_id)||!snow(b.transcript_message_id)||b.transcript_channel_id===b.channel_id)return result({error:'Bukti transcript tidak valid.'},400);
   const old=await read();if(!old)return conflict();
+  // Legacy finish must never release a ticket-driven deletion fence.
+  if(await db.prepare("SELECT 1 AS yes FROM audit_events WHERE actor_id='system:ticket-lifecycle' AND target_id=? AND action=?").bind(b.closure_id,'ticket:lifecycle:'+guild+':'+b.customer_id+':'+b.channel_id+':'+b.ticket_id+':close').first())return conflict();
   const matches=row=>row.transcript_channel_id===b.transcript_channel_id&&row.transcript_message_id===b.transcript_message_id;
   if(old.closed_at!=null)return matches(old)?state(old):conflict();
   const row=await db.prepare('UPDATE ticket_closure_fences SET closed_at=?,transcript_channel_id=?,transcript_message_id=? WHERE closure_id=? AND customer_id=? AND guild_id=? AND channel_id=? AND ticket_id=? AND closed_at IS NULL RETURNING closed_at,transcript_channel_id,transcript_message_id').bind(t,b.transcript_channel_id,b.transcript_message_id,...args).first();

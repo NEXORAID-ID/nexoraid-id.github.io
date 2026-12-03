@@ -1,5 +1,5 @@
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
-import {directCheckoutEnabled} from './direct-checkout.mjs';
+import {directCheckoutEnabled,directMarker} from './direct-checkout.mjs';
 import {autoInvoiceEnabled} from './auto-fixed-invoice.mjs';
 import {exclusiveDispatch,manualClaimBlocked} from './worker-dispatch.mjs';
 import { ORDER_TRANSITION_SQL } from './order-transition.mjs';
@@ -248,8 +248,9 @@ async function handle(r,env){
    const results=await env.DB.batch([env.DB.prepare("UPDATE orders SET status='claimed',assigned_to=?,updated_at=? WHERE id=? AND status='requested' AND assigned_to IS NULL AND customer_id<>? AND NOT EXISTS(SELECT 1 FROM worker_presence WHERE worker_id=? AND available=0) AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(user.id,t,id,user.id,user.id,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'claim',?,? WHERE changes()=1").bind(user.id,id,t)]);
    return results[0].meta.changes?json({ok:true}):err('Order tidak tersedia.',409);
   }
-  const b=await body(r);const order=await env.DB.prepare('SELECT o.status,o.assigned_to,f.state AS payment_state,w.worker_id AS evidence_worker,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,COALESCE((SELECT received FROM order_payment_totals WHERE order_id=o.id),0) AS received_amount FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id WHERE o.id=?').bind(id).first();
+  const b=await body(r);const order=await env.DB.prepare('SELECT o.status,o.assigned_to,'+directMarker+' AS direct_checkout,f.state AS payment_state,w.worker_id AS evidence_worker,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,COALESCE((SELECT received FROM order_payment_totals WHERE order_id=o.id),0) AS received_amount FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id WHERE o.id=?').bind(id).first();
   if(!order||!b||!mayTransition(user.role,order.assigned_to,user.id,order.status,b.status))return err('Perubahan status tidak diizinkan.',403);
+  if(b.status!=='cancelled'&&(order.direct_checkout===1||directCheckoutEnabled(env)&&await env.DB.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first()))return err('Progres order dibahas di tiket; penyelesaian hanya melalui Delete Ticket terverifikasi.',409);
   if(b.status==='completed'&&await env.DB.prepare("SELECT 1 FROM order_finance f WHERE f.order_id=? AND f.kind='seller' AND NOT EXISTS(SELECT 1 FROM seller_order_fees WHERE order_id=f.order_id)").bind(id).first())return err('Owner harus menetapkan fee Join Seller terlebih dahulu.',409);
   if(['processing','completed'].includes(b.status)&&order.payment_state!=='paid')return err('Pembayaran belum diverifikasi owner.',409);
   if(b.status==='completed'&&(!order.assigned_to||order.evidence_worker!==order.assigned_to))return err('Bukti pengerjaan belum dikirim penjoki.',409);
