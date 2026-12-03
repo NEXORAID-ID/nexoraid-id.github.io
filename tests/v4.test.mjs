@@ -258,3 +258,5 @@ test('combined release health requires closure, catalog and finance schema guard
  response=await health();assert.equal(response.status,200);
  }finally{sql.close();}
 });
+
+test('owner role is exact and freshly verified; an untrusted stored owner role cannot elevate',()=>{const env={OWNER_DISCORD_ID:'111111111111111111'},u={id:'222222222222222222',role:'worker'};assert.equal(roleFor({id:'996796760112513127',role:'customer'},env),'owner');assert.equal(roleFor(u,env,{status:200,roles:['1488312583546212382']}),'owner');assert.equal(roleFor(u,env,{status:503,roles:['1488312583546212382']}),'worker');assert.equal(roleFor({...u,role:'owner'},env,{status:200,roles:['1511392414516903966']}),'customer');});

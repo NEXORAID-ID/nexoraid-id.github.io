@@ -14,7 +14,7 @@ import { collaboration } from './collaboration.mjs';
 import { customer,deviceLabel,createCheckout } from './customer.mjs';
 
 import { ticketQueue } from './ticket-queue.mjs';
-import { membershipMessage,discordWorkerRole,oauthGuildMember,workerRoleSyncStatements,guildMembership } from './membership.mjs';
+import { membershipMessage,discordWorkerRole,discordOwnerRole,explicitOwner,oauthGuildMember,workerRoleSyncStatements,guildMembership } from './membership.mjs';
 import { cashLedger } from './cash-ledger.mjs';
 import { publicRateLimit } from './public-rate-limit.mjs';
 const DAY=86400;
@@ -29,7 +29,9 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const redirect=(path,cookies=[])=>{const h=new Headers({'location':path,'cache-control':'no-store','referrer-policy':'no-referrer'});for(const c of cookies)h.append('set-cookie',c);return new Response(null,{status:303,headers:h});};
 const err=(message,status)=>json({error:message},status);
 const validId=s=>typeof s==='string'&&/^\d{17,20}$/.test(s);
-export function roleFor(user,env){return user.id===env.OWNER_DISCORD_ID&&validId(env.OWNER_DISCORD_ID)?'owner':user.role==='owner'?'customer':user.role;}
+export function roleFor(user,env,membership){return explicitOwner(user.id,env)||discordOwnerRole(membership)?'owner':user.role==='owner'?'customer':user.role;}
+async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return roleFor(user,env,membership);}
+async function ownerTarget(id,env){if(explicitOwner(id,env))return true;if(!env.DISCORD_MEMBERSHIP_BOT_TOKEN)return false;const m=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return m.status===503?null:discordOwnerRole(m);}
 const teamRoleSql="CASE WHEN EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) THEN 'management' ELSE u.role END AS role";
 export const overseesOrders=role=>role==='owner'||role==='management';
 export function estimateOrder(id,quantity){
@@ -46,7 +48,7 @@ async function session(r,env){
  const token=getCookie(r,'nexo_session');
  if(!/^[a-f0-9-]{72}$/.test(token))return null;
  const user=await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(await hash(token),now()).first();
- return user?{...user,role:roleFor(user,env)}:null;
+ return user?{...user,role:await resolveActorRole(user,env)}:null;
 }
 async function body(r){
  if(!r.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return null;
@@ -87,7 +89,7 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
   if(!identity.ok)return fail('identity_error',{status:identity.status});
   const user=await identity.json();
   if(!validId(user.id))return fail('identity_error');
-  if(checkGuild&&!(validId(env.OWNER_DISCORD_ID)&&user.id===env.OWNER_DISCORD_ID)){
+  if(checkGuild&&!explicitOwner(user.id,env)){
    stage='guild_member';
    const membership=await oauthGuildMember(user.id,token.access_token,send);
    if(membership.status!==200)report({stage,reason:'membership_not_verified',status:membership.upstreamStatus||0,reason_code:membership.reason});
@@ -123,7 +125,7 @@ async function handle(r,env){
  let diff=0;for(let i=0;i<expected.length;i++)diff|=actual.charCodeAt(i)^expected.charCodeAt(i);
  if(diff!==0)return err('Bot tidak terotorisasi.',401);
  if(r.headers.get('x-discord-guild-id')!=='1487728359482851348'||r.headers.has('x-discord-user-id'))return err('Identitas mesin tidak valid.',403);
- return ticketQueue({db:env.DB,r,m,readBody:body,maintenance:env.MAINTENANCE_MODE==='true',owner:env.OWNER_DISCORD_ID,exclusive:exclusiveDispatch(env),autoInvoice:autoInvoiceEnabled(env),maxTickets:env.WORKER_MAX_ACTIVE_TICKETS,verifyWorker:async id=>{const check=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return check.status===200&&discordWorkerRole(check);}});
+ return ticketQueue({db:env.DB,r,m,readBody:body,maintenance:env.MAINTENANCE_MODE==='true',owner:env.OWNER_DISCORD_ID,exclusive:exclusiveDispatch(env),autoInvoice:autoInvoiceEnabled(env),maxTickets:env.WORKER_MAX_ACTIVE_TICKETS,verifyWorker:async id=>{const check=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return !explicitOwner(id,env)&&check.status===200&&discordWorkerRole(check);}});
  }
  const bot=p.startsWith('/api/bot/');
  let botUser=null;
@@ -153,7 +155,7 @@ async function handle(r,env){
   if(env.MAINTENANCE_MODE!=='true'&&!financeRead)await env.DB.prepare("INSERT INTO users(id,display_name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=?) ON CONFLICT(id) DO NOTHING").bind(actor,'Discord '+actor,now(),actor).run();
   const u=await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
   if(u?.suspended)return err('Akun ditangguhkan.',403);
-  botUser=u?{id:u.id,display_name:u.display_name,role:roleFor(u,env)}:null;
+  botUser=u?{id:u.id,display_name:u.display_name,role:await resolveActorRole(u,env)}:null;
   if(botUser?.role==='worker'){
    const verified=await guildMembership(env,actor,env.DISCORD_MEMBERSHIP_FETCH||fetch);
    if(verified.status!==200)return err(membershipMessage(verified.status),verified.status);
@@ -185,7 +187,7 @@ async function handle(r,env){
   const user=result.user;
   if(await env.DB.prepare('SELECT 1 AS suspended FROM account_suspensions WHERE user_id=?').bind(user.id).first())return loginFailure('account_suspended');
   const t=now(),s=random(),sessionHash=await hash(s);
-  const isOwner=validId(env.OWNER_DISCORD_ID)&&user.id===env.OWNER_DISCORD_ID;
+  const isOwner=roleFor({...user,role:'customer'},env,result.membership)==='owner';
   const displayName=String(user.global_name||user.username||'Pelanggan').slice(0,100);
   // Discord's exact PENJOKI role can authorize a worker; management/seller
   // still require existing owner-approved D1 grants. Never infer owner.
@@ -274,13 +276,14 @@ async function handle(r,env){
   const after=url.searchParams.get('after')||'';
   if(after&&!validId(after))return err('Cursor tidak valid.',400);
   const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(after).all()).results;
-  const page=rows.slice(0,100).map(u=>({...u,role:roleFor(u,env)}));
+  const page=rows.slice(0,100).map(u=>({...u,role:u.id===user.id?user.role:roleFor(u,env)}));
   return json({members:page,next:rows.length>100?page.at(-1).id:null});
  }
  if(p==='/api/team/suspension'&&m==='POST'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
   const b=await body(r);
-  if(!b||Object.keys(b).some(k=>!['user_id','suspended'].includes(k))||!validId(b.user_id)||typeof b.suspended!=='boolean'||b.user_id===env.OWNER_DISCORD_ID)return err('Target tidak valid.',400);
+  if(!b||Object.keys(b).some(k=>!['user_id','suspended'].includes(k))||!validId(b.user_id)||typeof b.suspended!=='boolean')return err('Target tidak valid.',400);
+  const protectedOwner=await ownerTarget(b.user_id,env);if(protectedOwner===null)return err('Role Discord target belum terverifikasi.',503);if(protectedOwner)return err('Target Owner tidak dapat ditangguhkan.',400);
   if(!await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(b.user_id).first())return err('Pengguna belum terdaftar.',404);
   const t=now();
   const change=b.suspended
@@ -291,7 +294,8 @@ async function handle(r,env){
  }
  if(p==='/api/team/role'&&m==='POST'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
-  const b=await body(r);if(!b||!validId(b.user_id)||!['customer','worker','seller','management'].includes(b.role)||b.user_id===env.OWNER_DISCORD_ID)return err('Peran atau pengguna tidak valid.',400);
+  const b=await body(r);if(!b||!validId(b.user_id)||!['customer','worker','seller','management'].includes(b.role))return err('Peran atau pengguna tidak valid.',400);
+  const protectedOwner=await ownerTarget(b.user_id,env);if(protectedOwner===null)return err('Role Discord target belum terverifikasi.',503);if(protectedOwner)return err('Role Owner dikelola melalui Discord.',400);
   const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(b.user_id).first();
   if(!target)return err('Pengguna belum terdaftar.',404);
   if(b.role!=='worker'&&await env.DB.prepare("SELECT id FROM orders WHERE assigned_to=? AND status IN ('claimed','confirmed','processing') LIMIT 1").bind(b.user_id).first())return err('Selesaikan atau alihkan pekerjaan aktif sebelum mencabut role penjoki.',409);

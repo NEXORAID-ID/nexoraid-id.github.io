@@ -1,4 +1,5 @@
 import {handoffOrder} from './worker-handoff.mjs';
+import {explicitOwner,guildMembership,discordOwnerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
 import {directCheckoutEnabled,directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
 import {manualClaimBlocked} from './worker-dispatch.mjs';
@@ -116,7 +117,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
  const b=await readBody(r),t=now();if(!b)return err('Data tidak valid.',400);
  if(action==='archive'){
-  if(user.role!=='owner'||user.id!==env.OWNER_DISCORD_ID)return err('Khusus Owner.',403);
+  if(user.role!=='owner')return err('Khusus Owner.',403);
   if(Object.keys(b).length)return err('Data tidak valid.',400);
   if(order.archived)return json({ok:true,archived:true});
   const result=await db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'order:archive_unpaid',o.id,? FROM orders o WHERE o.id=? AND "+archiveEligibleSQL+' AND NOT '+archivedSQL).bind(user.id,t,id).run();
@@ -138,7 +139,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(!over)return err('Akses management diperlukan.',403);
   if(order.direct_checkout)return err('Tagihan harga tetap terkunci sejak checkout.',409);
   const preorder=supplierPreorder(order.service_id);
-  if(preorder&&(user.role!=='owner'||user.id!==env.OWNER_DISCORD_ID))return err('Hanya Owner dapat menetapkan tagihan pre-order pemasok.',403);
+  if(preorder&&(user.role!=='owner'))return err('Hanya Owner dapat menetapkan tagihan pre-order pemasok.',403);
   if(preorder&&b.supplier_confirmed!==true)return err('Konfirmasi ketersediaan, hak distribusi, biaya aktual dan syarat pemasok sebelum menerbitkan tagihan.',400);
   const kind=financeKind(order.service_id),amount=b.amount,fee=order.service_fee||0;
   if(!Number.isSafeInteger(amount)||amount<1||amount>999999999-fee||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
@@ -155,10 +156,11 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(action==='payment'){
   if(user.role!=='owner')return err('Hanya owner dapat memverifikasi pembayaran.',403);
-  if(order.direct_checkout&&(user.id!==env.OWNER_DISCORD_ID||order.payment_state!=='quoted'||!order.payment_claimed||!exactPaymentAmount(order.invoice_amount,b.amount)))return err('Hanya Owner dapat memverifikasi bukti dengan nominal persis tagihan.',409);
+  if(order.direct_checkout&&(order.payment_state!=='quoted'||!order.payment_claimed||!exactPaymentAmount(order.invoice_amount,b.amount)))return err('Hanya Owner dapat memverifikasi bukti dengan nominal persis tagihan.',409);
   const ref=typeof b.reference==='string'?b.reference.trim():'';
   if(ref.length<4||ref.length>80||!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>999999999)return err('Nominal positif dan referensi transaksi wajib.',400);
-  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,?,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)").bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref),user.id,'payment:verified',id,t);}
+  // Schema 25 binds direct receipts to the immutable invoice policy principal. The actual human verifier is separately recorded by mutate in the same transaction (payment:verified), never inferred from paid_by.
+  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,CASE WHEN "+directMarker+" THEN f.quoted_by ELSE ? END,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)").bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref),user.id,'payment:verified',id,t);}
   catch(e){if(/direct_exact_owner_proof_required|receipt_not_allowed|receipt_limit|cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Penerimaan tidak dapat dicatat atau referensi sudah digunakan.',409);throw e;}
  }
  if(action==='evidence'){
@@ -171,7 +173,8 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(action==='assign'){
   if(!over)return err('Akses management diperlukan.',403);
   if(await manualClaimBlocked(db,id,env))return err('Order website hanya dibagikan otomatis; penjoki tidak dapat dipilih.',409);
-  if(!validId(b.worker_id)||b.worker_id===order.customer_id||b.worker_id===env.OWNER_DISCORD_ID)return err('Penjoki tidak valid.',400);
+  if(!validId(b.worker_id)||b.worker_id===order.customer_id||explicitOwner(b.worker_id,env))return err('Penjoki tidak valid.',400);
+  if(env.DISCORD_MEMBERSHIP_BOT_TOKEN){const m=await guildMembership(env,b.worker_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);if(m.status===503)return err('Role Discord penjoki belum terverifikasi.',503);if(discordOwnerRole(m))return err('Owner bukan penjoki.',400);}
   // Override only before work starts, and never assign a management member.
   return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND customer_id<>? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(b.worker_id,t,id,b.worker_id,b.worker_id),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
  }

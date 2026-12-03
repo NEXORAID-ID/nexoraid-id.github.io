@@ -1,16 +1,16 @@
 import {PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
-import {guildMembership,discordWorkerRole} from './membership.mjs';
+import {guildMembership,discordWorkerRole,explicitOwner} from './membership.mjs';
 const snow=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
 export function handoffPercent(env,from,to,kind){
  if(kind!=='joki')return 60;
  const a=env.HANDOFF_FADLY_ID,b=env.HANDOFF_RIZKI_ID;
- if(!snow(a)||!snow(b)||a===b||a===env.OWNER_DISCORD_ID||b===env.OWNER_DISCORD_ID)return null;
+ if(!snow(a)||!snow(b)||a===b||explicitOwner(a,env)||explicitOwner(b,env))return null;
  return from===a&&to===b?40:60;
 }
 export async function handoffOrder({db,env,user,order,body,time}){
- if(user.role!=='owner'||user.id!==env.OWNER_DISCORD_ID)return {status:403,error:'Khusus Owner.'};
+ if(user.role!=='owner')return {status:403,error:'Khusus Owner.'};
  const target=body.worker_id,from=body.expected_worker_id,reason=typeof body.reason==='string'?body.reason.trim():'';
- if(!snow(target)||!snow(from)||target===from||target===user.id||reason.length<10||reason.length>300)return {status:400,error:'Penjoki asal, tujuan dan alasan 10–300 karakter wajib.'};
+ if(!snow(target)||!snow(from)||target===from||target===user.id||explicitOwner(target,env)||reason.length<10||reason.length>300)return {status:400,error:'Penjoki asal, tujuan dan alasan 10–300 karakter wajib.'};
  if(order.assigned_to!==from||!['claimed','confirmed','processing'].includes(order.status)||order.payment_state!=='paid')return {status:409,error:'Order telah berubah, belum lunas atau tidak aktif.'};
  const percent=handoffPercent(env,from,target,order.invoice_kind);
  if(percent===null)return {status:503,error:'Owner harus mengonfigurasi ID Fadly dan Rizki sebelum pengalihan order joki.'};

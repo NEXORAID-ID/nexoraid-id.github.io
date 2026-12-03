@@ -1,5 +1,7 @@
 const GUILD='1487728359482851348';
 const WORKER='1511392414516903966';
+export const OWNER_ROLE_ID='1488312583546212382';
+export const ADDITIONAL_OWNER_ID='996796760112513127';
 const validId=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
 const result=(status,reason,upstreamStatus=0)=>({status,reason,upstreamStatus});
 async function parseMember(r,id,{oauth=false}={}){
@@ -33,7 +35,9 @@ export async function oauthGuildMember(id,token,request=fetch){
   return await parseMember(r,id,{oauth:true});
  }catch{return result(503,'TRANSPORT');}
 }
-export function discordWorkerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(WORKER);}
+export function explicitOwner(id,env){return validId(id)&&(id===ADDITIONAL_OWNER_ID||validId(env?.OWNER_DISCORD_ID)&&id===env.OWNER_DISCORD_ID);}
+export function discordOwnerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(OWNER_ROLE_ID);}
+export function discordWorkerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(WORKER)&&!discordOwnerRole(membership);}
 export function workerRoleSyncStatements(db,id,verified,t){
  // D1 remains the source of effective permissions. Explicit management and
  // seller grants remain owner-controlled. The worker transition and audit

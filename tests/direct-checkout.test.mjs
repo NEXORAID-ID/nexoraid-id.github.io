@@ -6,6 +6,7 @@ import worker from '../v4/worker.mjs';
 import {dispatchAvailableOrder} from '../v4/worker-dispatch.mjs';
 import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
 const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
+const additional='996796760112513127',roleOwner='999999999999999998';
 const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
 test('direct checkout creates immutable invoice, screenshot claim and exact owner-only verification before random idle-worker assignment',async()=>{
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
@@ -13,10 +14,11 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
  const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
  const time=Math.floor(Date.now()/1000),cookies={};
  try{
-  for(const id of [owner,a,b,customer,management]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
+  for(const id of [owner,a,b,customer,management,additional,roleOwner]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
   sql.prepare('INSERT INTO management_grants VALUES(?,?)').run(management,1);
   for(const id of [a,b])sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,1,time);
-  const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:[a,b].includes(id)?['1511392414516903966']:[]});}};
+  let roleGranted=true;
+  const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:[]});}};
   const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
   const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
   const id=await create('direct-payment-first-001');
@@ -33,7 +35,12 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal(sql.prepare('SELECT amount FROM payment_claims WHERE order_id=?').get(id).amount,150500);
   assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150499,reference:'underpaid'})).status,409);
   assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150501,reference:'overpaid'})).status,409);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150500,reference:'actual-bank-reference-1'})).status,200);
+  assert.equal((await (await call(additional,'me')).json()).user.role,'owner');
+  assert.equal((await (await call(roleOwner,'me')).json()).user.role,'owner');
+  roleGranted=false;assert.equal((await call(roleOwner,'orders/'+id+'/payment',{amount:150500,reference:'revoked-role'})).status,403);roleGranted=true;
+  assert.equal((await call(additional,'orders/'+id+'/payment',{amount:150500,reference:'actual-bank-reference-1'})).status,200);
+  assert.equal(sql.prepare("SELECT actor_id FROM audit_events WHERE action='payment:verified' AND target_id=?").get(id).actor_id,additional);
+  assert.equal(sql.prepare('SELECT actor_id FROM order_receipts WHERE order_id=?').get(id).actor_id,owner);
   assert.equal(sql.prepare('SELECT state FROM order_finance WHERE order_id=?').get(id).state,'paid');
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM payment_claims WHERE order_id=?').get(id).n,0);
   const id2=await create('direct-payment-first-002');
@@ -44,7 +51,8 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.ok([a,b].includes(first));
   assert.equal((await dispatch()).assigned,false);
   assert.equal((await call(customer,'collaboration/orders/'+id2+'/attachment/payment',png,true)).status,200);
-  assert.equal((await call(owner,'orders/'+id2+'/payment',{amount:150500,reference:'actual-bank-reference-2'})).status,200);
+  assert.equal((await call(roleOwner,'orders/'+id2+'/payment',{amount:150500,reference:'actual-bank-reference-2'})).status,200);
+  assert.equal(sql.prepare("SELECT actor_id FROM audit_events WHERE action='payment:verified' AND target_id=?").get(id2).actor_id,roleOwner);
   assert.equal((await dispatch()).assigned,true);assert.notEqual(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id2).assigned_to,first);
   const id3=await create('direct-payment-first-003');link(id3,3);
   assert.equal((await call(customer,'collaboration/orders/'+id3+'/attachment/payment',png,true)).status,200);
