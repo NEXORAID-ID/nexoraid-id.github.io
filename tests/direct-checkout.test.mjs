@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFile,readdir} from 'node:fs/promises';
 import worker from '../v4/worker.mjs';
 import {dispatchAvailableOrder} from '../v4/worker-dispatch.mjs';
+import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
 const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
 const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
 test('direct checkout creates immutable invoice, screenshot claim and exact owner-only verification before random idle-worker assignment',async()=>{
@@ -48,8 +49,8 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   const id3=await create('direct-payment-first-003');link(id3,3);
   assert.equal((await call(customer,'collaboration/orders/'+id3+'/attachment/payment',png,true)).status,200);
   assert.equal((await call(owner,'orders/'+id3+'/payment',{amount:150500,reference:'actual-bank-reference-3'})).status,200);
-  assert.equal((await dispatch()).assigned,false);
-  assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,null);
+  assert.equal((await dispatch()).assigned,true);
+  assert.ok([a,b].includes(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to));
   // Exact principal-only commission on a joki order and once-per-cart fee.
   const c2='888888888888888888';sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(c2,'Cart fixture','customer',1);
   const token=crypto.randomUUID()+crypto.randomUUID();cookies[c2]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,c2,time+3600);
@@ -63,15 +64,27 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   // Use the paid non-joki order from earlier and confirm fee is not paid to worker.
   assert.equal((await call(first===a?b:a,'orders/'+id+'/status',{status:'processing'})).status,403);
   assert.equal((await call(customer,'orders/'+id+'/status',{status:'processing'})).status,403);
-  assert.equal((await call(first,'orders/'+id+'/status',{status:'processing'})).status,200);
-  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'processing');
   assert.equal((await call(first,'orders/'+id+'/status',{status:'processing'})).status,403);
-  sql.prepare('INSERT INTO order_work VALUES(?,?,?,?)').run(id,first,'Synthetic verified work',time);
-  sql.prepare("UPDATE orders SET status='completed' WHERE id=?").run(id);
+  assert.equal((await call(owner,'orders/'+id+'/status',{status:'confirmed'})).status,409);
+  const queued=group.orders.find(o=>o.direct_checkout===1);
+  assert.ok(queued);
+  const ch2='999999999999999999';
+  sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?,?)').run(queued.id,c2,guild,ch2,'0002',time);
+  sql.prepare('UPDATE web_ticket_outbox SET channel_id=?,message_id=?,delivered_at=? WHERE order_id=?').run(ch2,'999999999999999998',time,queued.id);
+  assert.equal((await call(c2,'collaboration/orders/'+queued.id+'/attachment/payment',png,true)).status,200);
+  assert.equal((await call(owner,'orders/'+queued.id+'/payment',{amount:queued.invoice_amount,reference:'separate-ticket-fixture'})).status,200);
+  assert.equal((await dispatch()).assigned,false);
+  const ident={closure_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',customer_id:customer,channel_id:'666666666666666666',ticket_id:'0001',transcript_channel_id:'555555555555555554',transcript_message_id:'555555555555555553'};
+  const lifecycle=(action,extra={})=>ticketLifecycle(db,{...ident,action,...extra},guild,owner,time);
+  assert.equal((await lifecycle('ticket-lifecycle-close')).body.state,'closed_pending_delete');
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'claimed');
+  assert.equal((await lifecycle('ticket-lifecycle-prepare')).body.state,'prepared');
+  assert.equal((await lifecycle('ticket-lifecycle-finish',{discord_deleted:true})).body.state,'deleted');
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM orders WHERE customer_id=? AND status='completed'").get(customer).n,3);
   const settled=sql.prepare('SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id);
   assert.equal(settled.gross,150500);assert.equal(settled.worker_share,10000);assert.equal(settled.owner_share,140500);
   const comp=sql.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_charge_ledger WHERE order_id=?').get(id);assert.equal(comp.base_amount,150000);assert.equal(comp.service_fee,500);assert.equal(comp.fee_received,500);assert.equal(comp.fee_refunded,0);
-  assert.equal((await dispatch()).assigned,true);assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id3).assigned_to,first);
+  assert.equal((await dispatch()).assigned,true);assert.ok([a,b].includes(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(queued.id).assigned_to));
   // On-demand supplier products must not create a payable automatic invoice.
   const preorder=await call(c2,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'supplier-preorder-001'});
   assert.equal(preorder.status,201);
