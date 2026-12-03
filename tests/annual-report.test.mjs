@@ -19,7 +19,7 @@ test('annual report uses real migration schema and owner-only financial totals w
  for(const [i,t] of [start-1,start,end-1,end].entries())insert.run('00000000-0000-4000-8000-00000000000'+i,customer,t,t);
  const expense=sql.prepare("INSERT INTO operating_expenses(id,category,amount,note,reference,actor_id,created_at) VALUES(?,'hosting',?,'Synthetic expense',?,?,?)");
  for(const [i,t] of [start-1,start,end-1,end].entries())expense.run('expense-'+i,(i+1)*1000,'ref-'+i,owner,t);
- const DB={prepare(q){return{bind(...a){return{all:async()=>({results:sql.prepare(q).all(...a)}),first:async()=>sql.prepare(q).get(...a)||null}}}}};
+ const DB={prepare(q){const statement=sql.prepare(q);return{args:[],bind(...a){this.args=a;return this},async all(){return{results:statement.all(...this.args)}},async first(){return statement.get(...this.args)||null}}}};
  const call=(role,q)=>workspace({p:'/api/workspace/report',m:'GET',url:new URL('https://fixture.invalid/?'+q),user:{id:owner,role},env:{DB}});
  const a=await(await call('owner','year=2026')).json();assert.equal(a.year,'2026');assert.equal(a.period,'year');assert.equal(a.counts.reduce((n,x)=>n+x.count,0),2);assert.equal(a.finance.expenses,5000);assert.equal(a.finance.cash_month.outgoing,5000);assert.deepEqual(a.finance.cash_daily.map(x=>x.day),['2026-01','2026-12']);
  const monthly=await(await call('owner','month=2026-01')).json();assert.equal(monthly.finance.expenses,2000);assert.equal(monthly.finance.cash_daily[0].day,'2026-01-01');assert.equal(monthly.period,undefined);
