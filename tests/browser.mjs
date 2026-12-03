@@ -208,7 +208,7 @@ try{
    const expectedMenus=['orders','support','notifications','shop','calendar','account',...(['owner','worker'].includes(role)?['finance','workspace']:[]),...(['owner','management'].includes(role)?['report']:[]),...(['owner','management','worker'].includes(role)?['performance']:[]),...(role==='owner'?['audit','team','business']:[])].sort();
    const visibleMenus=await p.locator('.dashboard-nav button[data-view]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.view).sort());
    assert.deepEqual(visibleMenus,expectedMenus,role+' navigation permissions');
-   const ready={orders:'#orders article',finance:'#financeRows .empty',audit:'#auditRows .empty',team:'#members .empty',workspace:'#workspaceBody .mini-kpis',support:'#supportBody p',report:'#reportBody button',business:'#businessBody form',notifications:'#notificationBody button',account:'#accountBody article',calendar:'#calendarBody p',shop:'#shopBody form',performance:'#performanceBody p'};
+   const ready={orders:'#orders article',finance:'#financeRows .empty',audit:'#auditRows .empty',team:'#members .empty',workspace:'#workspaceBody .mini-kpis',support:'#supportBody p',report:'#reportBody button',business:'#businessBody form',notifications:'#notificationBody button',account:'#accountBody article',calendar:'#calendarBody p',shop:'#shopBody .checkout-review',performance:'#performanceBody p'};
    for(const menu of visibleMenus){
     const nav=p.locator('.dashboard-nav button[data-view="'+menu+'"]');
     await nav.click();const panel=p.locator('#'+await nav.getAttribute('aria-controls'));
