@@ -51,7 +51,7 @@ try{
   await page.goto(url+'layanan-gta-heist.html');await page.locator('#orderVariant').waitFor();await page.locator('#orderVariant').selectOption({index:1});assert.match(await page.locator('#orderEstimate').innerText(),/2\.500/);
   await page.goto(url+'layanan-gta-rank.html');await page.locator('#orderVariant').selectOption('gta-rank-v-100-rank');await page.locator('#orderQuantity').fill('2');assert.match(await page.locator('#orderEstimate').innerText(),/25\.998/);
   await page.locator('#detailContent [data-basket="gta-rank-v-100-rank"]').click();await page.goto(url+'keranjang.html');await page.locator('[data-quantity="gta-rank-v-100-rank"]').waitFor();assert.equal(await page.locator('[data-quantity="gta-rank-v-100-rank"]').inputValue(),'2');
-  await page.goto(url+'detail.html?id=optiwindows');await page.locator('#orderQuantity').waitFor();assert.match(await page.locator('h1').innerText(),/OptiWindows/);assert.equal(await page.locator('.related-section [data-compare]').count(),0);
+  await page.goto(url+'detail.html?id=optiwindows');await page.locator('#orderQuantity').waitFor();assert.match(await page.locator('h1').innerText(),/OptiWindows/);assert.equal(await page.locator('.related-section [data-compare]').count(),0);assert.equal(await page.locator('#buyNow').isVisible(),true);assert.equal(await page.locator('#orderPlatform').isVisible(),false);assert.equal(await page.locator('#orderRequest').isVisible(),false);await page.locator('.purchase-help > summary').click();assert.equal(await page.locator('#orderPlatform').isVisible(),true);await page.locator('.purchase-help > summary').click();
   for(const name of ['harga','promo','tentang','kontak','kebijakan','cara-order','seller','faq']){const response=await page.goto(url+name+'.html');assert.ok(response.ok(),name);await page.locator('h1').waitFor();}
   assert.deepEqual(errors,[]);
   const desktop=await browser.newContext({viewport:{width:1440,height:900},reducedMotion:'reduce'});const desktopPage=await desktop.newPage();desktopPage.on('pageerror',e=>errors.push(e.message));
@@ -139,6 +139,7 @@ try{
    assert.equal(await p.locator('#orderDetail form:visible').count(),1);
    assert.equal(await p.locator('#orderDetail input[type=file]').count(),1);
    assert.equal(await p.locator('#orderDetail .customer-progress li').count(),4);
+   assert.equal(await p.getByRole('button',{name:'Kirim bukti pembayaran'}).isVisible(),true);assert.equal(await p.locator('#orderDetail details.timeline').getAttribute('open'),null);assert.equal(await p.locator('#orderDetail details.timeline a:visible').count(),0);
    assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true}).count(),0);
    assert.equal(await p.getByRole('heading',{name:'Catat harga modal order',exact:true}).count(),0);
    await p.locator('#orderDetail .customer-order-extra > summary').click();
@@ -207,7 +208,7 @@ try{
    const expectedMenus=['orders','support','notifications','shop','calendar','account',...(['owner','worker'].includes(role)?['finance','workspace']:[]),...(['owner','management'].includes(role)?['report']:[]),...(['owner','management','worker'].includes(role)?['performance']:[]),...(role==='owner'?['audit','team','business']:[])].sort();
    const visibleMenus=await p.locator('.dashboard-nav button[data-view]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.view).sort());
    assert.deepEqual(visibleMenus,expectedMenus,role+' navigation permissions');
-   const ready={orders:'#orders article',finance:'#financeRows .empty',audit:'#auditRows .empty',team:'#members .empty',workspace:'#workspaceBody .mini-kpis',support:'#supportBody p',report:'#reportBody button',business:'#businessBody form',notifications:'#notificationBody button',account:'#accountBody article',calendar:'#calendarBody p',shop:'#shopBody form',performance:'#performanceBody p'};
+   const ready={orders:'#orders article',finance:'#financeRows .empty',audit:'#auditRows .empty',team:'#members .empty',workspace:'#workspaceBody .mini-kpis',support:'#supportBody p',report:'#reportBody button',business:'#businessBody form',notifications:'#notificationBody button',account:'#accountBody article',calendar:'#calendarBody p',shop:'#shopBody .checkout-review',performance:'#performanceBody p'};
    for(const menu of visibleMenus){
     const nav=p.locator('.dashboard-nav button[data-view="'+menu+'"]');
     await nav.click();const panel=p.locator('#'+await nav.getAttribute('aria-controls'));
