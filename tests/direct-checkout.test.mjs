@@ -77,5 +77,18 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal((await call(management,'orders/'+pre.id+'/quote',{amount:14000,supplier_confirmed:true})).status,403);
   assert.equal((await call(owner,'orders/'+pre.id+'/quote',{amount:14000})).status,400);
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_finance WHERE order_id=?').get(pre.id).n,0);
+  assert.equal((await call(owner,'orders/'+id+'/archive',{})).status,409);
+  assert.equal((await call(owner,'orders/'+pre.id+'/archive',{})).status,409);
+  assert.equal((await call(c2,'orders/'+pre.id+'/cancel',{})).status,200);
+  assert.equal((await call(c2,'orders/'+pre.id+'/archive',{})).status,403);
+  assert.equal((await call(management,'orders/'+pre.id+'/archive',{})).status,403);
+  assert.equal((await call(owner,'orders/'+pre.id+'/archive',{})).status,200);
+  assert.equal((await call(owner,'orders/'+pre.id+'/archive',{})).status,200);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE target_id=? AND action='order:archive_unpaid'").get(pre.id).n,1);
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(pre.id).status,'cancelled');
+  const list=await (await call(owner,'orders')).json();assert.ok(!list.orders.some(o=>o.id===pre.id));
+  const archived=await (await call(owner,'orders?status=archived')).json();assert.deepEqual(archived.orders.map(o=>o.id),[pre.id]);
+  const customerHistory=await (await call(c2,'orders')).json();assert.ok(customerHistory.orders.some(o=>o.id===pre.id));
+  assert.equal((await call(c2,'orders?status=archived')).status,403);
  }finally{sql.close();}
 });

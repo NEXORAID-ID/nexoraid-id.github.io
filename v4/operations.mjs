@@ -13,15 +13,20 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const err=(error,status)=>json({error},status);
 export function financeKind(serviceId){return serviceId==='seller'?'seller':serviceId.startsWith('gta-')?'joki':'other';}
 export function scopeFor(user){return staff(user.role)?{where:'1=1',args:[]}:user.role==='worker'?{where:"(o.customer_id=? OR o.assigned_to=? OR o.status='requested')",args:[user.id,user.id]}:{where:'o.customer_id=?',args:[user.id]};}
-const orderFields="o.*,"+directMarker+" AS direct_checkout,"+serviceFeeSQL+" AS service_fee,f.amount-("+serviceFeeSQL+") AS base_amount,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
+// Keep cancelled order IDs, invoice snapshots and Discord links for audit/replay.
+const archivedSQL="(o.status='cancelled' AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='order:archive_unpaid'))";
+const archiveEligibleSQL="(o.status='cancelled' AND NOT EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='paid') AND NOT EXISTS(SELECT 1 FROM order_receipts r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_attachments p WHERE p.order_id=o.id AND p.kind='payment') AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_cost_basis c WHERE c.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_work w WHERE w.order_id=o.id))";
+const orderFields="o.*,"+archivedSQL+" AS archived,"+archiveEligibleSQL+" AS archive_eligible,"+directMarker+" AS direct_checkout,"+serviceFeeSQL+" AS service_fee,f.amount-("+serviceFeeSQL+") AS base_amount,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
 const joins=" FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_payment_totals pt ON pt.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id";
 function redact(o,user){if(user.role==='worker'&&o.status==='requested'&&o.customer_id!==user.id)return {...o,customer_id:null};return o;}
 export async function listOrders(db,user,url){
  const {where,args}=scopeFor(user);
  const status=url.searchParams.get('status')||'',q=(url.searchParams.get('q')||'').trim(),cursor=url.searchParams.get('cursor')||'';
- if(status&&!statuses.includes(status)||q.length>100)return err('Filter tidak valid.',400);
+ if(status==='archived'&&user.role!=='owner')return err('Khusus owner.',403);
+ if(status&&status!=='archived'&&!statuses.includes(status)||q.length>100)return err('Filter tidak valid.',400);
  const conditions=[where],bind=[...args];
- if(status){conditions.push('o.status=?');bind.push(status);}
+ if(user.role==='owner')conditions.push(status==='archived'?archivedSQL:'NOT '+archivedSQL);
+ if(status&&status!=='archived'){conditions.push('o.status=?');bind.push(status);}
  if(q){conditions.push("(instr(lower(o.id),lower(?))>0 OR instr(lower(o.service_id),lower(?))>0)");bind.push(q,q);}
  if(cursor){const [time,id,extra]=cursor.split(':');if(extra||!/^\d{1,12}$/.test(time)||!uuid.test(id||''))return err('Cursor tidak valid.',400);conditions.push('(o.created_at<? OR (o.created_at=? AND o.id<?))');bind.push(Number(time),Number(time),id);}
  const rows=(await db.prepare('SELECT '+orderFields+joins+' WHERE '+conditions.join(' AND ')+' ORDER BY o.created_at DESC,o.id DESC LIMIT 51').bind(...bind).all()).results;
@@ -30,7 +35,7 @@ export async function listOrders(db,user,url){
 }
 export async function dashboardSummary(db,user){
  const {where,args}=scopeFor(user);
- const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+' GROUP BY o.status').bind(...args).all()).results;
+ const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(user.role==='owner'?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
  const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const row of counts)totals[row.status]=row.count;
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
  if(user.role==='owner'||user.role==='worker'||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
@@ -69,7 +74,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const rows=(await db.prepare('SELECT '+columns+' FROM all_order_settlements WHERE '+where+' ORDER BY order_id LIMIT 51').bind(...(worker?[user.id,before]:[before])).all()).results;
   const settlements=rows.slice(0,50);return json({settlements,next:rows.length>50?settlements.at(-1).order_id:null});
  }
- const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})(?:\/(quote|payment|evidence|assign|cancel|seller-fee|cost-basis|finance|assignable|handoff))?$/);
+ const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})(?:\/(quote|payment|evidence|assign|cancel|seller-fee|cost-basis|finance|assignable|handoff|archive))?$/);
  if(!match||!uuid.test(match[1]))return null;
  const [,id,action]=match;
  const order=await db.prepare('SELECT '+orderFields+joins+' WHERE o.id=?').bind(id).first();
@@ -109,6 +114,14 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
  const b=await readBody(r),t=now();if(!b)return err('Data tidak valid.',400);
+ if(action==='archive'){
+  if(user.role!=='owner'||user.id!==env.OWNER_DISCORD_ID)return err('Khusus Owner.',403);
+  if(Object.keys(b).length)return err('Data tidak valid.',400);
+  if(order.archived)return json({ok:true,archived:true});
+  const result=await db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'order:archive_unpaid',o.id,? FROM orders o WHERE o.id=? AND "+archiveEligibleSQL+' AND NOT '+archivedSQL).bind(user.id,t,id).run();
+  if(result.meta.changes===1)return json({ok:true,archived:true});
+  return err('Hanya order batal tanpa pembayaran, bukti bayar, biaya tercatat atau bukti pekerjaan yang dapat diarsipkan.',409);
+ }
  if(action==='handoff'){
   const outcome=await handoffOrder({db,env,user,order,body:b,time:t});
   return outcome.status===200?json({ok:true,worker_percent:outcome.worker_percent}):err(outcome.error,outcome.status);
