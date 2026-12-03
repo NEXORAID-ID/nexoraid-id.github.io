@@ -13,6 +13,7 @@ function fixture(){
  CREATE TABLE order_finance(order_id TEXT PRIMARY KEY,state TEXT);
  CREATE TABLE order_work(order_id TEXT PRIMARY KEY,worker_id TEXT);
  CREATE TABLE payment_claims(order_id TEXT PRIMARY KEY);
+ CREATE TABLE audit_events(target_id TEXT,action TEXT);
  CREATE TABLE order_receipts(order_id TEXT);
  INSERT INTO users VALUES('owner','customer'),('manager','customer'),('worker','worker'),('other','worker');
  INSERT INTO management_grants VALUES('manager');
@@ -73,5 +74,18 @@ test('finance integration denies cancellation after a partial receipt arrives',(
  const {db,transition:t}=fixture();try{
  db.exec("UPDATE order_finance SET state='pending'; INSERT INTO order_receipts VALUES('order')");
  assert.equal(t('owner','owner','confirmed','cancelled'),0);
+ }finally{db.close();}
+});
+
+test('only assigned paid direct checkout workers can skip separate confirmation',()=>{
+ const {db,transition:t}=fixture();try{
+ db.exec("UPDATE orders SET status='claimed'");
+ assert.equal(t('worker','worker','claimed','processing'),0);
+ db.exec("INSERT INTO audit_events VALUES('order','invoice:direct_checkout'); UPDATE order_finance SET state='quoted'");
+ assert.equal(t('worker','worker','claimed','processing'),0);
+ assert.equal(t('worker','worker','claimed','confirmed'),0);
+ db.exec("UPDATE order_finance SET state='paid'");
+ assert.equal(t('worker','other','claimed','processing'),0);
+ assert.equal(t('worker','worker','claimed','processing'),1);
  }finally{db.close();}
 });
