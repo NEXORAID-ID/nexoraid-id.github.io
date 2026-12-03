@@ -44,6 +44,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
   if(!snow(b.customer_id)||!snow(b.channel_id)||typeof b.ticket_id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(b.ticket_id))return err('Identitas tiket tidak valid.',400);
   // Only acknowledged canonical web messages, never arbitrary orders or legacy tickets.
   const rows=(await db.prepare(`SELECT o.id,o.status,o.updated_at,q.message_id,o.assigned_to,
+   EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout,
    CASE
     WHEN EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id) OR EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id) OR EXISTS(SELECT 1 FROM receipt_refunds r WHERE r.order_id=o.id AND r.kind='partial_cancel') THEN 'refund_recorded'
     WHEN f.state='paid' THEN 'verified'
