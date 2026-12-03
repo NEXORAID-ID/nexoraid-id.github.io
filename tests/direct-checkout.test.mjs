@@ -61,8 +61,11 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   const anchor=sql.prepare('SELECT order_id FROM checkout_fee_charges WHERE checkout_id=?').get(group.checkout_id).order_id;assert.throws(()=>sql.prepare('UPDATE checkout_fee_charges SET order_id=? WHERE checkout_id=?').run(id,group.checkout_id),/checkout_charge_immutable/);
   assert.equal(anchor,group.orders.find(o=>o.service_fee===500).id);
   // Use the paid non-joki order from earlier and confirm fee is not paid to worker.
-  sql.prepare("UPDATE orders SET status='confirmed' WHERE id=?").run(id);
-  sql.prepare("UPDATE orders SET status='processing' WHERE id=?").run(id);
+  assert.equal((await call(first===a?b:a,'orders/'+id+'/status',{status:'processing'})).status,403);
+  assert.equal((await call(customer,'orders/'+id+'/status',{status:'processing'})).status,403);
+  assert.equal((await call(first,'orders/'+id+'/status',{status:'processing'})).status,200);
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'processing');
+  assert.equal((await call(first,'orders/'+id+'/status',{status:'processing'})).status,403);
   sql.prepare('INSERT INTO order_work VALUES(?,?,?,?)').run(id,first,'Synthetic verified work',time);
   sql.prepare("UPDATE orders SET status='completed' WHERE id=?").run(id);
   const settled=sql.prepare('SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id);
