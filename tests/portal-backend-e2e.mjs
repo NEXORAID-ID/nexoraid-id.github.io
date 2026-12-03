@@ -93,7 +93,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  assert.equal((await api('seller','/api/orders/'+order.id)).status,404);
  assert.equal((await api('seller','/api/team')).status,403);
  assert.equal((await api('seller','/api/orders/'+order.id+'/claim',{})).status,403);
- const open=async role=>{const p=pages[role];await p.reload();await p.waitForFunction(()=>document.querySelector('#status')?.textContent==='Terhubung.');await p.getByRole('button',{name:role==='customer'||role==='seller'?/^(Lihat pesanan|Bayar sekarang)$/: 'Detail & tindakan',exact:true}).first().click();await p.locator('#orderDialog[open]').waitFor();return p;};
+ const open=async role=>{const p=pages[role];await p.reload();await p.waitForFunction(()=>document.querySelector('#status')?.textContent==='Terhubung.');await p.getByRole('button',{name:role==='customer'||role==='seller'?/^(Lihat pesanan|Bayar sekarang)$/: 'Detail & tindakan',exact:true}).first().click();await p.locator('#orderDialog[open]').waitFor();if(['owner','management','worker'].includes(role)){for(const group of await p.locator('#orderDetail details[data-order-group]:not([open]) > summary').all())await group.click();}return p;};
  const submit=async(p,locator,endpoint)=>{const done=p.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='POST');await locator.click();const response=await done;assert.equal(response.status(),200,endpoint+' '+await response.text());};
  const endpoint='/api/orders/'+order.id;
  let p=await open('worker');await submit(p,p.getByRole('button',{name:'Ambil pesanan',exact:true}),endpoint+'/claim');
