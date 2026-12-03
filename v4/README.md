@@ -1,5 +1,16 @@
 # NEXORAID V4 — full-stack foundation
 V3 remains the public static storefront. V4 adds a separate Cloudflare Worker and portal with real D1-backed order requests, Discord identity, expiring hashed sessions, customer/worker/management/seller/owner permissions, first-claim order workflow and audit events. Catalog prices are indicative, not payments. No game passwords, OTPs or payment details are collected. Seller has customer-level access until a separate seller workflow is designed. No invoice, payment gateway, AI, R2 or Discord ticket synchronization is claimed.
+
+## Current December 2026 policy (supersedes historical notes below)
+- Discord OAuth and checkout work before guild membership. Joining is recommended after checkout for ticket communication. Ticket delivery may queue/retry until membership is verified.
+- Five roles: Owner, Management, Penjoki, Seller and Customer. Own orders use a buyer view; privileged management is separate. Only Owner verifies actual receipt of payment.
+- Fixed-price direct orders have immutable invoice amounts, static QRIS, one screenshot proof and exact manual verification. One Rp500 fee per checkout group, allocated deterministically; multi-item checkout currently retains separate per-order invoices. No dynamic QRIS or automatic money transfer.
+- Exclusive random dispatch selects eligible verified ON/idle workers after payment. Owner handoff follows server policy; preserve transaction history and do not infer actual production configuration from test fixtures.
+- Buyer details retain support/complaints and completed-order reviews; cancellation is restricted to eligible unpaid requested orders. Larger screenshots are compressed locally to the existing 512 KiB upload limit. Server validation remains authoritative.
+- Shared cart is deployment-flag dependent. Production readiness requires deployed release verification, actual Discord and payment UAT, verified backup/restore and owner reconciliation. Passing isolated tests is not proof of live acceptance.
+
+The dated implementation notes below document earlier milestones; older statements about missing invoice, ticket synchronization, cart or role features are not the current policy.
+
 ## Deployment (owner)
 1. Create D1 database named nexoraid-v4 in Cloudflare; copy UUID and account ID.
 2. Create Discord application, enable OAuth2 and register exactly PUBLIC_ORIGIN/api/auth/callback. PUBLIC_ORIGIN must be the HTTPS Worker URL or configured custom domain with no trailing slash.
