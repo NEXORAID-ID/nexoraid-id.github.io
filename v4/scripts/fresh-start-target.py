@@ -45,7 +45,7 @@ def verify_target_identity(source_id,target_id,target_name,inventory):
         raise ValueError("Distinct dedicated target required")
     if not isinstance(inventory,list):
         raise ValueError("Invalid provider inventory")
-    source=[d for d in inventory if (d.get("uuid") or d.get("id"))==source_id and d.get("name")=="nexoraid-v4"]
+    source=[d for d in inventory if (d.get("uuid") or d.get("id"))==source_id and (d.get("name")=="nexoraid-v4" or TARGET.fullmatch(d.get("name") or ""))]
     target=[d for d in inventory if (d.get("uuid") or d.get("id"))==target_id and d.get("name")==target_name]
     if len(source)!=1 or len(target)!=1:
         raise ValueError("Provider identity mismatch")
@@ -135,13 +135,19 @@ def main():
             raise ValueError("Private key and exclusive evidence path required")
         config=json.loads(backup.CONFIG.read_text())
         bindings=config.get("d1_databases",[])
-        if config.get("name")!="nexoraid-v4" or config.get("vars",{}).get("PUBLIC_ORIGIN")!="https://nexoraid-v4.nexoraid.workers.dev" or config.get("vars",{}).get("MAINTENANCE_MODE")!="true" or len(bindings)!=1 or bindings[0].get("binding")!="DB" or bindings[0].get("database_name")!="nexoraid-v4":
+        if config.get("name")!="nexoraid-v4" or config.get("vars",{}).get("PUBLIC_ORIGIN")!="https://nexoraid-v4.nexoraid.workers.dev" or config.get("vars",{}).get("MAINTENANCE_MODE")!="true" or len(bindings)!=1 or bindings[0].get("binding")!="DB" or not (bindings[0].get("database_name")=="nexoraid-v4" or TARGET.fullmatch(bindings[0].get("database_name") or "")):
             raise ValueError("Production source config mismatch")
         source_id=bindings[0]["database_id"]
+        source_name=bindings[0]["database_name"]
         evidence=json.loads(a.evidence.read_text())
         digest=hashlib.sha256(a.backup.read_bytes()).hexdigest()
-        if evidence.get("database_id")!=source_id or evidence.get("backup_sha256")!=digest or any(evidence.get(k) is not True for k in ("external_encrypted_copy","isolated_restore_verified","independent_totals_matched","attachment_checksums_matched","isolated_upgrade_rehearsed")):
+        if evidence.get("database_id")!=source_id or evidence.get("backup_sha256")!=digest or any(evidence.get(k) is not True for k in ("external_encrypted_copy","isolated_restore_verified","independent_totals_matched","attachment_checksums_matched")):
             raise ValueError("Verified source ciphertext required")
+        if evidence.get("backup_only") is True:
+            if evidence.get("pending_migrations")!=[] or evidence.get("isolated_upgrade_rehearsed") is not False or evidence.get("backup_candidate_sha")!=backup.run(["git","rev-parse","HEAD"]).decode().strip():
+                raise ValueError("Current schema backup evidence required")
+        elif evidence.get("isolated_upgrade_rehearsed") is not True:
+            raise ValueError("Restore rehearsal evidence required")
         sql=subprocess.run(["age","-d","-i",str(a.identity),str(a.backup)],check=True,capture_output=True,timeout=120).stdout.decode()
         config_sql,report=bundle.config_bundle(sql,confirm_trial=a.confirm_all_orders_trial,discard_trial_audit=a.confirm_audit_trial)
         migrations=sorted(p.name for p in (ROOT/"v4/migrations").glob("*.sql"))
@@ -159,7 +165,7 @@ def main():
             inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
             verify_target_identity(source_id,a.target_id,a.target_name,inventory)
             backup.verify_live_freeze()
-            source_query=lambda q:remote_query(backup.CONFIG,"nexoraid-v4",q)
+            source_query=lambda q:remote_query(backup.CONFIG,source_name,q)
             before=validate_source(source_query,source,expected,migrations,a.confirm_trial_queue)
             # Use a distinct temporary config and explicit target name; never use
             # the production config for migration or import.
@@ -196,7 +202,7 @@ def main():
                     raise ValueError("Source changed")
                 if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                     raise ValueError("Target integrity failed")
-                result={"prepared":True,"production_changed":False,"confirmed_trial":True,"confirmed_freeze":True,"source_counts":before,"source_config_sha256":row_digest(source_query,bundle.CONFIG),"source_trial_sha256":row_digest(source_query,TRIAL_DETAIL),"source_id":source_id,"target_id":a.target_id,"target_name":a.target_name,"candidate_sha":commit,"backup_sha256":digest,"schema":migrations,"config_sha256":hashlib.sha256(config_sql.encode()).hexdigest(),"target_counts":target_counts,"verified_at":datetime.now(timezone.utc).isoformat()}
+                result={"prepared":True,"production_changed":False,"confirmed_trial":True,"confirmed_freeze":True,"source_counts":before,"source_config_sha256":row_digest(source_query,bundle.CONFIG),"source_trial_sha256":row_digest(source_query,TRIAL_DETAIL),"source_id":source_id,"source_name":source_name,"target_id":a.target_id,"target_name":a.target_name,"candidate_sha":commit,"backup_sha256":digest,"schema":migrations,"config_sha256":hashlib.sha256(config_sql.encode()).hexdigest(),"target_counts":target_counts,"verified_at":datetime.now(timezone.utc).isoformat()}
                 with a.output.open("x") as f:
                     json.dump(result,f,indent=2)
                 print(json.dumps({"prepared":True,"production_changed":False,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))
