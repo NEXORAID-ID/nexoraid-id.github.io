@@ -18,7 +18,7 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   sql.prepare('INSERT INTO management_grants VALUES(?,?)').run(management,1);
   for(const id of [a,b])sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,1,time);
   let roleGranted=true;
-  const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:[]});}};
+  const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,NEXORAID_BOT_API_KEY:'a'.repeat(64),DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:[]});}};
   const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
   const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
   const id=await create('direct-payment-first-001');
@@ -50,7 +50,16 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal((await dispatch()).assigned,true);const first=sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to;
   assert.ok([a,b].includes(first));
   assert.equal((await dispatch()).assigned,false);
-  assert.equal((await call(customer,'collaboration/orders/'+id2+'/attachment/payment',png,true)).status,200);
+  const botProof=(actor,body=png,key=env.NEXORAID_BOT_API_KEY,server=guild)=>worker.fetch(new Request(origin+'/api/bot/collaboration/orders/'+id2+'/attachment/payment',{method:'POST',headers:{authorization:'Bearer '+key,'x-discord-user-id':actor,'x-discord-guild-id':server,'content-type':'image/png'},body}),env);
+  assert.equal((await botProof(customer,png,'wrong')).status,401);
+  assert.equal((await botProof(customer,png,env.NEXORAID_BOT_API_KEY,'111111111111111111')).status,403);
+  assert.equal((await botProof(management)).status,403);
+  assert.equal((await botProof(customer,new Uint8Array(16))).status,400);
+  assert.equal((await botProof(customer)).status,200);
+  assert.equal((await botProof(customer)).status,200);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_attachments WHERE order_id=?').get(id2).n,1);
+  assert.equal(sql.prepare('SELECT state FROM order_finance WHERE order_id=?').get(id2).state,'quoted');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_receipts WHERE order_id=?').get(id2).n,0);
   assert.equal((await call(roleOwner,'orders/'+id2+'/payment',{amount:150500,reference:'actual-bank-reference-2'})).status,200);
   assert.equal(sql.prepare("SELECT actor_id FROM audit_events WHERE action='payment:verified' AND target_id=?").get(id2).actor_id,roleOwner);
   assert.equal((await dispatch()).assigned,true);assert.notEqual(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id2).assigned_to,first);
