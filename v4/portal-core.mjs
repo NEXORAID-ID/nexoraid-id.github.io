@@ -22,7 +22,7 @@ export function createPortalApi({isExpired,expiredError,hasUser,expireSession,is
  };
 }
 
- // A failed retry never resolves the original uncertain transaction.
+// Retry uncertainty persists.
 export function shouldClearPendingCheckout({sent,retry,error}){
  return !retry&&(!sent||([400,403,409,429].includes(error?.status)&&error.validError===true&&!String(error.message).includes('ID permintaan sudah')));
 }
@@ -42,7 +42,7 @@ export function validateCheckoutReceipt(result,items,{single=false}={}){
  return result;
 }
 
-// Fence stale navigation responses.
+// Fence stale navigation.
 export function latestRequest(){let sequence=0;return ()=>{const ticket=++sequence;return ()=>ticket===sequence;};}
 
 export function checkoutPricingPreview(pricing){
@@ -53,26 +53,26 @@ export function checkoutPricingPreview(pricing){
  return ' Estimasi saja (bukan tagihan): subtotal '+rupiah(known_subtotal)+(unknown_count?' + '+unknown_count+' penawaran tertunda':'')+'; biaya layanan '+rupiah(service_fee)+'; total '+(total===null?'menunggu penawaran':rupiah(total))+'.';
 }
 
-// Public IDs and bounded quantities only.
+// Bound public IDs and quantities.
 export function parseStorefrontCart(raw){
  if(typeof raw!=='string'||raw.length>2048)return null;
  try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length<1||rows.length>5||rows.some(x=>!x||Object.keys(x).length!==2||typeof x.service_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(x.service_id)||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99)||new Set(rows.map(x=>x.service_id)).size!==rows.length)return null;return rows.map(x=>({service_id:x.service_id,quantity:x.quantity}));}catch{return null;}
 }
 
-// Only explicit public portal destinations are eligible for a storefront deep link.
+// Allowlist public deep links.
 export function storefrontView(value){return ['orders','account','shop','notifications','support'].includes(value)?value:null;}
 
-// Compare by service and quantity, independent of display order; never merge quantities implicitly.
+// Compare exact quantities.
 export function sameStorefrontCart(a,b){return a.length===b.length&&a.every(x=>b.some(y=>y.service_id===x.service_id&&y.quantity===x.quantity));}
 
-// Clear only a confirmed, unchanged basket.
+// Clear only confirmed unchanged basket.
 export function confirmedBasketRemoval(raw,submitted,source){
  if(!source||typeof raw!=='string'||!Array.isArray(submitted)||!submitted.length)return null;
  try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length!==submitted.length||rows.some(x=>!x||typeof x.id!=='string'||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99)||new Set(rows.map(x=>x.id)).size!==rows.length)return null;
  const converted=rows.map(x=>({service_id:x.id,quantity:x.quantity}));return sameStorefrontCart(converted,submitted)?[]:null;}catch{return null;}
 }
 
-// A single next action is derived only from authoritative order state.
+// Derive action from server state.
 export function customerOrderStep(o){
  if(o.status==='cancelled')return {step:0,label:'Pesanan dibatalkan',hint:o.refunded_amount?'Pengembalian dana tercatat.':'Tidak perlu membayar.'};
  if(o.status==='completed')return {step:4,label:'Pesanan selesai',hint:'Lihat hasil atau beri ulasan.'};

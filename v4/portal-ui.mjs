@@ -1,4 +1,4 @@
-// Minimal native OOXML workbook. All text is an inline string, never an executable formula.
+// Native OOXML; strings inert.
 export function xlsxBytes(rows){
  const enc=new TextEncoder(),xml=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships',ct='http://schemas.openxmlformats.org/package/2006/content-types';
@@ -23,8 +23,8 @@ export function xlsxBytes(rows){
  const all=new Uint8Array(offset+size+end.length);let p=0;for(const a of [...parts,...central,end]){all.set(a,p);p+=a.length;}return all;
 }
 export function exportXlsx(name,rows){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([xlsxBytes(rows)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-// Keep actual numeric cells numeric; neutralize spreadsheet formulas in untrusted text,
- // including leading whitespace, control characters and BOM before a formula prefix.
+// Preserve numeric cells; escape formulas.
+// Including whitespace, controls and BOM.
 export function csvText(rows){
  const clean=v=>{
   const s=String(v??'');
@@ -73,7 +73,7 @@ export function showLoadError(host,retry){
 export function createViewData({isExpired,onError}){
  const pending=new WeakMap();
  return async function viewData(host,read,retry,append=false){
-  // Coalesce repeated requests to the same view; prevent stale writes and duplicated rows.
+// Coalesce requests; fence stale writes.
   if(pending.has(host)){const e=Error('Data sedang dimuat.');e.busy=true;throw e;}
   if(!append)loading(host);
   const work=(async()=>{try{const data=await Promise.resolve().then(read);if(isExpired())throw Error('Sesi sudah berakhir.');
@@ -84,7 +84,7 @@ export function createViewData({isExpired,onError}){
  };
 }
 
-// Shared DOM controls: the portal injects its status/session-aware error reporter.
+// Shared session-aware controls.
 export function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
 export function createControls({onError,onActionError=onError}){
  function button(parent,label,fn){
@@ -96,6 +96,6 @@ export function createControls({onError,onActionError=onError}){
  return {button,fields};
 }
 
-// Translate known display enums without changing stored values or inventing meanings.
+// Translate display enums only.
 export function supportKindLabel(kind){const labels={question:'Pertanyaan',complaint:'Komplain',refund:'Pengembalian dana'};return Object.hasOwn(labels,kind)?labels[kind]:String(kind??'');}
 export function expenseCategoryLabel(category){const labels={hosting:'Hosting',supplier:'Pemasok',marketing:'Pemasaran',tools:'Peralatan',other:'Lainnya'};return Object.hasOwn(labels,category)?labels[category]:String(category??'');}
