@@ -1,0 +1,36 @@
+name: Prepare separate Fresh Start D1
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'v4/scripts/provision-fresh-database.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexoraid-fresh-database-preparation
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    environment: cloudflare-v4
+    timeout-minutes: 45
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'nexoraid-v4' }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      MAINTENANCE_MODE: ${{ vars.MAINTENANCE_MODE }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify configuration-only copy locally
+        run: python3 tests/provision-fresh-database.test.py
+      - name: Create and verify a new isolated D1, never switch production
+        run: |
+          export FRESH_TARGET_NAME="nexoraid-v4-fresh-$(TZ=Asia/Jakarta date +%Y%m%d)-${GITHUB_RUN_ID}"
+          python3 v4/scripts/provision-fresh-database.py
