@@ -56,13 +56,14 @@ export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
  if(p==='/api/business/catalog'&&get)return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1')});
  if(p==='/api/business/notifications'&&get){
-  const scope=staff?"(a.target_id IN (SELECT id FROM orders) OR a.target_id IN (SELECT id FROM support_cases))":user.role==='worker'?"(a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=? OR status='requested') OR a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))":"(a.target_id IN (SELECT id FROM orders WHERE customer_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))";
+  const scope=staff?"(a.target_id IN (SELECT id FROM orders) OR a.target_id IN (SELECT id FROM support_cases))":user.role==='worker'?"(a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true'?"":" OR status='requested'")+") OR a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))":"(a.target_id IN (SELECT id FROM orders WHERE customer_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))";
   const args=staff?[]:user.role==='worker'?[user.id,user.id,user.id,user.id]:[user.id,user.id];
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
   const seen=last?.last_id??0;
   const rows=(await db.prepare('SELECT a.id,a.action,a.target_id,a.created_at FROM audit_events a WHERE '+scope+' ORDER BY a.id DESC LIMIT 50').bind(...args).all()).results;
   const unread=(await db.prepare('SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first()).n;
-  return json({items:rows,unread,latest:rows[0]?.id??seen});
+  const overdue=staff||user.role==='worker'?(await db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first()).n:0;
+  return json({items:rows,unread,latest:rows[0]?.id??seen,overdue});
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');

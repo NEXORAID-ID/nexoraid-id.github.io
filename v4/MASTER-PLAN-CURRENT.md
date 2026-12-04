@@ -4,7 +4,7 @@ Website baseline 727350056376acff06fcadeba2c38bc855837349; bot baseline 5c89a0d7
 
 | Group | Target | Existing implementation / tests to inspect | Open verification or gaps |
 |---|---:|---|---|
-| A | 19 | worker-dispatch, worker-handoff, workspace/presence, attendancePanelSetup, workerPresence, workerAssignmentNotice; individual capacity owner API/UI added in this stage | shift scheduling, deadline alerts and live fairness/role matrix; capacity handoff constraint is still conservative (idle recipient only) |
+| A | 19 | worker-dispatch, worker-handoff, workspace/presence, attendancePanelSetup, workerPresence, workerAssignmentNotice; individual capacity owner API/UI added in this stage | shift scheduling, Discord deadline delivery and live fairness/role matrix; portal overdue count implemented; capacity handoff constraint is still conservative (idle recipient only) |
 | B | 24 | worker OAuth, membership, customer, catalog, business, session and variant tests | complete catalog acceptance, live OAuth, role mapping and stock/promo validation |
 | C | 33 | direct-checkout, checkout-fee, shared-cart, operations, collaboration, checkout and schema28 correction regressions | real checkout and payment proof UAT, paid order assignment |
 | D | 35 | portal, portal-core/ui, browser tests, annual-report (now includes daily/weekly), performance, calendar, export | role-specific live browser flows and mobile usability, full feature matrix |
@@ -18,3 +18,5 @@ Website baseline 727350056376acff06fcadeba2c38bc855837349; bot baseline 5c89a0d7
 | Total | 373 | Category inventory only | Not final stable |
 
 Evidence: website Pages/browser run 47393802446 SUCCESS; bot CI 47392601172, dependency audit 47392601168, cross-repo UAT 47392601015 SUCCESS. Fresh D1 run 47385363389 SUCCESS. Railway deployment 9612b994-59b1-4d80-a7de-66f5c38ead9c logged successful fresh preparation and maintenance; no activation. Live D1 remains separate; existing active obligations must be resolved or classified before cutover. No unsupported claims of complete implementation or production acceptance.
+
+Stage 01 additions: the exclusive worker notification scope no longer exposes unassigned orders; overdue counts apply only to responsible workers or owner/management. These are code changes with new regression tests; verify the current SHA before accepting. Capacity reduction never evicts existing assignments. Capacity is configured in the owner team panel and applied to automatic dispatch; handoff remains conservatively idle-only.

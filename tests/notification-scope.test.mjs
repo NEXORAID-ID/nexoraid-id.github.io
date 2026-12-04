@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {business} from '../v4/business.mjs';
+test('exclusive notifications hide unassigned orders and overdue counts are scoped to responsible workers',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);");
+ for(const row of [['one','c','w','processing'],['two','c','x','processing'],['three','c',null,'requested'],['four','w',null,'requested'],['five','c','w','completed']]){
+ sql.prepare("INSERT INTO orders VALUES(?,?,?,?)").run(...row);
+ sql.prepare("INSERT INTO order_plans VALUES(?,1)").run(row[0]);
+ sql.prepare("INSERT INTO audit_events(action,target_id,created_at) VALUES('order:create',?,1)").run(row[0]);
+ }
+ const DB={prepare(q){return {bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null}}}}}};
+ const call=async(role,id,exclusive=true)=>(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:String(exclusive)}})).json();
+ const worker=await call('worker','w');assert.deepEqual(worker.items.map(x=>x.target_id),['five','four','one']);assert.equal(worker.unread,3);assert.equal(worker.overdue,1);
+ const legacy=await call('worker','w',false);assert.ok(legacy.items.some(x=>x.target_id==='three'));
+ const staff=await call('owner','o');assert.equal(staff.items.length,5);assert.equal(staff.overdue,2);
+ const buyer=await call('customer','c');assert.equal(buyer.overdue,0);assert.ok(buyer.items.every(x=>x.target_id!=='four'));
+ }finally{sql.close();}
+});

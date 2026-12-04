@@ -294,6 +294,7 @@ async function handle(r,env){
   const target=await env.DB.prepare("SELECT u.id,"+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();
   if(!target)return err('Penjoki aktif tidak ditemukan.',404);
   const result=await env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,u.id,? FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+"<>?").bind(user.id,'worker:capacity:'+b.capacity,now(),b.user_id,b.capacity).run();
+  if(!result.meta.changes){const current=await env.DB.prepare("SELECT "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();if(current?.capacity!==b.capacity)return err('Kapasitas atau role telah berubah.',409);}
   return json({ok:true,changed:Boolean(result.meta.changes),capacity:b.capacity});
  }
  if(p==='/api/team/suspension'&&m==='POST'){
