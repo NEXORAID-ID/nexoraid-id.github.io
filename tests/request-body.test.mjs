@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readJsonObject} from '../v4/request-body.mjs';
+const req=(body,contentType='application/json',extra={})=>new Request('https://example.test/api/orders',{method:'POST',headers:{'content-type':contentType,...extra},body,...(body instanceof ReadableStream?{duplex:'half'}:{})});
+test('website checkout object is preserved',async()=>{const data={items:[{service_id:'gta-heist',quantity:1}],request_id:'fixture-order-0001'};assert.deepEqual(await readJsonObject(req(JSON.stringify(data),'Application/JSON; charset=utf-8')),data);});
+test('Discord ticket machine JSON contract is preserved',async()=>{const data={action:'ack',order_id:'id',lease_token:'token'};assert.deepEqual(await readJsonObject(req(JSON.stringify(data),'application/json',{authorization:'Bearer fixture','x-discord-guild-id':'1487728359482851348'})),data);});
+test('reject misleading MIME prefix',async()=>{for(const mime of ['application/jsonp','application/json-seq','text/plain','image/png'])assert.equal(await readJsonObject(req('{}',mime)),null);});
+test('reject malformed UTF-8 even inside otherwise valid JSON',async()=>{assert.equal(await readJsonObject(req(new Uint8Array([123,34,120,34,58,34,255,34,125]))),null);});
+test('reject malformed or non-object JSON',async()=>{for(const value of ['','{','[]','null','1','"hello"','true'])assert.equal(await readJsonObject(req(value)),null);});
+test('accept exact 4096-byte body; reject 4097 bytes',async()=>{assert.equal((await readJsonObject(req(JSON.stringify({x:'a'.repeat(4088)})))).x.length,4088);assert.equal(await readJsonObject(req(JSON.stringify({x:'a'.repeat(4089)}))),null);});
+test('reject oversized or invalid declared content length',async()=>{for(const v of ['4097','-1','NaN','4.2'])assert.equal(await readJsonObject(req('{}','application/json',{'content-length':v})),null);});
+test('streamed size is enforced independently of declared size',async()=>{let cancelled=false;const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(4097));},cancel(){cancelled=true;}});assert.equal(await readJsonObject(req(stream,'application/json',{'content-length':'2'})),null);assert.equal(cancelled,true);});
+test('network stream failure is rejected',async()=>{const stream=new ReadableStream({start(c){c.error(new Error('network reset'));}});assert.equal(await readJsonObject(req(stream)),null);});
+test('absent body returns null',async()=>{assert.equal(await readJsonObject(req(null)),null);});
+test('valid multibyte JSON retains text',async()=>{assert.deepEqual(await readJsonObject(req('{"name":"日本語 — Indonesia"}')),{name:'日本語 — Indonesia'});});

@@ -17,6 +17,7 @@ import { ticketQueue } from './ticket-queue.mjs';
 import { membershipMessage,discordWorkerRole,discordOwnerRole,explicitOwner,oauthGuildMember,workerRoleSyncStatements,guildMembership } from './membership.mjs';
 import { cashLedger } from './cash-ledger.mjs';
 import { publicRateLimit } from './public-rate-limit.mjs';
+import { readJsonObject as body } from './request-body.mjs';
 const DAY=86400;
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age;
 const getCookie=(r,name)=>r.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
@@ -58,13 +59,6 @@ async function session(r,env){
  if(!/^[a-f0-9-]{72}$/.test(token))return null;
  const user=await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(await hash(token),now()).first();
  return user?{...user,role:await resolveActorRole(user,env)}:null;
-}
-async function body(r){
- if(!r.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return null;
- const reader=r.body?.getReader();if(!reader)return null;
- let size=0;const chunks=[];
- try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();return null;}chunks.push(value);}
- const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.length;}const value=JSON.parse(new TextDecoder().decode(bytes));return value&&typeof value==='object'&&!Array.isArray(value)?value:null;}catch{return null;}
 }
 export function oauthFailure(status,value){
  const known=['invalid_client','invalid_grant','invalid_request','unauthorized_client','unsupported_grant_type','invalid_scope'];
