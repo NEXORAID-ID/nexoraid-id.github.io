@@ -20,7 +20,7 @@ for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_
 done
 D1_DATABASE_NAME="$(gh variable get D1_DATABASE_NAME --env cloudflare-v4 --repo "$REPO" 2>/dev/null || true)"
 export D1_DATABASE_NAME="${D1_DATABASE_NAME:-nexoraid-v4}"
-[[ "$D1_DATABASE_NAME" == nexoraid-v4 && "$PUBLIC_ORIGIN" == https://nexoraid-v4.nexoraid.workers.dev && "$MAINTENANCE_MODE" == true ]] || { echo "Expected original production source and maintenance."; exit 1; }
+[[ "$D1_DATABASE_NAME" =~ ^nexoraid-v4(-fresh-[0-9]{8}(-[a-z0-9]{1,12})?)?$ && "$PUBLIC_ORIGIN" == https://nexoraid-v4.nexoraid.workers.dev && "$MAINTENANCE_MODE" == true ]] || { echo "Expected recognized production source and maintenance."; exit 1; }
 if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
   read -rsp "Cloudflare D1 API token: " CLOUDFLARE_API_TOKEN; echo
   export CLOUDFLARE_API_TOKEN
@@ -56,7 +56,9 @@ actual="$(sha256sum "${assets[0]}" | cut -d' ' -f1)"
 read -rp "Discord User ID Fadly: " fadly
 read -rp "Discord User ID Rizki: " rizki
 [[ "$fadly" =~ ^[0-9]{17,20}$ && "$rizki" =~ ^[0-9]{17,20}$ && "$fadly" != "$rizki" && "$fadly" != "$OWNER_DISCORD_ID" && "$rizki" != "$OWNER_DISCORD_ID" ]] || { echo "Distinct verified worker IDs required."; exit 1; }
-target_name=nexoraid-v4-fresh-20261201
+target_name="${FRESH_TARGET_NAME:-nexoraid-v4-fresh-$(TZ=Asia/Jakarta date +%Y%m%d-%H%M%S)}"
+[[ "$target_name" =~ ^nexoraid-v4-fresh-[0-9]{8}(-[a-z0-9]{1,12})?$ && "$target_name" != "$D1_DATABASE_NAME" ]] || { echo "Choose a separate target database."; exit 1; }
+echo "Selected separate Fresh Start target: $target_name"
 wr() { bash v4/scripts/wrangler-safe.sh "$@"; }
 get_target() {
   wr d1 list --json | jq -er --arg name "$target_name" '[.[]|select(.name==$name)|(.uuid//.id)]|if length==0 then "" elif length==1 then .[0] else error("ambiguous target") end'
@@ -71,6 +73,7 @@ fi
 [[ "$target_id" =~ ^[a-fA-F0-9-]{36}$ && "$target_id" != "$D1_DATABASE_ID" ]] || exit 1
 SITE_URL="$PUBLIC_ORIGIN" npm run build
 node v4/scripts/prepare.mjs
+python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
 args=(--backup "${assets[0]}" --evidence "$evidence" --identity "$key" --output "$work/fresh-start-evidence.json" --target-name "$target_name" --target-id "$target_id" --confirm-all-orders-trial --confirm-audit-trial --confirm-trial-queue --confirm-write-freeze)
 python3 v4/scripts/fresh-start-target.py "${args[@]}"
 read -rp "Prepare ONLY the separate empty database? Type PREPARE-TARGET: " answer
