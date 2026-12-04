@@ -115,11 +115,12 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',image.bytes)),x=>x.toString(16).padStart(2,'0')).join('');
    const aid=crypto.randomUUID(),ref='proof:'+digest,dbGuard="o.id=? AND o.customer_id=? AND o.status IN ('requested','claimed','confirmed') AND f.state='quoted' AND "+directMarker;
    const prior=await db.prepare('SELECT reference FROM payment_claims WHERE order_id=? AND customer_id=?').bind(id,user.id).first();
+   if(await db.prepare("SELECT 1 FROM audit_events WHERE target_id=? AND action=? LIMIT 1").bind(id,'payment:proof_consumed:'+ref).first())return err('Bukti transfer ini sudah digunakan. Kirim bukti transfer koreksi yang baru.',409);
    if(prior)return prior.reference===ref?json({ok:true,replayed:true}):err('Bukti sudah dikirim. Tunggu pemeriksaan Owner.',409);
    try{
     const result=await db.batch([
      db.prepare("INSERT INTO order_attachments SELECT ?,o.id,?,?,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id) AND (SELECT COUNT(*) FROM order_attachments WHERE order_id=o.id AND kind='payment')<3").bind(aid,user.id,'payment',image.mime,image.bytes,t,id,user.id),
-     db.prepare("INSERT INTO payment_claims(order_id,customer_id,reference,amount,submitted_at) SELECT o.id,o.customer_id,?,f.amount,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND EXISTS(SELECT 1 FROM order_attachments WHERE id=? AND order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id)").bind(ref,t,id,user.id,aid),
+     db.prepare("INSERT INTO payment_claims(order_id,customer_id,reference,amount,submitted_at) SELECT o.id,o.customer_id,?,f.amount-COALESCE((SELECT received FROM order_payment_totals WHERE order_id=o.id),0),? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND EXISTS(SELECT 1 FROM order_attachments WHERE id=? AND order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id)").bind(ref,t,id,user.id,aid),
      db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'payment:claim',?,? WHERE changes()=1").bind(user.id,id,t)
     ]);
     if(result[1].meta.changes)return json({ok:true});
