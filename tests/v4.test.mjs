@@ -120,7 +120,7 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await call('owner','orders/'+id+'/payment',{amount:11000,reference:'transfer-001'})).status,200);
   const paidOrder=(await (await call('customer','orders/'+id)).json()).order;
   const botEarnings=(role,method='GET')=>worker.fetch(req('/api/bot/workspace/payouts',{method,headers:{authorization:'Bearer '+env.NEXORAID_BOT_API_KEY,'x-discord-user-id':ids[role],'x-discord-guild-id':'1487728359482851348'}}),env);
-  const earnings=await botEarnings('worker');assert.equal(earnings.status,200);const report=await earnings.json();assert.equal(typeof report.balance.earned,'number');assert.equal(report.balance.owner_share,undefined);
+  const earnings=await botEarnings('worker');assert.equal(earnings.status,200);const earningsReport=await earnings.json();assert.equal(typeof earningsReport.balance.earned,'number');assert.equal(earningsReport.balance.owner_share,undefined);
   assert.equal((await botEarnings('worker','POST')).status,404);
   assert.equal((await botEarnings('customer')).status,403);
   const botFinance=async(role,method='GET')=>worker.fetch(req('/api/bot/orders/'+id+'/finance',{method,headers:{authorization:'Bearer '+env.NEXORAID_BOT_API_KEY,'x-discord-user-id':ids[role],'x-discord-guild-id':'1487728359482851348'}}),env);
