@@ -35,7 +35,7 @@ test('isolated correction candidate records actual wrong transfers without enabl
   const green=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNkaGBgYGBgYmBgYGBgAAAGKgCE5tEtPAAAAABJRU5ErkJggg==','base64'));
   assert.equal((await verify(id,149500,'without-proof')).status,409);
   assert.equal((await proof(id,png)).status,200);
-  assert.equal((await verify(id,149500,'worker-forbidden',a)).status,403);
+  assert.equal((await verify(id,149500,'worker-forbidden',a)).status,404); // Exclusive dispatch hides unassigned orders from workers.
   assert.equal((await verify(id,149500,'management-forbidden',management)).status,403);
   assert.equal((await verify(id,149500,'proof:fake-reference')).status,400);
   assert.equal((await verify(id,149500,'actual-correction-first')).status,200);
