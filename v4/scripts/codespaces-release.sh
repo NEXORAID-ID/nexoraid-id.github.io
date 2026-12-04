@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Owner-operated Codespaces flow; never run in Actions.
 set -euo pipefail
+set +x
 umask 077
+backup_only=false
+case $# in
+  0) ;;
+  1) [[ "$1" == --backup-only ]] || { echo 'Usage: codespaces-release.sh [--backup-only]'; exit 1; }; backup_only=true ;;
+  *) echo 'Usage: codespaces-release.sh [--backup-only]'; exit 1 ;;
+esac
 cd "$(git rev-parse --show-toplevel)"
 REPO=NEXORAID-ID/nexoraid-id.github.io
 export REPO
@@ -59,7 +66,15 @@ read -rp "Confirm HYPEBOTX and all other production writers are stopped: type FR
 SITE_URL="$PUBLIC_ORIGIN" npm run build
 node v4/scripts/prepare.mjs
 bash v4/scripts/wrangler-safe.sh d1 migrations list "$D1_DATABASE_NAME" --remote --config v4/.generated/wrangler.json
+python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
 evidence_dir="$(mktemp -d "$state/evidence.XXXXXXXX")"
+if [[ "$backup_only" == true ]]; then
+  python3 v4/scripts/finance-backup.py --backup-only --candidate origin/main --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
+  echo "Verified backup stored in https://github.com/$backup_repo/releases"
+  echo "Evidence: $evidence_dir/NEXORAID-BACKUP-EVIDENCE.json"
+  echo "Backup-only completed. No deployment or migration authorized."
+  exit 0
+fi
 python3 v4/scripts/finance-backup.py --candidate origin/main --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
 echo "Verified backup stored in https://github.com/$backup_repo/releases"
 echo "Evidence: $evidence_dir/NEXORAID-FINANCE-EVIDENCE.json"
