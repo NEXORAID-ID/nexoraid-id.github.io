@@ -106,7 +106,7 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False):
         raise ValueError("Trial outbox classification required")
     return report
 
-def verify_clean_target(query,expected_db,migrations):
+def verify_clean_target(query,expected_db,migrations,*,without_opening=False):
     expected=bundle.tables(expected_db)
     if names(query)!=expected:
         raise ValueError("Target schema differs")
@@ -114,12 +114,19 @@ def verify_clean_target(query,expected_db,migrations):
         raise ValueError("Target migration history differs")
     got=counts(query,expected)
     for t in expected:
-        if got[t]!=bundle.count(expected_db,t):
+        if got[t]!=(0 if without_opening and t=='cash_opening' else bundle.count(expected_db,t)):
             raise ValueError("Target row count differs")
-    for t in (*bundle.CONFIG,"cash_opening"):
+    for t in (bundle.CONFIG if without_opening else (*bundle.CONFIG,"cash_opening")):
         if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(expected_db,t)):
             raise ValueError("Target configuration differs")
     return got
+
+def opening_sql(expected_db):
+    if bundle.count(expected_db,"cash_opening")!=1:
+        raise ValueError("Exactly one reconciled opening required")
+    columns=[r[1] for r in expected_db.execute("PRAGMA table_info(cash_opening)")]
+    quoted=expected_db.execute("SELECT "+",".join('quote("'+c+'")' for c in columns)+" FROM cash_opening").fetchone()
+    return "INSERT INTO cash_opening ("+",".join('"'+c+'"' for c in columns)+") VALUES ("+",".join(quoted)+");\n"
 
 def main():
     p=argparse.ArgumentParser()
@@ -128,7 +135,7 @@ def main():
     p.add_argument("--target-name",required=True)
     p.add_argument("--target-id",required=True)
     p.add_argument("--archive-approval",type=pathlib.Path)
-    for n in ("confirm-all-orders-trial","confirm-audit-trial","confirm-trial-queue","confirm-write-freeze","prepare-target"):
+    for n in ("confirm-all-orders-trial","confirm-audit-trial","confirm-trial-queue","confirm-write-freeze","prepare-target","reuse-prepared"):
         p.add_argument("--"+n,action="store_true")
     a=p.parse_args()
     os.umask(0o077)
@@ -195,27 +202,44 @@ def main():
                 target_config=pathlib.Path(temp)/"wrangler.json"
                 target_config.write_text(json.dumps({"name":"nexoraid-fresh-preparation","compatibility_date":"2026-10-01","d1_databases":[{"binding":"DB","database_name":a.target_name,"database_id":a.target_id,"migrations_dir":"../../migrations"}]}))
                 target_query=lambda q:remote_query(target_config,a.target_name,q)
-                phase="Confirm target empty"
-                if names(target_query) or target_query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type IN ('view','trigger')")!=[{"n":0}]:
-                    raise ValueError("Target already initialized; do not reuse")
-                if target_query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='d1_migrations'")!=[{"n":0}]:
-                    raise ValueError("Target migration ledger already exists")
-                if not a.prepare_target:
-                    print(json.dumps({"verified_source":True,"empty_target":True,"production_changed":False,"prepared":False,"excluded_orders":report["excluded_orders"]}))
-                    return 0
-                phase="Initialize dedicated target schema"
-                backup.run(backup.WRANGLER+["migrations","apply",a.target_name,"--remote","--config",str(target_config)])
-                if names(target_query)!=expected or [r["name"] for r in target_query("SELECT name FROM d1_migrations ORDER BY name")]!=migrations or any(counts(target_query,expected).values()):
-                    raise ValueError("New target not empty or exact")
-                phase="Import only configuration"
-                # RAM-backed file is exclusive and private; never pass row data
-                # as a command-line argument or write plaintext to persistent disk.
-                if not pathlib.Path("/dev/shm").is_dir():
-                    raise ValueError("RAM-backed scratch required")
-                with tempfile.TemporaryDirectory(prefix="nexoraid-config-",dir="/dev/shm") as ram:
-                    data=pathlib.Path(ram)/"configuration.sql"
-                    data.write_text(config_sql)
-                    if config_sql.strip():
+                if a.reuse_prepared:
+                    phase="Verify previously prepared target"
+                    verify_clean_target(target_query,expected_db,migrations,without_opening=real)
+                    if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
+                        raise ValueError("Target integrity failed")
+                    if not a.prepare_target:
+                        print(json.dumps({"verified_source":True,"existing_target_verified":True,"production_changed":False,"prepared":False,"excluded_orders":report["excluded_orders"]}))
+                        return 0
+                    # Only reconciled opening cash may be written. Never re-import configuration.
+                    config_sql=opening_sql(expected_db) if real else ""
+                else:
+                    phase="Confirm target empty"
+                    if names(target_query) or target_query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type IN ('view','trigger')")!=[{"n":0}]:
+                        raise ValueError("Target already initialized; do not reuse")
+                    if target_query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='d1_migrations'")!=[{"n":0}]:
+                        raise ValueError("Target migration ledger already exists")
+                    if not a.prepare_target:
+                        print(json.dumps({"verified_source":True,"empty_target":True,"production_changed":False,"prepared":False,"excluded_orders":report["excluded_orders"]}))
+                        return 0
+                    phase="Initialize dedicated target schema"
+                    backup.run(backup.WRANGLER+["migrations","apply",a.target_name,"--remote","--config",str(target_config)])
+                    if names(target_query)!=expected or [r["name"] for r in target_query("SELECT name FROM d1_migrations ORDER BY name")]!=migrations or any(counts(target_query,expected).values()):
+                        raise ValueError("New target not empty or exact")
+                    phase="Import only configuration"
+                    # RAM-backed file is exclusive and private; never pass row data
+                    # as a command-line argument or write plaintext to persistent disk.
+                    if not pathlib.Path("/dev/shm").is_dir():
+                        raise ValueError("RAM-backed scratch required")
+                    with tempfile.TemporaryDirectory(prefix="nexoraid-config-",dir="/dev/shm") as ram:
+                        data=pathlib.Path(ram)/"configuration.sql"
+                        data.write_text(config_sql)
+                        if config_sql.strip():
+                            backup.run(backup.WRANGLER+["execute",a.target_name,"--remote","--config",str(target_config),"--file",str(data)])
+                if a.reuse_prepared and real:
+                    phase="Record reconciled opening on isolated target"
+                    with tempfile.TemporaryDirectory(prefix="fresh-opening-",dir="/dev/shm") as ram:
+                        data=pathlib.Path(ram)/"opening.sql"
+                        data.write_text(config_sql)
                         backup.run(backup.WRANGLER+["execute",a.target_name,"--remote","--config",str(target_config),"--file",str(data)])
                 phase="Verify target and unchanged source"
                 target_counts=verify_clean_target(target_query,expected_db,migrations)

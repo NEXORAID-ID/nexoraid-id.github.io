@@ -44,5 +44,20 @@ class Tests(unittest.TestCase):
             db.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('trial','c','gta-heist',1,'Rp100000',1,1)")
             with self.assertRaises(ValueError):
                 target.verify_clean_target(query,expected,migration_names)
+    def test_reuse_existing_target_with_reconciled_opening(self):
+        with contextlib.closing(target.bundle.fixture()) as db,contextlib.closing(target.bundle.fixture()) as expected:
+            migrations=sorted(p.name for p in (target.ROOT/"v4/migrations").glob("*.sql"))
+            db.execute("CREATE TABLE d1_migrations(name TEXT)")
+            db.executemany("INSERT INTO d1_migrations VALUES(?)",[(x,) for x in migrations])
+            for x in (db,expected):
+                x.execute("INSERT INTO users VALUES('o','Owner','customer',1)")
+            expected.execute("INSERT INTO cash_opening VALUES(1,120000,200,'owner''s reconciliation','o',200)")
+            db.row_factory=target.sqlite3.Row
+            q=lambda sql:[dict(r) for r in db.execute(sql)]
+            self.assertEqual(target.verify_clean_target(q,expected,migrations,without_opening=True)["cash_opening"],0)
+            db.executescript(target.opening_sql(expected))
+            self.assertEqual(target.verify_clean_target(q,expected,migrations)["cash_opening"],1)
+            with self.assertRaises(ValueError):
+                target.verify_clean_target(q,expected,migrations,without_opening=True)
 if __name__=="__main__":
     unittest.main()

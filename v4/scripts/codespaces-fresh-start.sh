@@ -63,7 +63,7 @@ if [[ "$mode" == ARCHIVE-RECONCILED ]]; then
   jq -n --arg backup "$expected" --argjson amount "$opening" --arg ref "$opening_ref" '{backup_sha256:$backup,opening_amount:$amount,opening_reference:$ref,confirmed_reconciled:true,confirmed_historical_support:true,confirmed_ticket_archive:true,confirmed_archive_access:true}' > "$work/archive-approval.json"
   classify=(--archive-approval "$work/archive-approval.json")
 fi
-target_name="${FRESH_TARGET_NAME:-nexoraid-v4-fresh-$(TZ=Asia/Jakarta date +%Y%m%d-%H%M%S)}"
+target_name="${FRESH_TARGET_NAME:-nexoraid-v4-fresh-20261205-47385363389}"
 [[ "$target_name" =~ ^nexoraid-v4-fresh-[0-9]{8}(-[a-z0-9]{1,12})?$ && "$target_name" != "$D1_DATABASE_NAME" ]] || { echo "Choose a separate target database."; exit 1; }
 echo "Selected separate Fresh Start target: $target_name"
 wr() { bash v4/scripts/wrangler-safe.sh "$@"; }
@@ -72,18 +72,16 @@ get_target() {
 }
 target_id="$(get_target)"
 if [[ -z "$target_id" ]]; then
-  read -rp "Create one new D1 database in the existing account (no paid-plan upgrade). Type CREATE-TARGET: " answer
-  [[ "$answer" == CREATE-TARGET ]] || exit 1
-  wr d1 create "$target_name" --update-config=false
-  target_id="$(get_target)"
+  echo "Existing prepared target not found; no database created."
+  exit 1
 fi
 [[ "$target_id" =~ ^[a-fA-F0-9-]{36}$ && "$target_id" != "$D1_DATABASE_ID" ]] || exit 1
 SITE_URL="$PUBLIC_ORIGIN" npm run build
 node v4/scripts/prepare.mjs
 python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
-args=(--backup "${assets[0]}" --evidence "$evidence" --identity "$key" --output "$work/fresh-start-evidence.json" --target-name "$target_name" --target-id "$target_id" "${classify[@]}" --confirm-write-freeze)
+args=(--backup "${assets[0]}" --evidence "$evidence" --identity "$key" --output "$work/fresh-start-evidence.json" --target-name "$target_name" --target-id "$target_id" "${classify[@]}" --confirm-write-freeze --reuse-prepared)
 python3 v4/scripts/fresh-start-target.py "${args[@]}"
-read -rp "Prepare ONLY the separate empty database? Type PREPARE-TARGET: " answer
+read -rp "Verify and authorize ONLY the existing prepared database? Type PREPARE-TARGET: " answer
 [[ "$answer" == PREPARE-TARGET ]] || exit 1
 python3 v4/scripts/fresh-start-target.py "${args[@]}" --prepare-target
 echo "Fresh Start target prepared. Original D1 and Discord unchanged."

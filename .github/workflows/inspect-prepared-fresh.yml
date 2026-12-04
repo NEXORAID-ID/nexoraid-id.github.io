@@ -1,0 +1,25 @@
+name: Inspect existing Fresh Start D1
+on:
+  push:
+    branches: [main]
+    paths: ['v4/scripts/inspect-prepared-fresh.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    environment: cloudflare-v4
+    timeout-minutes: 8
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'nexoraid-v4' }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      MAINTENANCE_MODE: ${{ vars.MAINTENANCE_MODE }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify existing isolated target and aggregate legacy obligations
+        run: python3 v4/scripts/inspect-prepared-fresh.py
