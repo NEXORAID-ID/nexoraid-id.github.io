@@ -53,9 +53,6 @@ assets=("$work"/*.sql.age)
 expected="$(jq -er '.backup_sha256' "$evidence")"
 actual="$(sha256sum "${assets[0]}" | cut -d' ' -f1)"
 [[ "$actual" == "$expected" ]] || { echo "Backup hash mismatch."; exit 1; }
-read -rp "Discord User ID Fadly: " fadly
-read -rp "Discord User ID Rizki: " rizki
-[[ "$fadly" =~ ^[0-9]{17,20}$ && "$rizki" =~ ^[0-9]{17,20}$ && "$fadly" != "$rizki" && "$fadly" != "$OWNER_DISCORD_ID" && "$rizki" != "$OWNER_DISCORD_ID" ]] || { echo "Distinct verified worker IDs required."; exit 1; }
 target_name="${FRESH_TARGET_NAME:-nexoraid-v4-fresh-$(TZ=Asia/Jakarta date +%Y%m%d-%H%M%S)}"
 [[ "$target_name" =~ ^nexoraid-v4-fresh-[0-9]{8}(-[a-z0-9]{1,12})?$ && "$target_name" != "$D1_DATABASE_NAME" ]] || { echo "Choose a separate target database."; exit 1; }
 echo "Selected separate Fresh Start target: $target_name"
@@ -92,8 +89,6 @@ gh secret set NEXORAID_FRESH_START_EVIDENCE --repo "$REPO" --env cloudflare-v4 <
 # Set ID before name so any interrupted intermediate deploy is rejected by binding gate.
 gh variable set D1_DATABASE_ID --repo "$REPO" --env cloudflare-v4 --body "$target_id"
 gh variable set D1_DATABASE_NAME --repo "$REPO" --env cloudflare-v4 --body "$target_name"
-gh variable set HANDOFF_FADLY_ID --repo "$REPO" --env cloudflare-v4 --body "$fadly"
-gh variable set HANDOFF_RIZKI_ID --repo "$REPO" --env cloudflare-v4 --body "$rizki"
 for var in DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED; do
   gh variable set "$var" --repo "$REPO" --env cloudflare-v4 --body true
 done

@@ -31,9 +31,8 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  const request=(actor,path,d,e=env)=>worker.fetch(new Request(origin+'/api/orders/'+path,{headers:{cookie:cookies[actor],origin,'content-type':'application/json'},...(d===undefined?{}:{method:'POST',body:JSON.stringify(d)})}),e);
  const call=(user={id:owner},e=env,d=body,orderId=id)=>request(user.id,orderId+'/handoff',d,e);
  assert.equal((await call(undefined,{...env,MAINTENANCE_MODE:'true'})).status,503);
- assert.equal(handoffPercent(env,a,b,'joki'),40);assert.equal(handoffPercent(env,a,other,'joki'),60);assert.equal(handoffPercent(env,a,b,'other'),60);
+ assert.equal(handoffPercent(env,a,b,'joki'),40);assert.equal(handoffPercent(env,b,a,'joki'),40);assert.equal(handoffPercent(env,a,other,'joki'),40);assert.equal(handoffPercent({...env,HANDOFF_FADLY_ID:'',HANDOFF_RIZKI_ID:''},other,b,'joki'),40);assert.equal(handoffPercent(env,a,a,'joki'),null);assert.equal(handoffPercent(env,a,b,'other'),60);
  assert.equal((await call({id:c,role:'customer'})).status,403);
- assert.equal((await call(undefined,{...env,HANDOFF_FADLY_ID:''})).status,503);
  s.prepare('UPDATE worker_presence SET available=0 WHERE worker_id=?').run(b);assert.equal((await call()).status,409);
  s.prepare('UPDATE worker_presence SET available=1,updated_at=? WHERE worker_id=?').run(now-20000,b);
  s.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'worker:attendance:on',?,?)").run(b,b,now-20000);
@@ -58,10 +57,20 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,100000,'joki','paid',?,1,?,2,'fixture-normal-paid')").run(normal,owner,owner);
  s.prepare("UPDATE orders SET status='processing' WHERE id=?").run(normal);
  const normalResult=await call(undefined,env,{...body,worker_id:other},normal);
- assert.equal(normalResult.status,200);assert.equal((await normalResult.json()).worker_percent,60);
+ assert.equal(normalResult.status,200);assert.equal((await normalResult.json()).worker_percent,40);
  s.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(normal,other,'Normal worker evidence',now);
  s.prepare("UPDATE orders SET status='completed' WHERE id=?").run(normal);
  const n=s.prepare('SELECT worker_share,owner_share FROM order_settlements WHERE order_id=?').get(normal);
- assert.equal(n.worker_share,60000);assert.equal(n.owner_share,40000);
+ assert.equal(n.worker_share,40000);assert.equal(n.owner_share,60000);
+
+ // A separate order initially assigned to Rizki and handed to Fadly.
+ const reverse='44444444-4444-4444-8444-444444444444';
+ s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000',100000,'claimed',?,1,1)").run(reverse,c,b);
+ s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,100000,'joki','paid',?,1,?,2,'fixture-reverse-paid')").run(reverse,owner,owner);
+ const reversed=await call(undefined,{...env,HANDOFF_FADLY_ID:'',HANDOFF_RIZKI_ID:''},{worker_id:a,expected_worker_id:b,reason:'Pengalihan arah sebaliknya'},reverse);
+ assert.equal(reversed.status,200);assert.equal((await reversed.json()).worker_percent,40);
+ s.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(reverse,a,'Reverse evidence',now);
+ s.prepare("UPDATE orders SET status='completed' WHERE id=?").run(reverse);
+ assert.deepEqual({...s.prepare('SELECT worker_share,owner_share FROM order_settlements WHERE order_id=?').get(reverse)},{worker_share:40000,owner_share:60000});
  }finally{s.close();}
 });

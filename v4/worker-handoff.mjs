@@ -1,11 +1,11 @@
 import {PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
 import {guildMembership,discordWorkerRole,explicitOwner} from './membership.mjs';
 const snow=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
+// December owner policy: every joki handoff uses 40% for the final worker.
+// Non-joki retains its separate capped fee and seller retains owner-set fee.
 export function handoffPercent(env,from,to,kind){
- if(kind!=='joki')return 60;
- const a=env.HANDOFF_FADLY_ID,b=env.HANDOFF_RIZKI_ID;
- if(!snow(a)||!snow(b)||a===b||explicitOwner(a,env)||explicitOwner(b,env))return null;
- return from===a&&to===b?40:60;
+ if(!snow(from)||!snow(to)||from===to||explicitOwner(from,env)||explicitOwner(to,env))return null;
+ return kind==='joki'?40:60;
 }
 export async function handoffOrder({db,env,user,order,body,time}){
  if(user.role!=='owner')return {status:403,error:'Khusus Owner.'};
@@ -13,7 +13,7 @@ export async function handoffOrder({db,env,user,order,body,time}){
  if(!snow(target)||!snow(from)||target===from||target===user.id||explicitOwner(target,env)||reason.length<10||reason.length>300)return {status:400,error:'Penjoki asal, tujuan dan alasan 10–300 karakter wajib.'};
  if(order.assigned_to!==from||!['claimed','confirmed','processing'].includes(order.status)||order.payment_state!=='paid')return {status:409,error:'Order telah berubah, belum lunas atau tidak aktif.'};
  const percent=handoffPercent(env,from,target,order.invoice_kind);
- if(percent===null)return {status:503,error:'Owner harus mengonfigurasi ID Fadly dan Rizki sebelum pengalihan order joki.'};
+ if(percent===null)return {status:503,error:'Identitas penjoki asal atau tujuan tidak valid.'};
  const verified=await guildMembership(env,target,env.DISCORD_MEMBERSHIP_FETCH||fetch);
  if(!discordWorkerRole(verified))return {status:verified.status===503?503:409,error:'Role Discord penjoki tujuan belum terverifikasi.'};
  try{
