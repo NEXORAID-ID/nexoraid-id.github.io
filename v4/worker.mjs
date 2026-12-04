@@ -128,6 +128,7 @@ async function handle(r,env){
  return ticketQueue({db:env.DB,r,m,readBody:body,maintenance:env.MAINTENANCE_MODE==='true',owner:env.OWNER_DISCORD_ID,exclusive:exclusiveDispatch(env),autoInvoice:autoInvoiceEnabled(env),maxTickets:env.WORKER_MAX_ACTIVE_TICKETS,verifyWorker:async id=>{const check=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return !explicitOwner(id,env)&&check.status===200&&discordWorkerRole(check);}});
  }
  const bot=p.startsWith('/api/bot/');
+ let botOwnerOrderAction=false;
  let botUser=null;
  if(bot){
   if(!/^[a-f0-9]{64}$/i.test(env.NEXORAID_BOT_API_KEY||''))return err('Integrasi bot belum aktif.',503);
@@ -146,7 +147,8 @@ async function handle(r,env){
   }
   if(m==='GET'&&(p==='/api/bot/health'||p==='/api/bot/orders'&&url.searchParams.get('probe')==='1'))return json({ok:true});
   p=p.replace('/api/bot/','/api/');
-  if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(m==='GET'&&p==='/api/workspace/payouts')||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence)$/.test(p))||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
+  botOwnerOrderAction=m==='POST'&&(/^\/api\/orders\/[a-f0-9-]{36}\/(payment|handoff)$/.test(p)||/^\/api\/workspace\/orders\/[a-f0-9-]{36}\/reject-receipt$/.test(p));
+  if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(m==='GET'&&p==='/api/workspace/payouts')||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence)$/.test(p))||botOwnerOrderAction||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
   // In maintenance, authenticated bot mutations must stop before any actor provisioning.
   // Existing actors can still read orders; unknown actors cannot create a row via GET.
   if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
@@ -221,6 +223,7 @@ async function handle(r,env){
  if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)&&!['/api/auth/logout','/api/auth/logout-all'].includes(p))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
  const user=bot?botUser:await session(r,env);
  if(!user)return err('Silakan masuk melalui Discord.',401);
+ if(botOwnerOrderAction&&user.role!=='owner')return err('Khusus Owner.',403);
  if(p==='/api/auth/logout'&&m==='POST'){
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(getCookie(r,'nexo_session'))).run();
   const response=json({ok:true});response.headers.append('set-cookie',cookie('nexo_session','',0));return response;
@@ -267,8 +270,8 @@ async function handle(r,env){
  if(!bot&&p.startsWith('/api/collaboration/')){const extra=await collaboration({p,m,url,user,env,r,readBody:body});if(extra)return extra;}
  if(!bot&&p==='/api/workspace/cash-ledger')return cashLedger({p,m,user,env,r,readBody:body});
  if(bot&&p==='/api/workspace/payouts'&&user.role!=='worker')return err('Khusus penjoki.',403);
- if((!bot||p==='/api/workspace/presence'||p==='/api/workspace/payouts'&&m==='GET')&&p.startsWith('/api/workspace/')){const extra=await workspace({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
- if(!bot||p.endsWith('/evidence')||p.endsWith('/finance')){const extra=await operations({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
+ if((!bot||botOwnerOrderAction||p==='/api/workspace/presence'||p==='/api/workspace/payouts'&&m==='GET')&&p.startsWith('/api/workspace/')){const extra=await workspace({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
+ if(!bot||botOwnerOrderAction||p.endsWith('/evidence')||p.endsWith('/finance')){const extra=await operations({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
  if(p==='/api/security/retention-review'&&m==='GET'&&!bot){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
   return json(await retentionReview(env.DB));
