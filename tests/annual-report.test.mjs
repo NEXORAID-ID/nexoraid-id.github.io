@@ -23,9 +23,17 @@ test('annual report uses real migration schema and owner-only financial totals w
  const call=(role,q)=>workspace({p:'/api/workspace/report',m:'GET',url:new URL('https://fixture.invalid/?'+q),user:{id:owner,role},env:{DB}});
  const a=await(await call('owner','year=2026')).json();assert.equal(a.year,'2026');assert.equal(a.period,'year');assert.equal(a.counts.reduce((n,x)=>n+x.count,0),2);assert.equal(a.finance.expenses,5000);assert.equal(a.finance.cash_month.outgoing,5000);assert.deepEqual(a.finance.cash_daily.map(x=>x.day),['2026-01','2026-12']);
  const monthly=await(await call('owner','month=2026-01')).json();assert.equal(monthly.finance.expenses,2000);assert.equal(monthly.finance.cash_daily[0].day,'2026-01-01');assert.equal(monthly.period,undefined);
+ const daily=await(await call('owner','day=2026-01-01')).json();assert.equal(daily.period,'day');assert.equal(daily.finance.expenses,2000);const weekly=await(await call('owner','week=2026-01-01')).json();assert.equal(weekly.period,'week');assert.equal(weekly.finance.expenses,3000);
  const mgmt=await(await call('management','year=2026')).json();assert.equal(mgmt.finance,undefined);
  for(const role of ['customer','worker','seller'])assert.equal((await call(role,'year=2026')).status,403);
  assert.equal((await call('owner','year=2026&month=2026-01')).status,400);
  assert.equal(sql.prepare('SELECT count(*) n FROM operating_expenses').get().n,4);
  }finally{sql.close();}
+});
+test('daily and weekly periods are calendar-valid and aligned to Monday WIB',()=>{
+ const monday=Date.parse('2026-11-29T17:00:00Z')/1000;
+ assert.deepEqual(reportPeriod(new URLSearchParams('week=2026-12-05'),0),{value:'2026-11-30',annual:false,kind:'week',start:monday,end:monday+7*86400});
+ const d=reportPeriod(new URLSearchParams('day=2026-12-05'),0);
+ assert.equal(d.start,Date.parse('2026-12-04T17:00:00Z')/1000);assert.equal(d.end-d.start,86400);
+ for(const q of ['day=2026-02-30','week=2026-13-01','day=2026-12-05&month=2026-12','week=2026-12-05&week=2026-12-06','day=1999-12-31'])assert.equal(reportPeriod(new URLSearchParams(q),0),null,q);
 });

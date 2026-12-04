@@ -20,9 +20,17 @@ async function page(db,url,table,fields,where,args){
 // WIB boundaries: inclusive start, exclusive end. Annual reports use the
 // same ledger, role checks and money definitions as monthly reports.
 export function reportPeriod(params,now){
- const annual=params.has('year'),monthly=params.has('month');
- if(params.getAll('year').length>1||params.getAll('month').length>1||annual&&monthly)return null;
- const value=annual?params.get('year'):params.get('month')||new Date(now*1000+25200000).toISOString().slice(0,7);
+ const keys=['year','month','day','week'],present=keys.filter(k=>params.has(k));
+ if(present.length>1||keys.some(k=>params.getAll(k).length>1))return null;
+ const kind=present[0]||'month',annual=kind==='year';
+ const value=params.get(kind)??new Date(now*1000+25200000).toISOString().slice(0,7);
+ if(kind==='day'||kind==='week'){
+  if(!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)||value<'2000-01-01'||value>'2100-12-31')return null;
+  const utc=Date.parse(value+'T00:00:00Z');
+  if(!Number.isFinite(utc)||new Date(utc).toISOString().slice(0,10)!==value)return null;
+  const day=utc/1000-25200,start=kind==='week'?day-((new Date(utc).getUTCDay()+6)%7)*86400:day;
+  return {value:new Date((start+25200)*1000).toISOString().slice(0,10),annual:false,kind,start,end:start+(kind==='week'?7:1)*86400};
+ }
  if(annual?!/^\d{4}$/.test(value)||value<'2000'||value>'2100':!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)||value<'2000-01'||value>'2100-12')return null;
  const [y,mo=1]=value.split('-').map(Number);
  return {value,annual,start:Date.UTC(y,mo-1,1)/1000-25200,end:Date.UTC(y,annual?12:mo,1)/1000-25200};
@@ -69,7 +77,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const attendance=(await db.prepare("WITH e AS (SELECT actor_id,action,created_at,LEAD(created_at) OVER(PARTITION BY actor_id ORDER BY created_at,id) AS next_at FROM audit_events WHERE action IN ('worker:attendance:on','worker:attendance:off') AND actor_id=target_id AND created_at<=?) SELECT actor_id,SUM(MAX(0,MIN(COALESCE(next_at,?),?,?)-MAX(created_at,?))) AS seconds FROM e WHERE action='worker:attendance:on' AND created_at<? GROUP BY actor_id").bind(t,t,end,t,start,end).all()).results;
   const assignments=(await db.prepare("SELECT actor_id,COUNT(DISTINCT target_id) AS n FROM audit_events WHERE action='order:auto_assign' AND created_at>=? AND created_at<? GROUP BY actor_id").bind(start,end).all()).results;
   const active=(await db.prepare("SELECT assigned_to,COUNT(*) AS n FROM orders WHERE status IN ('claimed','confirmed','processing') AND assigned_to IS NOT NULL GROUP BY assigned_to").all()).results;
-  const result={month,...(annual?{period:'year',year:month}:{}),counts,workers:workers.map(w=>({...w,attendance_seconds:attendance.find(a=>a.actor_id===w.id)?.seconds??0,auto_assigned:assignments.find(a=>a.actor_id===w.id)?.n??0,active:active.find(a=>a.assigned_to===w.id)?.n??0}))};
+  const result={month,...(annual?{period:'year',year:month}:period.kind?{period:period.kind,start,end}:{}),counts,workers:workers.map(w=>({...w,attendance_seconds:attendance.find(a=>a.actor_id===w.id)?.seconds??0,auto_assigned:assignments.find(a=>a.actor_id===w.id)?.n??0,active:active.find(a=>a.assigned_to===w.id)?.n??0}))};
   if(owner(user)){
    const completed=await db.prepare('SELECT COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<?').bind(start,end).first();
    const cost=await db.prepare('SELECT COALESCE(SUM(amount),0) AS expenses FROM operating_expenses WHERE created_at>=? AND created_at<?').bind(start,end).first();
