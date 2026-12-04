@@ -56,3 +56,13 @@ test('financial migration requires active live freeze and candidate maintenance'
   await assert.rejects(()=>requireMigrationFreeze(config,async()=>Response.json({...ready,...patch})),/Live production maintenance/);
  await assert.rejects(()=>requireMigrationFreeze(config,async()=>new Response('',{status:503})),/health unavailable/);
 });
+
+
+test('backup diagnostics distinguish mismatches without echoing supplied private values',()=>{
+ const secret='untrusted-private-evidence-value';
+ for(const [patch,expected] of [[{database_id:secret},/different database binding/],[{migration_digest:secret},/migration digest/],[{pending_migrations:[secret]},/migration list/],[{backup_sha256:secret},/ciphertext checksum/],[{isolated_restore_verified:false},/Isolated restore/],[{isolated_upgrade_rehearsed:false},/schema upgrade rehearsal/],[{verified_at:secret},/recent/]]){
+  assert.throws(()=>check({...evidence,...patch}),error=>expected.test(error.message)&&!error.message.includes(secret));
+ }
+ assert.throws(()=>check(null),/missing or invalid JSON/);
+ assert.throws(()=>check([]),/missing or invalid JSON/);
+});

@@ -20,18 +20,25 @@ export function pendingFinancialMigrations(files,applied){
  if(ordered.some(x=>Number(x.slice(0,4))>=16)&&ordered.some(x=>Number(x.slice(0,4))<16&&!actual.includes(x)))throw Error('Migration inventory diverged: baseline not applied');
  return ordered.slice(actual.length).filter(x=>Number(x.slice(0,4))>=16);
 }
+// Only fixed, non-secret diagnostics may be emitted by the CLI.
+class EvidenceGateError extends Error {}
+const evidenceFailure=message=>{throw new EvidenceGateError(message);};
 export function verifyEvidence(evidence,{databaseId,pending,digest,now=Date.now()}){
  if(!pending.length)return;
- if(!evidence||evidence.database_id!==databaseId||evidence.migration_digest!==digest||
-    !sha(evidence.backup_sha256)||!Array.isArray(evidence.pending_migrations)||
-    JSON.stringify(evidence.pending_migrations)!==JSON.stringify(pending)||
-    evidence.external_encrypted_copy!==true||evidence.isolated_restore_verified!==true||
-    evidence.independent_totals_matched!==true||evidence.attachment_checksums_matched!==true||
-    evidence.isolated_upgrade_rehearsed!==true||!(/^[a-f0-9]{40}$/).test(evidence.rehearsal_candidate_sha||''))
-  throw Error('Owner-approved encrypted backup and restore evidence required');
+ if(!evidence||typeof evidence!=='object'||Array.isArray(evidence))evidenceFailure('Owner-approved encrypted backup and restore evidence required: missing or invalid JSON.');
+ if(evidence.database_id!==databaseId)evidenceFailure('Backup evidence is for a different database binding.');
+ if(evidence.migration_digest!==digest)evidenceFailure('Backup evidence migration digest does not match the exact pending SQL.');
+ if(!Array.isArray(evidence.pending_migrations)||JSON.stringify(evidence.pending_migrations)!==JSON.stringify(pending))evidenceFailure('Backup evidence pending migration list does not match.');
+ if(!sha(evidence.backup_sha256))evidenceFailure('Backup ciphertext checksum is missing or invalid.');
+ if(evidence.external_encrypted_copy!==true)evidenceFailure('External encrypted backup is not attested.');
+ if(evidence.isolated_restore_verified!==true)evidenceFailure('Isolated restore is not attested.');
+ if(evidence.independent_totals_matched!==true)evidenceFailure('Independent financial totals reconciliation is not attested.');
+ if(evidence.attachment_checksums_matched!==true)evidenceFailure('Attachment checksum reconciliation is not attested.');
+ if(evidence.isolated_upgrade_rehearsed!==true)evidenceFailure('Isolated schema upgrade rehearsal is not attested.');
+ if(!(/^[a-f0-9]{40}$/).test(evidence.rehearsal_candidate_sha||''))evidenceFailure('Rehearsal candidate commit is missing or invalid.');
  const time=Date.parse(evidence.verified_at);
  if(!Number.isFinite(time)||time>now||now-time>24*60*60*1000)
-  throw Error('Backup restore evidence must be recent (24 hours)');
+  evidenceFailure('Backup restore evidence must be recent (24 hours)');
 }
 // Check both the existing live Worker and the intended deployment. An owner
 // attestation alone is not evidence that the public write freeze is active.
@@ -72,5 +79,5 @@ async function main(){
  console.log('Owner backup/restore attestation accepted for exact pending migrations. Independent restore remains owner responsibility.');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{await main();}catch{console.error('Financial migration blocked: verify production migration inventory and owner-approved recent encrypted backup/restore evidence. See v4/RELEASE-GATE.md.');process.exitCode=1;}
+ try{await main();}catch(error){console.error('Financial migration blocked: '+(error instanceof EvidenceGateError?error.message:'verify production migration inventory, target binding and active maintenance freeze.')+' See v4/RELEASE-GATE.md.');process.exitCode=1;}
 }
