@@ -21,7 +21,7 @@ function fixture(){
  INSERT INTO order_work VALUES('order','worker');
  `);
  const transition=(role,actor,from='confirmed',to='processing',assignee='worker')=>
-  Number(db.prepare(ORDER_TRANSITION_SQL).run(to,1,'order',from,assignee,to,to,to,role,actor,role,actor,role,actor,actor).changes);
+  Number(db.prepare(ORDER_TRANSITION_SQL).run(to,1,'order',from,assignee,to,to,to,role,actor,role,actor,to,role,actor,to,actor).changes);
  return {db,transition};
 }
 test('A74 denies cross-worker status updates and stale roles',()=>{
@@ -73,5 +73,14 @@ test('finance integration denies cancellation after a partial receipt arrives',(
  const {db,transition:t}=fixture();try{
  db.exec("UPDATE order_finance SET state='pending'; INSERT INTO order_receipts VALUES('order')");
  assert.equal(t('owner','owner','confirmed','cancelled'),0);
+ }finally{db.close();}
+});
+
+
+test('stage 05 atomic completion is owner-only even with paid order and valid work',()=>{
+ const {db,transition:t}=fixture();try{
+ db.exec("UPDATE orders SET status='processing'; INSERT INTO users VALUES('seller','seller'),('customer','customer')");
+ for(const [role,id] of [['management','manager'],['worker','worker'],['seller','seller'],['customer','customer']])assert.equal(t(role,id,'processing','completed'),0,role);
+ assert.equal(t('owner','owner','processing','completed'),1);
  }finally{db.close();}
 });

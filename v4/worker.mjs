@@ -29,7 +29,15 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const redirect=(path,cookies=[])=>{const h=new Headers({'location':path,'cache-control':'no-store','referrer-policy':'no-referrer'});for(const c of cookies)h.append('set-cookie',c);return new Response(null,{status:303,headers:h});};
 const err=(message,status)=>json({error:message},status);
 const validId=s=>typeof s==='string'&&/^\d{17,20}$/.test(s);
-export function roleFor(user,env,membership){return explicitOwner(user.id,env)||discordOwnerRole(membership)?'owner':user.role==='owner'?'customer':user.role;}
+export function roleFor(user,env,membership){
+ if(explicitOwner(user.id,env)||discordOwnerRole(membership))return 'owner';
+ if(user.role==='owner')return 'customer';
+ // A confirmed Discord role removal immediately restricts an existing session.
+ // An unavailable lookup preserves the bounded OAuth-verified worker session;
+ // bot mutations and automatic dispatch still require live worker verification.
+ if(user.role==='worker'&&(membership?.status===403||membership?.status===200&&!discordWorkerRole(membership)))return 'customer';
+ return user.role;
+}
 async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return roleFor(user,env,membership);}
 async function ownerTarget(id,env){if(explicitOwner(id,env))return true;if(!env.DISCORD_MEMBERSHIP_BOT_TOKEN)return false;const m=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return m.status===503?null:discordOwnerRole(m);}
 const teamRoleSql="CASE WHEN EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) THEN 'management' ELSE u.role END AS role";
@@ -41,6 +49,7 @@ export function estimateOrder(id,quantity){
  return {service_id:id,quantity,catalog_price:service.price,estimate:fixed===null?null:fixed*quantity};
 }
 export function mayTransition(role,assigned,actor,from,to){
+ if(to==='completed'&&role!=='owner')return false;
  if(overseesOrders(role))return ({requested:['cancelled'],claimed:['confirmed','cancelled'],confirmed:['processing','cancelled'],processing:['completed','cancelled']})[from]?.includes(to)||false;
  return role==='worker'&&assigned===actor&&from==='confirmed'&&to==='processing';
 }
@@ -265,7 +274,7 @@ async function handle(r,env){
   if(b.status==='cancelled'&&order.payment_state==='paid')return err('Order sudah dibayar. Memerlukan proses refund manual.',409);
   if(b.status==='cancelled'&&order.received_amount>0)return err('Dana sudah diterima. Refund diperlukan.',409);
   if(b.status==='cancelled'&&order.payment_claimed)return err('Laporan pembayaran sedang menunggu pemeriksaan owner.',409);
-  const results=await env.DB.batch([env.DB.prepare(ORDER_TRANSITION_SQL).bind(b.status,t,id,order.status,order.assigned_to,b.status,b.status,b.status,user.role,user.id,user.role,user.id,user.role,user.id,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,'status:'+order.status+'->'+b.status,id,t)]);
+  const results=await env.DB.batch([env.DB.prepare(ORDER_TRANSITION_SQL).bind(b.status,t,id,order.status,order.assigned_to,b.status,b.status,b.status,user.role,user.id,user.role,user.id,b.status,user.role,user.id,b.status,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,'status:'+order.status+'->'+b.status,id,t)]);
   return results[0].meta.changes?json({ok:true}):err('Status sudah berubah.',409);
  }
  if(p.endsWith('/ticket')){const linked=await ticketLinks({p,m,user,env,bot,r,readBody:body});if(linked)return linked;}
