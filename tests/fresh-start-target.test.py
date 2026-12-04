@@ -16,6 +16,17 @@ class Tests(unittest.TestCase):
         for args in [(s,s,n,inventory),(s,t,"nexoraid-v4",inventory),(s,t,n,inventory[:1])]:
             with self.assertRaises(ValueError):
                 target.verify_target_identity(*args)
+    def test_repeat_fresh_start_validates_previous_fresh_source(self):
+        s="00000000-0000-4000-8000-000000000001"
+        t="00000000-0000-4000-8000-000000000002"
+        name="nexoraid-v4-fresh-20261204-120000"
+        inventory=[{"uuid":s,"name":"nexoraid-v4-fresh-20261201"},{"uuid":t,"name":name}]
+        target.verify_target_identity(s,t,name,inventory)
+        for invalid in ("unrelated-db","nexoraid-v4-fresh-invalid"):
+            with self.assertRaises(ValueError):
+                target.verify_target_identity(s,t,name,[{"uuid":s,"name":invalid},inventory[1]])
+        with self.assertRaises(ValueError):
+            target.verify_target_identity(s,s,inventory[0]["name"],inventory)
     def test_target_configuration_and_operational_emptiness(self):
         with contextlib.closing(target.bundle.fixture()) as db,contextlib.closing(target.bundle.fixture()) as expected:
             migration_names=sorted(p.name for p in (target.ROOT/"v4/migrations").glob("*.sql"))
