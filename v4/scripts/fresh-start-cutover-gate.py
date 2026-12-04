@@ -131,12 +131,15 @@ def main():
         backup.verify_live_freeze()
         binding=config["d1_databases"][0]
         target.verify_target_identity(live_id,ident,binding["database_name"],inventory)
+        source_name=next(d["name"] for d in inventory if (d.get("uuid") or d.get("id"))==live_id)
+        if evidence.get("source_name", "nexoraid-v4")!=source_name:
+            raise ValueError("Source provider identity changed")
         migrations=sorted(p.name for p in (ROOT/"v4/migrations").glob("*.sql"))
         expected=set(bundle.CONFIG)|bundle.TRANSIENT|bundle.ORDERS|bundle.REVIEW
         with tempfile.TemporaryDirectory(prefix="fresh-source-readonly-") as tmp:
             path=pathlib.Path(tmp)/"wrangler.json"
-            path.write_text(json.dumps({"name":"nexoraid-fresh-source-readonly","compatibility_date":"2026-10-01","d1_databases":[{"binding":"DB","database_name":"nexoraid-v4","database_id":live_id}]}))
-            sq=lambda sql:target.remote_query(path,"nexoraid-v4",sql)
+            path.write_text(json.dumps({"name":"nexoraid-fresh-source-readonly","compatibility_date":"2026-10-01","d1_databases":[{"binding":"DB","database_name":source_name,"database_id":live_id}]}))
+            sq=lambda sql:target.remote_query(path,source_name,sql)
             dq=lambda sql:target.remote_query(backup.CONFIG,binding["database_name"],sql)
             compare(sq,dq,evidence,migrations,expected)
         backup.verify_live_freeze()
