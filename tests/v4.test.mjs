@@ -80,12 +80,13 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await call('worker','workspace/presence',{available:false})).status,200);
   assert.equal((await call('worker','orders/'+id+'/claim',{})).status,409);
   assert.equal((await call('worker','workspace/presence',{available:true})).status,200);
-  assert.deepEqual(await (await call('worker','workspace/presence')).json(),{available:true,persistent:true,expires_at:null});
+  assert.deepEqual(await (await call('worker','workspace/presence')).json(),{available:true,persistent:true,expires_at:null,capacity:1,active_tickets:0});
   assert.equal((await call('worker','workspace/presence',{available:true})).status,200);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE actor_id=? AND action='worker:attendance:on'").get(ids.worker).n,1);
   assert.equal((await call('customer','workspace/presence',{available:true})).status,403);
   assert.equal((await call('worker','orders/'+id+'/claim',{})).status,200);
   assert.equal((await call('worker','orders/'+id+'/claim',{})).status,409);
+  assert.equal((await(await call('worker','workspace/presence')).json()).active_tickets,1);
   const deadline=Math.floor(Date.now()/1000)+3600;
   assert.equal((await call('management','collaboration/orders/'+id+'/plan',{priority:'high',due_at:deadline})).status,200);
   assert.equal((await call('customer','collaboration/orders/'+id+'/message',{visibility:'internal',message:'Private'})).status,403);

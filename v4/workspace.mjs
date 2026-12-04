@@ -1,4 +1,4 @@
-import {activePresence,PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
+import {activePresence,PRESENCE_TTL,persistentPresenceSQL,workerCapacitySQL} from './worker-dispatch.mjs';
 // Workspace records are manual attestations; no bank transfer or payment gateway is called.
 const staff=u=>['owner','management'].includes(u.role),owner=u=>u.role==='owner';
 const idRe=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -96,7 +96,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/workspace/presence'&&(get||post)){
   if(user.role!=='worker')return deny();
-  if(get){const row=await db.prepare('SELECT p.available,p.updated_at,'+persistentPresenceSQL('p')+' AS persistent FROM worker_presence p WHERE worker_id=?').bind(user.id).first();const available=activePresence(row,t),persistent=available&&Boolean(row?.persistent);return json({available,persistent,expires_at:available&&!persistent?row.updated_at+PRESENCE_TTL:null});}
+  if(get){const row=await db.prepare('SELECT p.available,p.updated_at,'+persistentPresenceSQL('p')+' AS persistent FROM worker_presence p WHERE worker_id=?').bind(user.id).first();const available=activePresence(row,t),persistent=available&&Boolean(row?.persistent);const load=await db.prepare("SELECT "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity,(SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active_tickets FROM users u WHERE u.id=?").bind(user.id).first();if(!load)return deny();return json({available,persistent,expires_at:available&&!persistent?row.updated_at+PRESENCE_TTL:null,...load});}
   const b=await readBody(r);if(typeof b?.available!=='boolean')return err('Status tidak valid.');
   // Idempotent repeated ON/OFF does not restart attendance or fairness counters.
   await db.batch([

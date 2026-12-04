@@ -30,10 +30,10 @@ presenceBusy=true;panel.hidden=false;if(!panel.childElementCount)panel.replaceCh
 try{
 const p=await api('workspace/presence');if(sessionInvalid)return;
 if(typeof p.available!=='boolean')throw Error('Status kesiapan tidak valid.');
-const fingerprint=JSON.stringify([p.available,p.persistent,p.expires_at]);
+const fingerprint=JSON.stringify(p);
 if(presenceFingerprint===fingerprint)return;
 presenceFingerprint=fingerprint;
-panel.replaceChildren(node('strong',p.available?'ON — Siap menerima order':'OFF — Tidak menerima order otomatis'),node('p',p.persistent?'Aktif hingga absen keluar.':p.available?'Status lama. Absen masuk kembali.':'Absen masuk untuk menerima order.'));
+panel.replaceChildren(node('strong',(p.available?'ON':'OFF')+(p.capacity?' · '+p.active_tickets+'/'+p.capacity+' tiket aktif':'')),node('p',p.persistent?'Aktif hingga absen keluar.':p.available?'Absen masuk kembali.':'Absen masuk untuk order baru.'));
 const changePresence=async available=>{
 if(presenceBusy)return;
 presenceBusy=true;
