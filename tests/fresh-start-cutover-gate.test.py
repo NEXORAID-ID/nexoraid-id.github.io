@@ -17,6 +17,11 @@ class GateTests(unittest.TestCase):
         c={"name":"nexoraid-v4","vars":{"PUBLIC_ORIGIN":"https://nexoraid-v4.nexoraid.workers.dev","RELEASE_SHA":"a"*40,"MAINTENANCE_MODE":"true"},"d1_databases":[{"binding":"DB","database_id":new,"database_name":"nexoraid-v4-fresh-20261201"}]}
         e={"prepared":True,"production_changed":False,"confirmed_trial":True,"confirmed_freeze":True,"source_id":old,"target_id":new,"target_name":"nexoraid-v4-fresh-20261201","candidate_sha":"a"*40,"backup_sha256":"b"*64,"source_config_sha256":"c"*64,"source_trial_sha256":"d"*64,"verified_at":now.isoformat()}
         self.assertTrue(gate.decision(c,old,e,now))
+        archive={**e,"confirmed_trial":False,"confirmed_archive":True,"source_durable_sha256":"e"*64,"target_opening_sha256":"f"*64}
+        self.assertTrue(gate.decision(c,old,archive,now))
+        for invalid in ({**archive,"confirmed_trial":True},{**archive,"source_durable_sha256":""}):
+            with self.assertRaises(ValueError):
+                gate.decision(c,old,invalid,now)
         self.assertFalse(gate.decision(c,new,None,now))
         for evidence in [None,{**e,"candidate_sha":"f"*40},{**e,"source_id":new},{**e,"verified_at":(now-timedelta(days=2)).isoformat()}]:
             with self.assertRaises(ValueError):

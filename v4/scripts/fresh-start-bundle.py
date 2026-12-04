@@ -2,6 +2,8 @@
 import argparse
 import contextlib
 import hashlib
+import importlib.util
+import time
 import json
 import os
 import pathlib
@@ -10,6 +12,9 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("archive",ROOT/"scripts/fresh-start-archive.py")
+archive=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(archive)
 CONFIG = ("users", "management_grants", "account_suspensions", "catalog_overrides", "service_policies", "rental_capacity", "suppliers", "saved_services")
 TRANSIENT = {"sessions", "session_metadata", "worker_presence", "api_rate_limits", "notification_reads", "customer_cart_drafts"}
 ORDERS = {"orders", "order_finance", "order_work", "order_settlements", "support_cases", "payment_claims", "order_reviews", "order_refunds", "order_ticket_links", "rejected_payment_claims", "order_attachments", "order_messages", "order_plans", "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox", "rental_reservations", "order_policy_snapshots", "order_receipts", "receipt_refunds", "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis", "order_worker_handoffs"}
@@ -35,9 +40,15 @@ def count(db, name):
 def rows(db, name):
     return db.execute(f'SELECT * FROM "{name}" ORDER BY rowid').fetchall()
 
-def config_bundle(source_sql, *, confirm_trial, discard_trial_audit):
-    if not confirm_trial:
-        raise ValueError("Explicit trial classification required")
+def config_bundle(source_sql, *, confirm_trial, discard_trial_audit, archive_approval=None, opening_actor=None, now=None):
+    real=archive_approval is not None
+    if bool(confirm_trial)==real:
+        raise ValueError("Choose explicit trial OR reconciled real archive")
+    if real:
+        amount,reference=archive.approval(archive_approval)
+        at=int(time.time()) if now is None else now
+        if not isinstance(opening_actor,str) or type(at) is not int or at<0:
+            raise ValueError("Opening actor and time required")
     with contextlib.closing(sqlite3.connect(":memory:")) as source, contextlib.closing(fixture()) as target:
         source.set_authorizer(lambda action, *_: sqlite3.SQLITE_DENY if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH) else sqlite3.SQLITE_OK)
         source.executescript(source_sql)
@@ -48,10 +59,15 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit):
             raise ValueError("Unclassified schema")
         if source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
             raise ValueError("Active orders require resolution")
-        if any(count(source, t) for t in REVIEW - {"audit_events"}):
-            raise ValueError("Nonempty financial review tables require separate migration")
-        if count(source, "audit_events") and not discard_trial_audit:
-            raise ValueError("Audit classification required")
+        if real:
+            source.row_factory=sqlite3.Row
+            archive.require_ready(lambda q:[dict(r) for r in source.execute(q)],at)
+            source.row_factory=None
+        else:
+            if any(count(source, t) for t in REVIEW - {"audit_events"}):
+                raise ValueError("Nonempty financial review tables require separate migration")
+            if count(source, "audit_events") and not discard_trial_audit:
+                raise ValueError("Audit classification required")
         before = {t:count(source,t) for t in found}
         statements = []
         for table in CONFIG:
@@ -62,13 +78,17 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit):
             quoted = ",".join('quote("'+n+'")' for n in cols)
             for values in source.execute(f'SELECT {quoted} FROM "{table}" ORDER BY rowid'):
                 statements.append(f'INSERT INTO "{table}" ({names}) VALUES ({",".join(values)});')
+        if real:
+            # Owner declares actual available business cash, not inferred receipts.
+            quoted=source.execute("SELECT quote(?),quote(?)",(reference,opening_actor)).fetchone()
+            statements.append(f"INSERT INTO cash_opening VALUES(1,{amount},{at},{quoted[0]},{quoted[1]},{at});")
         sql = "\n".join(statements) + "\n"
         target.executescript(sql)
         checked(target)
         for table in CONFIG:
             if rows(target,table)!=rows(source,table):
                 raise ValueError("Configuration replay mismatch")
-        if any(count(target,t) for t in TRANSIENT | ORDERS | REVIEW):
+        if any(count(target,t) for t in (TRANSIENT | ORDERS | REVIEW)-({"cash_opening"} if real else set())) or (real and count(target,"cash_opening")!=1):
             raise ValueError("Unexpected operational rows")
         if {t:count(source,t) for t in found}!=before:
             raise ValueError("Source changed")

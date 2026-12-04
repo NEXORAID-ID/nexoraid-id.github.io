@@ -43,8 +43,8 @@ read -rp "Have you saved and checked the recovery key outside Codespaces? Type K
 [[ "$answer" == KEY-SAVED ]] || exit 1
 read -rp "Confirm all writers stopped and maintenance remains enabled. Type FROZEN: " answer
 [[ "$answer" == FROZEN ]] || exit 1
-read -rp "Confirm existing orders, related trial audit history and undelivered trial queue may be excluded from the new ledger. Original DB and Discord channels are retained. Type TRIAL-ONLY: " answer
-[[ "$answer" == TRIAL-ONLY ]] || exit 1
+read -rp "Classify frozen source: TRIAL-ONLY (only verified tests) or ARCHIVE-RECONCILED (real transactions resolved and archived): " mode
+[[ "$mode" == TRIAL-ONLY || "$mode" == ARCHIVE-RECONCILED ]] || exit 1
 work="$(mktemp -d "$state/fresh-start.XXXXXXXX")"
 gh release download "$tag" --repo "$backup_repo" --pattern '*.sql.age' --dir "$work"
 shopt -s nullglob
@@ -53,6 +53,16 @@ assets=("$work"/*.sql.age)
 expected="$(jq -er '.backup_sha256' "$evidence")"
 actual="$(sha256sum "${assets[0]}" | cut -d' ' -f1)"
 [[ "$actual" == "$expected" ]] || { echo "Backup hash mismatch."; exit 1; }
+classify=(--confirm-all-orders-trial --confirm-audit-trial --confirm-trial-queue)
+if [[ "$mode" == ARCHIVE-RECONCILED ]]; then
+  read -rp "Confirm all real obligations settled, actual cash reconciled, old archive accessible, historical warranties/support honored and ticket archives verified. Type ARCHIVE-READY: " answer
+  [[ "$answer" == ARCHIVE-READY ]] || exit 1
+  read -rp "Verified actual opening business cash (rupiah, digits): " opening
+  [[ "$opening" =~ ^(0|[1-9][0-9]{0,11})$ ]] || exit 1
+  read -rp "Non-secret reconciliation reference (4-80 characters, no bank/account details): " opening_ref
+  jq -n --arg backup "$expected" --argjson amount "$opening" --arg ref "$opening_ref" '{backup_sha256:$backup,opening_amount:$amount,opening_reference:$ref,confirmed_reconciled:true,confirmed_historical_support:true,confirmed_ticket_archive:true,confirmed_archive_access:true}' > "$work/archive-approval.json"
+  classify=(--archive-approval "$work/archive-approval.json")
+fi
 target_name="${FRESH_TARGET_NAME:-nexoraid-v4-fresh-$(TZ=Asia/Jakarta date +%Y%m%d-%H%M%S)}"
 [[ "$target_name" =~ ^nexoraid-v4-fresh-[0-9]{8}(-[a-z0-9]{1,12})?$ && "$target_name" != "$D1_DATABASE_NAME" ]] || { echo "Choose a separate target database."; exit 1; }
 echo "Selected separate Fresh Start target: $target_name"
@@ -71,7 +81,7 @@ fi
 SITE_URL="$PUBLIC_ORIGIN" npm run build
 node v4/scripts/prepare.mjs
 python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
-args=(--backup "${assets[0]}" --evidence "$evidence" --identity "$key" --output "$work/fresh-start-evidence.json" --target-name "$target_name" --target-id "$target_id" --confirm-all-orders-trial --confirm-audit-trial --confirm-trial-queue --confirm-write-freeze)
+args=(--backup "${assets[0]}" --evidence "$evidence" --identity "$key" --output "$work/fresh-start-evidence.json" --target-name "$target_name" --target-id "$target_id" "${classify[@]}" --confirm-write-freeze)
 python3 v4/scripts/fresh-start-target.py "${args[@]}"
 read -rp "Prepare ONLY the separate empty database? Type PREPARE-TARGET: " answer
 [[ "$answer" == PREPARE-TARGET ]] || exit 1

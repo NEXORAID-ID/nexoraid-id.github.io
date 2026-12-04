@@ -18,6 +18,7 @@ target=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(target)
 backup=target.backup
 bundle=target.bundle
+archive=bundle.archive
 HEX=re.compile(r"[0-9a-f]{64}")
 SHA=re.compile(r"[0-9a-f]{40}")
 
@@ -69,8 +70,13 @@ def decision(config,live_id,evidence,now=None):
     if not target.TARGET.fullmatch(name) or config["vars"].get("MAINTENANCE_MODE")!="true":
         raise ValueError("Unexpected binding change")
     e=evidence
-    if not isinstance(e,dict) or any(e.get(k) is not True for k in ("prepared","confirmed_trial","confirmed_freeze")) or e.get("production_changed") is not False:
+    if not isinstance(e,dict) or any(e.get(k) is not True for k in ("prepared","confirmed_freeze")) or e.get("production_changed") is not False:
         raise ValueError("Owner cutover evidence required")
+    real=e.get("confirmed_archive") is True
+    if (e.get("confirmed_trial") is True)==real:
+        raise ValueError("Exclusive trial or reconciled archive approval required")
+    if real and any(not HEX.fullmatch(e.get(k,"")) for k in ("source_durable_sha256","target_opening_sha256")):
+        raise ValueError("Archive evidence hashes required")
     if e.get("source_id","").lower()!=live_id.lower() or e.get("target_id","").lower()!=ident.lower() or e.get("target_name")!=name or e.get("candidate_sha")!=config["vars"].get("RELEASE_SHA"):
         raise ValueError("Cutover identity or SHA mismatch")
     if not SHA.fullmatch(e.get("candidate_sha","")) or any(not HEX.fullmatch(e.get(k,"")) for k in ("backup_sha256","source_config_sha256","source_trial_sha256")):
@@ -93,8 +99,16 @@ def compare(source_q,dest_q,e,migrations,expected):
         raise ValueError("Target migration mismatch")
     sc=target.counts(source_q,source_names-bundle.TRANSIENT)
     dc=target.counts(dest_q,expected)
-    if sc!=e.get("source_counts") or dc!=e.get("target_counts") or any(sc[t] for t in bundle.REVIEW-{"audit_events"}) or any(dc[t] for t in expected-set(bundle.CONFIG)):
+    real=e.get("confirmed_archive") is True
+    allowed=set(bundle.CONFIG)|({"cash_opening"} if real else set())
+    if sc!=e.get("source_counts") or dc!=e.get("target_counts") or any(dc[t] for t in expected-allowed):
         raise ValueError("Cutover row count mismatch")
+    if real:
+        archive.require_ready(source_q)
+        if dc["cash_opening"]!=1 or target.row_digest(dest_q,["cash_opening"])!=e.get("target_opening_sha256") or archive.fingerprint(source_q,sc)!=e.get("source_durable_sha256"):
+            raise ValueError("Historical source or opening cash changed")
+    elif any(sc[t] for t in bundle.REVIEW-{"audit_events"}):
+        raise ValueError("Financial review required")
     if source_q("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
         raise ValueError("Active orders")
     config_hash=target.row_digest(source_q,bundle.CONFIG)

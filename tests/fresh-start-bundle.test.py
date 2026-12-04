@@ -36,5 +36,28 @@ class BundleTests(unittest.TestCase):
                 bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=True,discard_trial_audit=True)
         finally:
             db.close()
+    def test_reconciled_archive_preserves_opening_cash_and_blocks_active_obligations(self):
+        db=bundle.fixture()
+        approval={"backup_sha256":"a"*64,"opening_amount":120000,"opening_reference":"owner-verified-opening","confirmed_reconciled":True,"confirmed_historical_support":True,"confirmed_ticket_archive":True,"confirmed_archive_access":True}
+        try:
+            db.executescript("INSERT INTO users VALUES('o','Owner','customer',1); INSERT INTO cash_opening VALUES(1,100000,1,'historic','o',1);")
+            sql,report=bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=False,discard_trial_audit=False,archive_approval=approval,opening_actor="o",now=200)
+            target=bundle.fixture()
+            try:
+                target.executescript(sql)
+                self.assertEqual(target.execute("SELECT amount FROM cash_opening").fetchone(),(120000,))
+                self.assertEqual(bundle.count(target,"orders"),0)
+                self.assertEqual(bundle.count(db,"cash_opening"),1)
+            finally:
+                target.close()
+            db.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('active','o','gta-heist',1,'Rp100000',1,1)")
+            with self.assertRaises(ValueError):
+                bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=False,discard_trial_audit=False,archive_approval=approval,opening_actor="o",now=200)
+            db.execute("UPDATE orders SET status='cancelled' WHERE id='active'")
+            db.execute("INSERT INTO investor_capital VALUES('capital','Investor',1000,'capital-ref',2,'o')")
+            with self.assertRaises(ValueError):
+                bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=False,discard_trial_audit=False,archive_approval=approval,opening_actor="o",now=200)
+        finally:
+            db.close()
 if __name__=="__main__":
     unittest.main()
