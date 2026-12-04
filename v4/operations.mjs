@@ -143,7 +143,17 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(preorder&&b.supplier_confirmed!==true)return err('Konfirmasi ketersediaan, hak distribusi, biaya aktual dan syarat pemasok sebelum menerbitkan tagihan.',400);
   const kind=financeKind(order.service_id),amount=b.amount,fee=order.service_fee||0;
   if(!Number.isSafeInteger(amount)||amount<1||amount>999999999-fee||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
-  if(!['claimed','confirmed','processing'].includes(order.status))return err('Order harus sudah diambil penjoki.',409);
+  // New canonical pre-orders and other manual-price services receive an Owner
+  // quote before assignment. Quote and immutable direct-payment marker are atomic.
+  const paymentFirst=directCheckoutEnabled(env)&&order.status==='requested'&&!order.assigned_to&&Boolean(await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first());
+  if(paymentFirst){
+   if(user.role!=='owner')return err('Hanya Owner dapat menerbitkan tagihan sebelum penugasan.',403);
+   if(order.payment_claimed||order.received_amount||order.payment_state)return err('Tagihan atau dana sudah tercatat.',409);
+   const statement=db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) SELECT o.id,?,?,?,? FROM orders o WHERE o.id=? AND o.status='requested' AND o.assigned_to IS NULL AND EXISTS(SELECT 1 FROM web_ticket_outbox q WHERE q.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) ON CONFLICT(order_id) DO NOTHING").bind(amount+fee,kind,user.id,t,id);
+   const marker=db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'invoice:direct_checkout',?,? WHERE changes()=1").bind(user.id,id,t);
+   return mutate(db,statement,user.id,preorder?'invoice:quote_supplier_confirmed':'invoice:quote_owner_confirmed',id,t,[marker]);
+  }
+  if(!['claimed','confirmed','processing'].includes(order.status))return err('Order menunggu tagihan atau penugasan.',409);
   if(kind==='seller'&&await db.prepare('SELECT 1 FROM seller_order_fees WHERE order_id=? AND amount>?').bind(id,amount).first())return err('Invoice tidak boleh lebih kecil dari fee seller.',409);
   if(order.received_amount>0)return err('Invoice terkunci setelah dana diterima.',409);
   if(order.payment_claimed)return err('Invoice dikunci karena ada laporan pembayaran. Owner harus meninjau laporan dahulu.',409);

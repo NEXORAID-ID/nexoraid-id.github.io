@@ -26,7 +26,7 @@ export function createPortalApi({isExpired,expiredError,hasUser,expireSession,is
 export function shouldClearPendingCheckout({sent,retry,error}){
  return !retry&&(!sent||([400,403,409,429].includes(error?.status)&&error.validError===true&&!String(error.message).includes('ID permintaan sudah')));
 }
-// Do not discard a persisted request on a malformed or mismatched success response.
+// Keep uncertain requests.
 export function validateCheckoutReceipt(result,items,{single=false}={}){
  const fail=()=>{throw Error('Respons pesanan belum dapat dipastikan.');};
  if(!Array.isArray(items)||items.length<1||items.length>5||(single&&items.length!==1)||items.some(x=>typeof x?.service_id!=='string'||!x.service_id.trim()||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99))fail();
@@ -42,7 +42,7 @@ export function validateCheckoutReceipt(result,items,{single=false}={}){
  return result;
 }
 
-// A monotonically increasing ticket prevents A→B→A responses from overwriting a newer view.
+// Fence stale navigation responses.
 export function latestRequest(){let sequence=0;return ()=>{const ticket=++sequence;return ()=>ticket===sequence;};}
 
 export function checkoutPricingPreview(pricing){
@@ -53,7 +53,7 @@ export function checkoutPricingPreview(pricing){
  return ' Estimasi saja (bukan tagihan): subtotal '+rupiah(known_subtotal)+(unknown_count?' + '+unknown_count+' penawaran tertunda':'')+'; biaya layanan '+rupiah(service_fee)+'; total '+(total===null?'menunggu penawaran':rupiah(total))+'.';
 }
 
-// Storefront handoff accepts only public identifiers and bounded quantities. It is not an order or price quote.
+// Public IDs and bounded quantities only.
 export function parseStorefrontCart(raw){
  if(typeof raw!=='string'||raw.length>2048)return null;
  try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length<1||rows.length>5||rows.some(x=>!x||Object.keys(x).length!==2||typeof x.service_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(x.service_id)||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99)||new Set(rows.map(x=>x.service_id)).size!==rows.length)return null;return rows.map(x=>({service_id:x.service_id,quantity:x.quantity}));}catch{return null;}
@@ -65,7 +65,7 @@ export function storefrontView(value){return ['orders','account','shop','notific
 // Compare by service and quantity, independent of display order; never merge quantities implicitly.
 export function sameStorefrontCart(a,b){return a.length===b.length&&a.every(x=>b.some(y=>y.service_id===x.service_id&&y.quantity===x.quantity));}
 
-// Only clear an unchanged public basket after a matching, confirmed order receipt.
+// Clear only a confirmed, unchanged basket.
 export function confirmedBasketRemoval(raw,submitted,source){
  if(!source||typeof raw!=='string'||!Array.isArray(submitted)||!submitted.length)return null;
  try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length!==submitted.length||rows.some(x=>!x||typeof x.id!=='string'||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99)||new Set(rows.map(x=>x.id)).size!==rows.length)return null;
@@ -80,5 +80,5 @@ export function customerOrderStep(o){
  if(o.payment_state==='paid')return {step:3,label:'Pembayaran terverifikasi',hint:o.direct_checkout&&o.status==='requested'?'Menunggu penjoki ON yang sedang tidak sibuk.':'Tim akan melanjutkan pengerjaan.'};
  if(o.payment_claimed)return {step:2,label:'Menunggu verifikasi pembayaran',hint:'Laporan diterima. Jangan transfer lagi sebelum diperiksa.'};
  if(o.payment_state==='quoted'&&Number.isSafeInteger(o.invoice_amount)&&o.invoice_amount>0&&(o.outstanding_amount??o.invoice_amount)>0&&(['claimed','confirmed'].includes(o.status)||o.direct_checkout&&o.status==='requested'))return {step:2,label:'Bayar tagihan',hint:o.received_amount>0?'Dana belum lunas. Bayar hanya kekurangan yang tercatat, bukan ulang total tagihan.':'Scan QRIS dan laporkan pembayaran penuh.'};
- return {step:1,label:'Menunggu tagihan',hint:'Penjoki dan tagihan diproses otomatis untuk layanan harga tetap. Jangan transfer dulu.'};
+ return {step:1,label:'Menunggu tagihan',hint:'Tunggu tagihan resmi dari sistem atau Owner. Jangan transfer dulu.'};
 }

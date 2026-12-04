@@ -61,5 +61,22 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(id2).status,'cancelled');
   assert.equal(totals(id2).partial_returned,50000);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_settlements WHERE order_id=?').get(id2).n,0);
+  const response=await call(customer,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'preorder-payment-first-001'});
+  assert.equal(response.status,201);const pre=(await response.json()).order;
+  assert.equal(pre.invoice_amount,null);assert.equal(pre.assigned_to,null);
+  sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?,?)').run(pre.id,customer,guild,ch,'0001',time);
+  sql.prepare('UPDATE web_ticket_outbox SET channel_id=?,message_id=?,delivered_at=? WHERE order_id=?').run(ch,'777777777777777772',time,pre.id);
+  const paidDispatch=()=>dispatchAvailableOrder(db,{now:time,owner,verifyWorker:async()=>true,paymentFirst:true});
+  assert.equal((await paidDispatch()).assigned,false);
+  assert.equal((await call(management,'orders/'+pre.id+'/quote',{amount:14000,supplier_confirmed:true})).status,403);
+  assert.equal((await call(owner,'orders/'+pre.id+'/quote',{amount:14000})).status,400);
+  assert.equal((await call(owner,'orders/'+pre.id+'/quote',{amount:14000,supplier_confirmed:true})).status,200);
+  const quoted=(await (await call(customer,'orders/'+pre.id)).json()).order;
+  assert.equal(quoted.direct_checkout,1);assert.equal(quoted.invoice_amount,14500);
+  assert.equal((await paidDispatch()).assigned,false);
+  assert.equal((await proof(pre.id,png)).status,200);
+  assert.equal((await verify(pre.id,14500,'supplier-payment-verified')).status,200);
+  assert.equal((await paidDispatch()).assigned,true);
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(pre.id).status,'claimed');
  }finally{sql.close();}
 });
