@@ -91,7 +91,7 @@ def source_snapshot():
         attachments[identifier]=digest.hexdigest()
     return {"counts":counts,"totals":totals,"attachments":attachments}
 
-def pending_digest(ref,applied):
+def pending_digest(ref,applied,*,allow_empty=False):
     commit=run(["git","rev-parse","--verify",ref+"^{commit}"]).decode().strip()
     if not re.fullmatch("[0-9a-f]{40}",commit):
         raise ValueError("Invalid candidate")
@@ -108,7 +108,7 @@ def pending_digest(ref,applied):
     if any(int(n[:4])<16 and n not in actual for n in files):
         raise ValueError("Divergent migration history: baseline not applied")
     pending=[n for n in files[len(actual):] if int(n[:4])>=16]
-    if not pending:
+    if not pending and not allow_empty:
         raise ValueError("No pending financial migrations")
     digest=hashlib.sha256()
     for name in pending:
@@ -159,6 +159,7 @@ def private_release_roundtrip(repo, encrypted, work, stamp):
 
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument("--backup-only",action="store_true",help="Verified recovery point at current schema; never produces migration authorization evidence")
     parser.add_argument("--candidate",required=True,help="Exact local or remote-tracking ref; fetch first")
     parser.add_argument("--identity",required=True,type=pathlib.Path,help="Existing owner-only age private key file")
     destination=parser.add_mutually_exclusive_group(required=True)
@@ -197,7 +198,8 @@ def main():
             dest=args.external_dir.expanduser().resolve(strict=True)
         if not dest.is_dir() or dest==ROOT or ROOT in dest.parents:
             raise ValueError("Unsafe evidence or backup destination")
-        if (dest/"NEXORAID-FINANCE-EVIDENCE.json").exists():
+        evidence_name = "NEXORAID-BACKUP-EVIDENCE.json" if args.backup_only else "NEXORAID-FINANCE-EVIDENCE.json"
+        if (dest/evidence_name).exists():
             raise ValueError("Evidence already exists; use a new directory")
         phase = "Validate recovery key"
         progress(phase)
@@ -209,7 +211,9 @@ def main():
         applied=[r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]
         # Pin once so a moving branch cannot change the SQL between hashing and rehearsal.
         candidate=run(["git","rev-parse","--verify",args.candidate+"^{commit}"]).decode().strip()
-        pending,digest=pending_digest(candidate,applied)
+        pending,digest=pending_digest(candidate,applied,allow_empty=args.backup_only)
+        if args.backup_only and pending:
+            raise ValueError("Backup-only requires the current schema to match the candidate")
         migration_sql=[]
         actual_digest=hashlib.sha256()
         for name in pending:
@@ -263,7 +267,7 @@ def main():
             phase = "Decrypt downloaded backup and rehearse isolated migration"
             progress(phase)
             recovered=run(["age","-d","-i",str(identity),str(target)])
-            restore.verify(recovered.decode("utf-8"),before,migrations=migration_sql)
+            restore.verify(recovered.decode("utf-8"),before,migrations=None if args.backup_only else migration_sql)
             phase = "Reconcile source after restore"
             progress(phase)
             if source_snapshot()!=before:
@@ -279,10 +283,19 @@ def main():
                       "external_encrypted_copy":True,"isolated_restore_verified":True,
                       "independent_totals_matched":True,"attachment_checksums_matched":True,
                       "isolated_upgrade_rehearsed":True,"rehearsal_candidate_sha":candidate}
-            with (dest/"NEXORAID-FINANCE-EVIDENCE.json").open("x") as f:
+            if args.backup_only:
+                evidence.pop("migration_digest")
+                evidence.pop("rehearsal_candidate_sha")
+                evidence["isolated_upgrade_rehearsed"] = False
+                evidence["backup_only"] = True
+                evidence["backup_candidate_sha"] = candidate
+            with (dest/evidence_name).open("x") as f:
                 json.dump(evidence,f,indent=2);f.write("\n")
         print("Encrypted backup, external copy checksum, isolated restore and independent reconciliation passed.")
-        print("Evidence file created in the selected external directory. Owner must approve and set the environment secret.")
+        if args.backup_only:
+            print("Backup-only evidence created. Not valid for migration authorization; no deployment required.")
+        else:
+            print("Evidence file created in the selected external directory. Owner must approve and set the environment secret.")
         return 0
     except (OSError,ValueError,KeyError,TypeError,RuntimeError,subprocess.SubprocessError,restore.sqlite3.Error) as exc:
         # Never print exception text, commands, SQL, paths, or subprocess output.
