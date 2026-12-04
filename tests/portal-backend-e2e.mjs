@@ -16,7 +16,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  let ctx;const roleContexts=[];
  try{
  const login=await worker.fetch(new Request(origin+'/api/auth/callback?code=fixture&state='+state,{headers:{cookie:'nexo_state='+state+'; nexo_pkce='+verifier}}),env);
- assert.equal(login.headers.get('location'),'/portal.html');
+ assert.equal(login.headers.get('location'),'/');
  const cookie=login.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];
  ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));let lastOrderBody,lostOrderResponse=true;

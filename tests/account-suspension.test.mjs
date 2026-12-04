@@ -41,7 +41,7 @@ test('A65 owner suspends account; old sessions and OAuth/bot access denied until
   assert.equal((await change(0,target,false)).status,200);
   assert.equal((await get(1)).status,401);
   assert.equal((await bot()).status,200);
-  const newLogin=await login();assert.equal(newLogin.headers.get('location'),'/portal.html');
+  const newLogin=await login();assert.equal(newLogin.headers.get('location'),'/');
   assert.ok(newLogin.headers.getSetCookie().some(s=>s.startsWith('nexo_session=')));
   assert.deepEqual(db.prepare('SELECT action FROM audit_events WHERE target_id=? ORDER BY id').all(target).map(x=>x.action),['account:active->suspended','account:suspended->active']);
  }finally{db.close();}

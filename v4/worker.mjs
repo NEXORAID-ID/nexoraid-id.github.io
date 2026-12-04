@@ -223,16 +223,20 @@ async function handle(r,env){
    }
    throw e;
   }
-  return redirect('/portal.html',[cookie('nexo_state','',0),cookie('nexo_pkce','',0),cookie('nexo_session',s,age)]);
+  return redirect('/',[cookie('nexo_state','',0),cookie('nexo_pkce','',0),cookie('nexo_session',s,age)]);
  }
  if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)&&!['/api/auth/logout','/api/auth/logout-all'].includes(p))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
+ // Logout remains possible after expiration or revocation, with the origin check above.
+ if(!bot&&p==='/api/auth/logout'&&m==='POST'){
+  const token=getCookie(r,'nexo_session');
+  if(/^[a-f0-9-]{72}$/.test(token))await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();
+  const response=json({ok:true});
+  for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));
+  return response;
+ }
  const user=bot?botUser:await session(r,env);
  if(!user)return err('Silakan masuk melalui Discord.',401);
  if(botOwnerOrderAction&&user.role!=='owner')return err('Khusus Owner.',403);
- if(p==='/api/auth/logout'&&m==='POST'){
-  await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(getCookie(r,'nexo_session'))).run();
-  const response=json({ok:true});response.headers.append('set-cookie',cookie('nexo_session','',0));return response;
- }
  if(p==='/api/me/discord-membership'&&m==='GET'&&!bot){
   const check=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});

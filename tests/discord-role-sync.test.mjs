@@ -40,7 +40,7 @@ test('actual OAuth callback creates verified worker session and /api/me resolves
  const callback=()=>worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/callback?code=fixture&state='+state,{headers:{cookie:'nexo_state='+state+'; nexo_pkce='+verifier}}),config);
  let calls=0;config.DISCORD_OAUTH_FETCH=async()=>++calls===1?Response.json({access_token:'fixture'}):calls===2?Response.json({id,username:'fixture'}):Response.json({roles:[role]});
  try{
- const r=await callback();assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/portal.html');
+ const r=await callback();assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/');
  const session=r.headers.getSetCookie().find(x=>x.startsWith('nexo_session='));assert.ok(session);assert.match(session,/Max-Age=900/);
  const me=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:session.split(';')[0]}}),config);
  assert.equal(me.status,200);assert.equal((await me.json()).user.role,'worker');
@@ -52,7 +52,7 @@ test('actual OAuth callback creates verified worker session and /api/me resolves
  const newcomer='666666666666666666';
  for(const status of [404,403,429]){
   calls=0;config.DISCORD_OAUTH_FETCH=async()=>++calls===1?Response.json({access_token:'fixture'}):calls===2?Response.json({id:newcomer,username:'new'}):Response.json(status===404?{code:10007}:{},{status});
-  const entry=await callback();assert.equal(entry.headers.get('location'),'/portal.html');
+  const entry=await callback();assert.equal(entry.headers.get('location'),'/');
   const cookie=entry.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];
   const me=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie}}),config);assert.equal((await me.json()).user.role,'customer');
   config.DISCORD_MEMBERSHIP_BOT_TOKEN='fixture';config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({code:10007},{status:404});
