@@ -56,6 +56,7 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000',100000,'claimed',?,1,1)").run(normal,c,a);
  s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,100000,'joki','paid',?,1,?,2,'fixture-normal-paid')").run(normal,owner,owner);
  s.prepare("UPDATE orders SET status='processing' WHERE id=?").run(normal);
+ assert.throws(()=>s.prepare("INSERT INTO order_worker_handoffs(order_id,from_worker,to_worker,actor_id,worker_percent,reason,created_at) VALUES(?,?,?,?,?,?,?)").run(normal,a,other,owner,60,'Invalid legacy percent',now),/handoff_policy_mismatch/);
  const normalResult=await call(undefined,env,{...body,worker_id:other},normal);
  assert.equal(normalResult.status,200);assert.equal((await normalResult.json()).worker_percent,40);
  s.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(normal,other,'Normal worker evidence',now);
@@ -67,6 +68,7 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  const reverse='44444444-4444-4444-8444-444444444444';
  s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000',100000,'claimed',?,1,1)").run(reverse,c,b);
  s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,100000,'joki','paid',?,1,?,2,'fixture-reverse-paid')").run(reverse,owner,owner);
+ s.prepare("UPDATE orders SET status='processing' WHERE id=?").run(reverse);
  const reversed=await call(undefined,{...env,HANDOFF_FADLY_ID:'',HANDOFF_RIZKI_ID:''},{worker_id:a,expected_worker_id:b,reason:'Pengalihan arah sebaliknya'},reverse);
  assert.equal(reversed.status,200);assert.equal((await reversed.json()).worker_percent,40);
  s.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(reverse,a,'Reverse evidence',now);

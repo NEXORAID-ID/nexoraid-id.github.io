@@ -8,7 +8,7 @@ import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
 const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
 const additional='996796760112513127',roleOwner='999999999999999998';
 const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
-test('direct checkout creates immutable invoice, screenshot claim and exact owner-only verification before random idle-worker assignment',async()=>{
+test('direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment',async()=>{
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(x=>x.endsWith('.sql')).sort())sql.exec(await readFile(new URL(n,dir),'utf8'));
  const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
@@ -33,8 +33,8 @@ test('direct checkout creates immutable invoice, screenshot claim and exact owne
   assert.equal((await proof()).status,200);assert.equal((await proof()).status,200);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_attachments WHERE order_id=?').get(id).n,1);
   assert.equal(sql.prepare('SELECT amount FROM payment_claims WHERE order_id=?').get(id).amount,150500);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150499,reference:'underpaid'})).status,409);
-  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:150501,reference:'overpaid'})).status,409);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:0,reference:'invalid-zero'})).status,400);
+  assert.equal((await call(owner,'orders/'+id+'/payment',{amount:-1,reference:'invalid-negative'})).status,400);
   assert.equal((await (await call(additional,'me')).json()).user.role,'owner');
   assert.equal((await (await call(roleOwner,'me')).json()).user.role,'owner');
   roleGranted=false;assert.equal((await call(roleOwner,'orders/'+id+'/payment',{amount:150500,reference:'revoked-role'})).status,404);roleGranted=true;

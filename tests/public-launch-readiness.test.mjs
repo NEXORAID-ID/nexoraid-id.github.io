@@ -10,15 +10,15 @@ test('public OAuth entry requires the exact trusted redirect, PKCE and both scop
  assert.equal(inspectOAuthEntry(303,'invalid').ok,false);
 });
 test('public launch gate rejects maintenance, catalog drift, OAuth failure and release mismatch',()=>{
- const r={match:true,public_ready:true,expected_schema:27,health:{maintenance:false,schema:27,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
+ const r={match:true,public_ready:true,expected_schema:28,health:{maintenance:false,schema:28,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
  for(const x of [{match:false},{public_ready:false},{health:{maintenance:true}},{catalog:{contract_ok:false}},{oauth_entry:{ok:false}}])assert.equal(publicLaunchReady({...r,...x}),false);
- for(const expected_schema of [undefined,null,0,26,28])assert.equal(publicLaunchReady({...r,expected_schema}),false);
+ for(const expected_schema of [undefined,null,0,27,29])assert.equal(publicLaunchReady({...r,expected_schema}),false);
  for(const key of ['random_assignment_exclusive','auto_fixed_invoice','direct_checkout','shared_cart'])for(const value of [false,undefined,'true'])assert.equal(publicLaunchReady({...r,health:{...r.health,[key]:value}}),false);
- for(const schema of [18,26,28,'27',null])assert.equal(publicLaunchReady({...r,health:{...r.health,schema}}),false);
+ for(const schema of [18,27,29,'28',null])assert.equal(publicLaunchReady({...r,health:{...r.health,schema}}),false);
 });
 
 test('PR diagnostic can observe an intentional freeze without certifying public readiness',()=>{
- const r={http_status:200,match:false,public_ready:false,health:{database_configured:true,database_ready:true,login_configured:true,schema:27,maintenance:true},catalog:{contract_ok:true},oauth_entry:{status:503,ok:false}};
+ const r={http_status:200,match:false,public_ready:false,health:{database_configured:true,database_ready:true,login_configured:true,schema:28,maintenance:true},catalog:{contract_ok:true},oauth_entry:{status:503,ok:false}};
  assert.equal(diagnosticProbeReady(r),true);assert.equal(publicLaunchReady(r),false);
  assert.equal(diagnosticProbeReady({...r,oauth_entry:{status:500}}),false);
  assert.equal(diagnosticProbeReady({...r,health:{...r.health,database_ready:false}}),false);
