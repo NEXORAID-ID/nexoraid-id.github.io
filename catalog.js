@@ -4,6 +4,8 @@ export const categories = {
 };
 
 export const PAGE_SIZE = 9;
+// The original 22 heist SKUs predate parent_id. Keep their IDs and prices intact.
+export function catalogParentId(service){return service.parent_id||(/^gta-heist-(login|mabar)-(1|5|10|20|30|40|50|80|100|120|150)$/.test(service.id)?'gta-heist':null);}
 // Browse families once, but preserve direct SKU search, saved items and deep links.
 export function browseCatalog(services,{query='',savedOnly=false,priceType='all',maxPrice=null}={}){
  if(String(query).trim()||savedOnly||priceType!=='all'||maxPrice!==null)return services;

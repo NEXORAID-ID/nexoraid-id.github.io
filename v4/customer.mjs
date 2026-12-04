@@ -1,7 +1,7 @@
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
-import {fixedPriceValue} from '../catalog.js';
+import {fixedPriceValue,catalogParentId} from '../catalog.js';
 import {directInvoiceStatements,directCheckoutEnabled,serviceFeeSQL,allocateCheckoutFee} from './direct-checkout.mjs';
 import {checkoutTotals} from './checkout-fee.mjs';
 import {csvText} from './portal-ui.mjs';
@@ -71,8 +71,9 @@ export async function createCheckout({env,user,items,key,single=false}){
    SELECT ?,?,?,?,CASE WHEN unit IS NULL THEN ? ELSE 'Rp'||replace(printf('%,d',unit),',','.') END,unit*?,?,?
    FROM (SELECT CASE WHEN COALESCE(c.amount,base.amount) IS NULL THEN NULL
     ELSE MAX(1,COALESCE(c.amount,base.amount)*(100-CASE WHEN p.service_id IS NULL THEN COALESCE(c.promo_percent,0) WHEN p.promo_start<=base.at AND base.at<p.promo_end AND base.quantity>=p.promo_min_quantity THEN p.promo_percent ELSE 0 END)/100) END AS unit
-    FROM (SELECT ? AS amount,? AS at,? AS quantity,? AS service_id) base LEFT JOIN catalog_overrides c ON c.service_id=base.service_id LEFT JOIN service_policies p ON p.service_id=base.service_id)`)
-   .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id),
+    FROM (SELECT ? AS amount,? AS at,? AS quantity,? AS service_id) base LEFT JOIN catalog_overrides c ON c.service_id=base.service_id LEFT JOIN service_policies p ON p.service_id=base.service_id)
+   WHERE NOT EXISTS(SELECT 1 FROM catalog_overrides parent WHERE parent.service_id=? AND parent.enabled=0)`)
+   .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id,catalogParentId(service)),
    db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),
    db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));
   orderIds.push(orderId);
@@ -88,6 +89,8 @@ export async function createCheckout({env,user,items,key,single=false}){
   if(reason.includes('checkout_quota'))return err('Maksimal lima permintaan per jam.',429);
   if(reason.includes('rental_stock_unavailable'))return err('Stok sewa tidak tersedia.',409);
   if(reason.includes('catalog_disabled'))return err('Layanan sedang tidak tersedia.',409);
+  // A guarded insert can omit the order; checkout_items' mandatory FK then rolls back the whole batch.
+  if(reason.includes('FOREIGN KEY constraint failed')&&items.some(item=>catalogParentId(services.find(s=>s.id===item.service_id))))return err('Katalog berubah atau layanan sedang tidak tersedia. Muat ulang katalog.',409);
   throw e;
  }
  const committed=await replay(false);if(!committed)throw Error('checkout_commit_missing');return committed;
