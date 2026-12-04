@@ -134,7 +134,7 @@ if(o.status==='requested'&&!o.payment_claimed&&o.payment_state!=='paid'&&!o.rece
 let history;try{history=await api('workspace/orders/'+id+'/timeline');}catch{extra.append(node('p','Riwayat belum dapat diperiksa. Muat ulang untuk membuka bantuan.','action-error'));button(extra,'Muat ulang riwayat',()=>detail(id));}
 if(history){
 fields(extra,'Ajukan bantuan',[{key:'kind',label:'Jenis bantuan',options:[['question','Pertanyaan'],['complaint','Komplain'],['refund','Pengembalian dana']],value:'question'},{key:'message',label:'Jelaskan kebutuhan (tanpa kredensial)',type:'textarea',max:500}],b=>workspaceChange(id,'support',b));
-if(o.status==='completed'&&!history.review)fields(extra,'Beri ulasan',[{key:'rating',label:'Penilaian 1–5',type:'number',min:1,upper:5,value:5},{key:'note',label:'Catatan singkat',max:300,required:false,value:''}],b=>workspaceChange(id,'review',b));
+if(o.status==='completed'&&!history.review){button(banner,'Beri ulasan',()=>{extra.open=true;extra.querySelector('[name=rating]').focus();});fields(extra,'Beri ulasan',[{key:'rating',label:'Penilaian 1–5',type:'number',min:1,upper:5,value:5},{key:'note',label:'Catatan singkat',max:300,required:false,value:''}],b=>workspaceChange(id,'review',b));}
 if(history.review)extra.append(node('p','Penilaian: '+history.review.rating+'/5 · '+history.review.note));
 }
 host.append(extra);

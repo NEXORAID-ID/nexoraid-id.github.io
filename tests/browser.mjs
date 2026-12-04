@@ -195,8 +195,10 @@ try{
    assert.equal(await p.getByRole('button',{name:'Batalkan permintaan',exact:true,includeHidden:true}).count(),0);
    Object.assign(order,{status:'completed',payment_state:'paid',payment_claimed:0});
    await p.getByRole('button',{name:'Perbarui status',exact:true}).click();
-   await p.locator('#orderDetail .customer-order-extra > summary').click();
+   await p.getByRole('heading',{name:'Pesanan selesai',exact:true}).waitFor();
+   await p.getByRole('button',{name:'Beri ulasan',exact:true}).click();
    await p.getByRole('heading',{name:'Beri ulasan',exact:true}).waitFor();
+   assert.equal(await p.getByLabel('Penilaian 1–5').evaluate(el=>el===document.activeElement),true);
    await p.locator('#closeDetail').click();
    Object.assign(order,{direct_checkout:0,status:'confirmed',payment_state:'quoted',payment_claimed:0});
    await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();
