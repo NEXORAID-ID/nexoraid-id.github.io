@@ -27,6 +27,8 @@ export async function memberCatalog(db,includeDisabled=false){
 export function validatePolicy(b){
  if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false))return null;
  const inRange=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+ const hasCost=Object.hasOwn(b,'unit_cost');
+ if(hasCost&&b.unit_cost!==null&&!inRange(b.unit_cost,0,999999999))return null;
  const warranty=b.warranty_days===null?null:b.warranty_days;
  if(warranty!==null&&!inRange(warranty,0,3650))return null;
  const terms=warranty===null?null:str(b.warranty_terms,4,1000);
@@ -34,7 +36,7 @@ export function validatePolicy(b){
  if(!inRange(b.promo_percent,0,90))return null;
  const pct=b.promo_percent,qty=pct?b.promo_min_quantity:1,start=pct?b.promo_start:null,end=pct?b.promo_end:null,promo=pct?str(b.promo_terms,4,500):null;
  if(pct&&(!inRange(qty,1,99)||!inRange(start,1,4102444800)||!inRange(end,1,4102444800)||start>=end||!promo||b.eligibility_confirmed!==true))return null;
- return {service_id:b.service_id,warranty_days:warranty,warranty_terms:terms,promo_percent:pct,promo_start:start,promo_end:end,promo_terms:promo,promo_min_quantity:qty};
+ return {service_id:b.service_id,warranty_days:warranty,warranty_terms:terms,promo_percent:pct,promo_start:start,promo_end:end,promo_terms:promo,promo_min_quantity:qty,...(hasCost?{unit_cost:b.unit_cost}:{})};
 }
 export function splitInvestor(profit,remaining){
  if(!integer(profit)||!Number.isSafeInteger(remaining)||remaining<1)return null;
@@ -72,11 +74,15 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
+ if(p==='/api/business/catalog-costs'&&get){
+  const rows=(await db.prepare('SELECT service_id,unit_cost FROM service_policies WHERE unit_cost IS NOT NULL').all()).results;
+  return json({items:rows});
+ }
  if(p==='/api/business/policies'&&post){
   const b=validatePolicy(await readBody(r));if(!b)return err('Garansi, periode, minimum jumlah atau ketentuan promo tidak valid.');
   const s=services.find(s=>s.id===b.service_id),override=await db.prepare('SELECT amount FROM catalog_overrides WHERE service_id=?').bind(s.id).first();
   if(b.promo_percent>0&&(override?.amount??fixedPriceValue(s.price))===null)return err('Promo otomatis membutuhkan harga tetap.');
-  return record(db,db.prepare('INSERT INTO service_policies(service_id,warranty_days,warranty_terms,promo_percent,promo_start,promo_end,promo_terms,promo_min_quantity,actor_id,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(service_id) DO UPDATE SET warranty_days=excluded.warranty_days,warranty_terms=excluded.warranty_terms,promo_percent=excluded.promo_percent,promo_start=excluded.promo_start,promo_end=excluded.promo_end,promo_terms=excluded.promo_terms,promo_min_quantity=excluded.promo_min_quantity,actor_id=excluded.actor_id,updated_at=excluded.updated_at').bind(b.service_id,b.warranty_days,b.warranty_terms,b.promo_percent,b.promo_start,b.promo_end,b.promo_terms,b.promo_min_quantity,user.id,t),user,'policy:update',b.service_id,t);
+  return record(db,db.prepare('INSERT INTO service_policies(service_id,warranty_days,warranty_terms,promo_percent,promo_start,promo_end,promo_terms,promo_min_quantity,actor_id,updated_at,unit_cost) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(service_id) DO UPDATE SET warranty_days=excluded.warranty_days,warranty_terms=excluded.warranty_terms,promo_percent=excluded.promo_percent,promo_start=excluded.promo_start,promo_end=excluded.promo_end,promo_terms=excluded.promo_terms,promo_min_quantity=excluded.promo_min_quantity,actor_id=excluded.actor_id,updated_at=excluded.updated_at,unit_cost=CASE WHEN ?=1 THEN excluded.unit_cost ELSE service_policies.unit_cost END').bind(b.service_id,b.warranty_days,b.warranty_terms,b.promo_percent,b.promo_start,b.promo_end,b.promo_terms,b.promo_min_quantity,user.id,t,b.unit_cost??null,Number(Object.hasOwn(b,'unit_cost'))),user,'policy:update',b.service_id,t);
  }
  if(p==='/api/business/catalog'&&post){
   const b=await readBody(r);if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false)||typeof b.enabled!=='boolean'||!(b.amount===null||integer(b.amount))||b.promo_percent!==0)return err('Harga, layanan atau promo tidak valid.');

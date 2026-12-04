@@ -19,3 +19,5 @@ test('warranty and applied promo are immutable snapshots, not retroactive claims
 });
 
 test('public quantity estimate follows the same scheduled boundaries as the server',async()=>{const {effectiveCatalogUnit}=await import('../catalog.js');const item={...base,base_unit_amount:150000,policy:{promo:{percent:10,start:100,end:200,min_quantity:2,legacy:false}}};assert.equal(effectiveCatalogUnit(item,1,100),150000);assert.equal(effectiveCatalogUnit(item,2,100),135000);assert.equal(effectiveCatalogUnit(item,2,200),150000);});
+
+test('optional unit cost accepts only explicit nonnegative bounded integer or null',()=>{assert.equal(validatePolicy(policy).unit_cost,undefined);for(const cost of [0,5000,999999999,null])assert.equal(validatePolicy({...policy,unit_cost:cost}).unit_cost,cost);for(const cost of [-1,1.5,'5000',1000000000,true])assert.equal(validatePolicy({...policy,unit_cost:cost}),null);});
