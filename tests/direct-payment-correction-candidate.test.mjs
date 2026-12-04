@@ -63,7 +63,7 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_settlements WHERE order_id=?').get(id2).n,0);
   const response=await call(customer,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'preorder-payment-first-001'});
   assert.equal(response.status,201);const pre=(await response.json()).order;
-  assert.equal(pre.invoice_amount,null);assert.equal(pre.assigned_to,null);
+  assert.equal(pre.invoice_amount,null);assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(pre.id).assigned_to,null);
   sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?,?)').run(pre.id,customer,guild,ch,'0001',time);
   sql.prepare('UPDATE web_ticket_outbox SET channel_id=?,message_id=?,delivered_at=? WHERE order_id=?').run(ch,'777777777777777772',time,pre.id);
   const paidDispatch=()=>dispatchAvailableOrder(db,{now:time,owner,verifyWorker:async()=>true,paymentFirst:true});
