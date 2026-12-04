@@ -18,6 +18,7 @@ import { membershipMessage,discordWorkerRole,discordOwnerRole,explicitOwner,oaut
 import { cashLedger } from './cash-ledger.mjs';
 import { publicRateLimit } from './public-rate-limit.mjs';
 import { readJsonObject as body } from './request-body.mjs';
+import { serveApi } from './api-response.mjs';
 const DAY=86400;
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age;
 const getCookie=(r,name)=>r.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
@@ -356,4 +357,4 @@ function documentSecurity(response,path){
  headers.set('referrer-policy','no-referrer');
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
-export default {async fetch(r,env){try{return documentSecurity(await handle(r,env),new URL(r.url).pathname);}catch{console.error('nexoraid_request_failed',{method:r.method,request_id:crypto.randomUUID()});return err('Terjadi kesalahan layanan. Coba kembali.',500);}}};
+export default {async fetch(r,env){const path=new URL(r.url).pathname;if(path.startsWith('/api/'))return serveApi(r,env,async(request,bindings)=>documentSecurity(await handle(request,bindings),path));try{return documentSecurity(await handle(r,env),path);}catch{console.error('nexoraid_request_failed',{method:r.method,request_id:crypto.randomUUID()});return err('Terjadi kesalahan layanan. Coba kembali.',500);}}};
