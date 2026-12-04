@@ -59,5 +59,40 @@ class Tests(unittest.TestCase):
             self.assertEqual(target.verify_clean_target(q,expected,migrations)["cash_opening"],1)
             with self.assertRaises(ValueError):
                 target.verify_clean_target(q,expected,migrations,without_opening=True)
+    def test_read_only_preflight_rejects_dirty_target_and_unclassified_source(self):
+        spec=importlib.util.spec_from_file_location("inspect_prepared",target.ROOT/"v4/scripts/inspect-prepared-fresh.py")
+        inspector=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(inspector)
+        migrations=sorted(p.name for p in (target.ROOT/"v4/migrations").glob("*.sql"))
+        with contextlib.closing(target.bundle.fixture()) as source,contextlib.closing(target.bundle.fixture()) as dest:
+            for db in (source,dest):
+                db.execute("CREATE TABLE d1_migrations(name TEXT)")
+                db.executemany("INSERT INTO d1_migrations VALUES(?)",[(n,) for n in migrations])
+                db.execute("INSERT INTO users VALUES('c','fixture','customer',1)")
+                db.row_factory=target.sqlite3.Row
+            def query(db,sql):
+                self.assertTrue(sql.lstrip().upper().startswith(("SELECT ","PRAGMA ")))
+                return [dict(r) for r in db.execute(sql)]
+            sq=lambda sql:query(source,sql)
+            dq=lambda sql:query(dest,sql)
+            report=inspector.inspect(sq,dq,migrations)
+            self.assertTrue(report["reconciliation_clear"])
+            self.assertFalse(report["cutover_authorized"])
+            source.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('old','c','gta-heist',1,'Rp100000',1,1)")
+            report=inspector.inspect(sq,dq,migrations)
+            self.assertEqual(report["obligations"]["active_orders"],1)
+            self.assertFalse(report["reconciliation_clear"])
+            self.assertEqual(report["target_operational_records"],0)
+            source.execute("CREATE TABLE unclassified_archive(id TEXT)")
+            with self.assertRaisesRegex(ValueError,"Unclassified source schema"):
+                inspector.inspect(sq,dq,migrations)
+            source.execute("DROP TABLE unclassified_archive")
+            dest.execute("UPDATE users SET display_name='drift' WHERE id='c'")
+            with self.assertRaisesRegex(ValueError,"Configuration parity"):
+                inspector.inspect(sq,dq,migrations)
+            dest.execute("UPDATE users SET display_name='fixture' WHERE id='c'")
+            dest.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('dirty','c','gta-heist',1,'Rp100000',1,1)")
+            with self.assertRaisesRegex(ValueError,"Target not clean"):
+                inspector.inspect(sq,dq,migrations)
 if __name__=="__main__":
     unittest.main()
