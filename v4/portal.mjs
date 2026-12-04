@@ -12,8 +12,8 @@ function expiredError(){const e=Error(expiredMessage);e.status=401;return e;}
 function expireSession(){
 if(sessionInvalid)return;
 sessionInvalid=true;serial++;detailSerial++;
-// Hide stale UI.
-// Retain retry key.
+
+
 if($('orderDialog').open)$('orderDialog').close();
 $('toastRegion').replaceChildren();
 $('sessionExpired').hidden=false;
@@ -47,7 +47,7 @@ addEventListener('focus',()=>refreshWorkerAvailability());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWorkerAvailability();});
 function syncConnection(){const offline=navigator.onLine===false;$('connectionNotice').hidden=!offline;if(!offline&&user)status('Terhubung.');}
 addEventListener('online',syncConnection);addEventListener('offline',syncConnection);
-// Guard restored pages.
+
 addEventListener('pageshow',event=>{if(event.persisted&&user){expireSession();location.reload();}});
 const viewData=createViewData({isExpired:()=>sessionInvalid,onError:e=>status(e.message,true)});
 const {button,fields}=createControls({onError:e=>status(e.message,true),onActionError:e=>{status(e.message,true);if($('orderDialog').open)$('orderDetail').prepend(node('p',e.message,'action-error'));}});
@@ -86,7 +86,7 @@ try{const [result,stats]=await Promise.all([api('orders?'+params),api('dashboard
 catch(e){if(ticket!==serial)return;finishLoading(host);if(!append)showLoadError(host,()=>load().catch(e=>status(e.message,true)));throw e;}
 }
 async function change(id,action,data){await api('orders/'+id+'/'+action,data);status('Perubahan disimpan.');await load();await detail(id);}
-// Local proof processing.
+
 async function preparePaymentProof(file){
 if(!file||!['image/png','image/jpeg'].includes(file.type))throw Error('Pilih screenshot PNG atau JPEG.');
 if(file.size<=524288)return file;
@@ -231,7 +231,7 @@ if(!controls.childElementCount)controls.remove();
 group('admin','Administrasi pesanan (opsional)',[...host.children].filter(e=>e.matches('details[data-order-group]')||e.tagName==='FORM'&&e.querySelector('h3')?.textContent==='Tolak laporan pembayaran'));
 }
 }
-// Render only latest.
+
 if(ticket!==detailSerial||sessionInvalid)return;
 detailId=id;$('orderDetail').dataset.orderMode=staffMode?'staff':simple?'buyer':'internal';$('detailTitle').textContent=title(o);$('orderDetail').replaceChildren(...host.childNodes);
 if(!$('orderDialog').open)$('orderDialog').showModal();if(!same)$('orderDialog').scrollTop=0;}
@@ -242,6 +242,7 @@ if(!append&&!r.members.length)host.append(node('p','Belum ada anggota.','empty')
 for(const m of r.members){
 const a=node('div','','member'),suspended=Boolean(m.suspended);
 a.append(node('strong',m.display_name),node('small',m.id+' · '+(roles[m.role]||m.role)+' · '+(suspended?'Ditangguhkan':'Aktif')));
+if(m.role==='worker'&&!suspended)fields(a,'Kapasitas',[{key:'capacity',label:'Tiket aktif',type:'number',min:1,upper:5,value:m.capacity}],async b=>{await api('team/capacity',{...b,user_id:m.id});await team()});
 if(m.role!=='owner'){
 button(a,'Atur',()=>{$('member').value=m.id;$('role').value=m.role;$('member').focus();});
 button(a,suspended?'Aktifkan kembali':'Tangguhkan akun',async()=>{

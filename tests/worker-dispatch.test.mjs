@@ -28,5 +28,9 @@ test('OFF leaves backlog, new ON worker receives next ticket without stealing as
  assert.equal((await run(2)).assigned,true);assert.equal((await run(2)).assigned,true);assert.equal((await run(2)).assigned,false);
  for(const id of [a,b])assert.equal(sql.prepare("SELECT COUNT(*) n FROM orders WHERE assigned_to=? AND status='claimed'").get(id).n,2);
  assert.equal(assignee('order5'),null);
+ sql.prepare("INSERT INTO audit_events VALUES(?,'worker:capacity:3',?,?)").run(owner,a,now);
+ assert.equal((await run()).assigned,true);assert.equal(assignee('order5'),a);
+ sql.prepare("INSERT INTO audit_events VALUES(?,'worker:capacity:1',?,?)").run(owner,a,now);
+ assert.equal((await run()).assigned,false);assert.equal(sql.prepare("SELECT COUNT(*) n FROM orders WHERE assigned_to=? AND status='claimed'").get(a).n,3);
  }finally{sql.close();}
 });

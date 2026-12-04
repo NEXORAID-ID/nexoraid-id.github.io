@@ -30,5 +30,13 @@ test('role mutation is owner-only, revokes affected sessions and records before/
   assert.equal((await call(0,'seller')).status,200);
   assert.deepEqual(db.prepare('SELECT action FROM audit_events WHERE target_id=? ORDER BY id').all(target).map(x=>x.action),['role:customer->management','role:management->seller']);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM management_grants WHERE user_id=?').get(target).n,0);
+  assert.equal((await call(0,'worker')).status,200);
+  const cap=(idx,capacity)=>worker.fetch(new Request(origin+'/api/team/capacity',{method:'POST',headers:{cookie:'nexo_session='+tokens[idx],origin,'content-type':'application/json'},body:JSON.stringify({user_id:target,capacity})}),env);
+  assert.equal((await cap(2,3)).status,403);assert.equal((await cap(0,6)).status,400);assert.equal((await cap(0,'2')).status,400);
+  assert.equal((await cap(0,3)).status,200);assert.equal((await(await cap(0,3)).json()).changed,false);
+  assert.equal((await cap(0,2)).status,200);
+  assert.deepEqual(db.prepare("SELECT action FROM audit_events WHERE target_id=? AND action LIKE 'worker:capacity:%' ORDER BY id").all(target).map(x=>x.action),['worker:capacity:3','worker:capacity:2']);
+  const team=await(await worker.fetch(new Request(origin+'/api/team',{headers:{cookie:'nexo_session='+tokens[0]}}),env)).json();
+  assert.equal(team.members.find(x=>x.id===target).capacity,2);
  }finally{db.close();}
 });

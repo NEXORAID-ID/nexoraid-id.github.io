@@ -1,7 +1,7 @@
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {directCheckoutEnabled,directMarker} from './direct-checkout.mjs';
 import {autoInvoiceEnabled} from './auto-fixed-invoice.mjs';
-import {exclusiveDispatch,manualClaimBlocked} from './worker-dispatch.mjs';
+import {exclusiveDispatch,manualClaimBlocked,workerCapacitySQL} from './worker-dispatch.mjs';
 import { ORDER_TRANSITION_SQL } from './order-transition.mjs';
 import { retentionReview } from './retention-review.mjs';
 import { services } from '../services-data.js';
@@ -282,9 +282,19 @@ async function handle(r,env){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
   const after=url.searchParams.get('after')||'';
   if(after&&!validId(after))return err('Cursor tidak valid.',400);
-  const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(after).all()).results;
+  const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended,'+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+' AS capacity FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(after).all()).results;
   const page=rows.slice(0,100).map(u=>({...u,role:u.id===user.id?user.role:roleFor(u,env)}));
   return json({members:page,next:rows.length>100?page.at(-1).id:null});
+ }
+ if(p==='/api/team/capacity'&&m==='POST'){
+  if(user.role!=='owner')return err('Akses owner diperlukan.',403);
+  const b=await body(r);
+  if(!b||Object.keys(b).some(k=>!['user_id','capacity'].includes(k))||!validId(b.user_id)||!Number.isInteger(b.capacity)||b.capacity<1||b.capacity>5)return err('Kapasitas tiket harus 1–5.',400);
+  const protectedOwner=await ownerTarget(b.user_id,env);if(protectedOwner===null)return err('Role Discord target belum terverifikasi.',503);if(protectedOwner)return err('Target Owner tidak dapat diatur.',400);
+  const target=await env.DB.prepare("SELECT u.id,"+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();
+  if(!target)return err('Penjoki aktif tidak ditemukan.',404);
+  const result=await env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,u.id,? FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+"<>?").bind(user.id,'worker:capacity:'+b.capacity,now(),b.user_id,b.capacity).run();
+  return json({ok:true,changed:Boolean(result.meta.changes),capacity:b.capacity});
  }
  if(p==='/api/team/suspension'&&m==='POST'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
