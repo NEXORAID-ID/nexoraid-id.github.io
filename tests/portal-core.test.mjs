@@ -12,3 +12,14 @@ test('API expires active session on 401 and never replays offline writes',async(
 
 import {latestRequest} from '../v4/portal-core.mjs';
 test('latest request rejects both prior responses in an A-B-A sequence',()=>{const begin=latestRequest(),first=begin(),second=begin(),third=begin();assert.equal(first(),false);assert.equal(second(),false);assert.equal(third(),true);});
+
+import {accessChanged} from '../v4/portal-core.mjs';
+test('active dashboard detects revoked roles, new roles, identity changes and historical earnings entitlement changes',()=>{
+ const before={id:'fixture',role:'worker',finance_access:true};
+ assert.equal(accessChanged(before,{...before,display_name:'Changed'}),false);
+ for(const role of ['owner','management','seller','customer'])assert.equal(accessChanged(before,{...before,role}),true);
+ assert.equal(accessChanged(before,{...before,id:'other'}),true);
+ assert.equal(accessChanged(before,{...before,finance_access:false}),true);
+ assert.equal(accessChanged(before,null),true);
+ assert.equal(accessChanged({id:'a',role:'customer'},{id:'a',role:'customer',finance_access:false}),false);
+});

@@ -36,3 +36,5 @@ Stage 03 continuation: centralized bounded JSON request parsing, exact JSON medi
 
 
 Stage 04 candidate: OAuth success redirects to the canonical storefront; fixed-category login failures still return to portal. Same-origin logout now clears auth cookies and invalidates the token even when expired or revoked. Existing maintenance and role fences remain. Regression assertions adjusted; exact-head integrated auth and browser CI and live Discord acceptance remain open. No Fresh Start activation.
+
+Stage 05 follow-up: portal refreshes server-resolved identity and role on its existing visible polling cycle and on tab focus. Changed identity, role or finance entitlement invalidates stale UI and reloads the dashboard; server authorization remains authoritative. D1 owner-approved management/seller grants are deliberately preserved. Full browser acceptance remains required, including existing raw shell budget. No changes to Fresh Start bindings or maintenance.

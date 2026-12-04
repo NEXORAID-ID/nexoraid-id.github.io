@@ -1,3 +1,4 @@
+export function accessChanged(before,after){return !after||before.id!==after.id||before.role!==after.role||Boolean(before.finance_access)!==Boolean(after.finance_access);}
 export const VIEW_IDS=Object.freeze({orders:'orderLayout',finance:'financeView',audit:'auditView',team:'teamPanel',workspace:'workspaceView',support:'supportView',report:'reportView',business:'businessView',notifications:'notificationsView',account:'accountView',calendar:'calendarView',shop:'shopView',performance:'performanceView'});
 export function canOpenView(name,buttons){return Object.hasOwn(VIEW_IDS,name)&&Array.from(buttons).some(b=>!b.hidden&&b.dataset.view===name);}
 export function createNavigator({get,buttons,allowed,loaders}){
