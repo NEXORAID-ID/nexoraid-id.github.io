@@ -18,3 +18,24 @@ test('read-only canonical schedule is additive, scoped and rejects malformed pla
   plan=malformed;assert.equal((await call()).status,409);
  }
 });
+
+test('canonical message status binds current proof to its audit revision without disclosing evidence',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,status TEXT,updated_at INTEGER,assigned_to TEXT);CREATE TABLE order_ticket_links(order_id TEXT,customer_id TEXT,guild_id TEXT,channel_id TEXT,ticket_id TEXT);CREATE TABLE web_ticket_outbox(order_id TEXT,channel_id TEXT,message_id TEXT,delivered_at INTEGER);CREATE TABLE order_finance(order_id TEXT,amount INTEGER,state TEXT);CREATE TABLE order_payment_totals(order_id TEXT,received INTEGER);CREATE TABLE order_plans(order_id TEXT,priority TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,target_id TEXT,action TEXT);CREATE TABLE payment_claims(order_id TEXT,reference TEXT);CREATE TABLE order_refunds(order_id TEXT);CREATE TABLE completed_refunds(order_id TEXT);CREATE TABLE receipt_refunds(order_id TEXT,kind TEXT);");
+ const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+ sql.prepare("INSERT INTO orders VALUES(?,?,'requested',1,NULL)").run(id,identity.customer_id);
+ sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?)').run(id,identity.customer_id,'1487728359482851348',identity.channel_id,identity.ticket_id);
+ sql.prepare('INSERT INTO web_ticket_outbox VALUES(?,?,?,1)').run(id,identity.channel_id,'333333333333333333');
+ sql.prepare("INSERT INTO order_finance VALUES(?,150500,'quoted')").run(id);
+ const db={prepare(q){return {bind(...args){return {all:async()=>({results:sql.prepare(q).all(...args)})}}}}};
+ const read=async()=>{const r=await ticketQueue({db,m:'POST',readBody:async()=>identity});assert.equal(r.status,200);return (await r.json()).orders[0];};
+ assert.equal((await read()).payment_claim_revision,null);
+ sql.prepare("INSERT INTO payment_claims VALUES(?,'private proof reference')").run(id);
+ sql.prepare("INSERT INTO audit_events VALUES(123,?,'payment:claim')").run(id);
+ let row=await read();assert.equal(row.payment_claim_revision,123);assert.equal(row.payment_status,'reported');assert.doesNotMatch(JSON.stringify(row),/private proof reference/);
+ sql.prepare("INSERT INTO audit_events VALUES(124,?,'payment:claim_rejected')").run(id);sql.prepare('DELETE FROM payment_claims WHERE order_id=?').run(id);
+ assert.equal((await read()).payment_claim_revision,null);
+ sql.prepare("INSERT INTO payment_claims VALUES(?,'private proof reference')").run(id);sql.prepare("INSERT INTO audit_events VALUES(125,?,'payment:claim')").run(id);
+ assert.equal((await read()).payment_claim_revision,125);
+ }finally{sql.close();}
+});
