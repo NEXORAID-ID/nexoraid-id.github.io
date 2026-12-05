@@ -119,6 +119,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(!action&&m==='GET'){
   const visible=redact(order,user);
+  if(user.role==='owner'&&order.payment_claimed){const revision=await db.prepare("SELECT MAX(id) AS revision FROM audit_events WHERE target_id=? AND action='payment:claim'").bind(id).first();visible.payment_claim_revision=revision?.revision??null;}
   if(order.direct_checkout===1||directCheckoutEnabled(env)&&await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first())visible.ticket_completion_mode='verified_delete_v1';
   if(feeTrialEnabled(env)&&(over||owns||assigned)){
    const components=await db.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_fee_ledger_components WHERE order_id=?').bind(id).first();
@@ -187,6 +188,12 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const ref=typeof b.reference==='string'?b.reference.trim():'';
   if(ref.length<4||ref.length>80||!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>999999999)return err('Nominal positif dan referensi transaksi wajib.',400);
   let claim=null;
+  const revision=b.claim_revision;
+  if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1))return err('Versi bukti pembayaran tidak valid.',400);
+  if(revision!==undefined){
+   const current=await db.prepare("SELECT MAX(id) AS revision FROM audit_events WHERE target_id=? AND action='payment:claim'").bind(id).first();
+   if(!order.payment_claimed||current?.revision!==revision)return err('Bukti pembayaran berubah. Muat ulang sebelum verifikasi.',409);
+  }
   if(order.direct_checkout){
    if(order.payment_state!=='quoted'||!order.payment_claimed)return err('Bukti pembayaran harus menunggu verifikasi Owner.',409);
    claim=await db.prepare('SELECT reference,submitted_at,amount FROM payment_claims WHERE order_id=?').bind(id).first();
@@ -200,7 +207,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
    if(ref.startsWith('proof:'))return err('Gunakan referensi mutasi QRIS/bank, bukan ID screenshot.',400);
   }
   // Schema 25 binds direct receipts to the immutable invoice policy principal. The actual human verifier is separately recorded by mutate in the same transaction (payment:verified), never inferred from paid_by.
-  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,CASE WHEN "+directMarker+" THEN f.quoted_by ELSE ? END,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)"+(claim?' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=f.order_id AND c.reference=? AND c.submitted_at=? AND c.amount=?)':'')).bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref,...(claim?[claim.reference,claim.submitted_at,claim.amount]:[])),user.id,'payment:verified',id,t);}
+  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,CASE WHEN "+directMarker+" THEN f.quoted_by ELSE ? END,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)"+(claim?' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=f.order_id AND c.reference=? AND c.submitted_at=? AND c.amount=?)':'')+(revision!==undefined?" AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=f.order_id) AND (SELECT MAX(a.id) FROM audit_events a WHERE a.target_id=f.order_id AND a.action='payment:claim')=?":'')).bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref,...(claim?[claim.reference,claim.submitted_at,claim.amount]:[]),...(revision!==undefined?[revision]:[])),user.id,'payment:verified',id,t);}
   catch(e){if(/direct_exact_owner_proof_required|direct_correction_proof_required|receipt_not_allowed|receipt_limit|cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Penerimaan tidak dapat dicatat atau referensi sudah digunakan.',409);throw e;}
  }
  if(action==='evidence'){
