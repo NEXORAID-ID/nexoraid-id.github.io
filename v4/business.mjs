@@ -46,8 +46,13 @@ export function splitInvestor(profit,remaining){
  return {owner_share:profit-investor-principal,investor_share:investor,principal_return:principal};
 }
 async function record(db,stmt,user,action,id,t){
- const [x]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
- return x.meta.changes?json({ok:true,id}):err('Data sudah tercatat atau syarat tidak terpenuhi.',409);
+ try{
+  const [x]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
+  return x.meta.changes?json({ok:true,id}):err('Data sudah tercatat atau syarat tidak terpenuhi.',409);
+ }catch(e){
+  if(/cash_reference_conflict|cash_period_closed/.test(String(e.message)))return err('Referensi kas sudah digunakan atau periode ditutup. Rekonsiliasi sebelum mencatat ulang.',409);
+  throw e;
+ }
 }
 export async function rateLimit(db,id,t=now()){
  const bucket=Math.floor(t/60);
@@ -142,8 +147,10 @@ export async function business({p,m,url,user,env,readBody,r}){
   const agreement=str(b?.agreement_reference,4,120);
   if(!name||!ref||!integer(b?.amount)||!agreement||b.received_confirmed!==true)return err('Modal nyata, nama, bukti penerimaan dan referensi perjanjian wajib.');
   const id=crypto.randomUUID();
+  try{
   const [result]=await db.batch([db.prepare("INSERT INTO investor_capital SELECT ?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM investor_capital WHERE reference=?) AND NOT EXISTS(SELECT 1 FROM investor_post_policies WHERE investor_percent>0) AND NOT EXISTS(SELECT 1 FROM investor_capital c WHERE c.amount>(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=c.id))").bind(id,name,b.amount,ref,t,user.id,ref),db.prepare("INSERT INTO investor_attestations SELECT id,?,?,? FROM investor_capital WHERE id=?").bind(agreement,user.id,t,id),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'investor:capital',id,? FROM investor_capital WHERE id=?").bind(user.id,t,id)]);
   return result.meta.changes?json({ok:true,id}):err('Modal sudah tercatat atau modal aktif masih ada.',409);
+  }catch(e){if(/cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Modal atau referensi kas sudah tercatat, atau periode ditutup.',409);throw e;}
  }
  if(p==='/api/business/investors/attest'&&post){
   const b=await readBody(r),agreement=str(b?.agreement_reference,4,120);
