@@ -11,7 +11,7 @@ const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd
 test('schema 28 records actual wrong transfers without enabling installment dispatch',async()=>{
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(x=>x.endsWith('.sql')).sort())sql.exec(await readFile(new URL(n,dir),'utf8'));
- const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const db={prepare(q){return {sql:q,args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
  const time=Math.floor(Date.now()/1000),cookies={};
  try{
   for(const id of [owner,a,b,customer,management,additional,roleOwner]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
@@ -78,5 +78,35 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal((await verify(pre.id,14500,'supplier-payment-verified')).status,200);
   assert.equal((await paidDispatch()).assigned,true);
   assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(pre.id).status,'claimed');
+  // Deterministically interleave real API requests immediately before the
+  // receipt/rejection batch. The replacement claim must not be consumed.
+  const race=await create('direct-correction-candidate-race');
+  assert.equal((await proof(race,png)).status,200);
+  const rejectRace=()=>call(owner,'workspace/orders/'+race+'/reject-receipt',{reason:'Recheck transfer evidence'});
+  const originalBatch=db.batch;
+  db.batch=async stmts=>{
+   if(!stmts[0].sql.startsWith('INSERT INTO order_receipts'))return originalBatch(stmts);
+   db.batch=originalBatch;
+   assert.equal((await rejectRace()).status,200);
+   assert.equal((await proof(race,green)).status,200);
+   return originalBatch(stmts);
+  };
+  assert.equal((await verify(race,150500,'stale-owner-receipt')).status,409);
+  assert.equal(totals(race).received,0);
+  assert.equal(state(race),'quoted');
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM payment_claims WHERE order_id=?').get(race).n,1);
+  db.batch=async stmts=>{
+   if(!stmts[0].sql.startsWith('INSERT INTO rejected_payment_claims'))return originalBatch(stmts);
+   db.batch=originalBatch;
+   assert.equal((await rejectRace()).status,200);
+   assert.equal((await proof(race,red)).status,200);
+   return originalBatch(stmts);
+  };
+  assert.equal((await rejectRace()).status,409);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM payment_claims WHERE order_id=?').get(race).n,1);
+  assert.equal((await verify(race,150500,'current-owner-receipt')).status,200);
+  assert.equal(state(race),'paid');
+  assert.equal(totals(race).received,150500);
+
  }finally{sql.close();}
 });
