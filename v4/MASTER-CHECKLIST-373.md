@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 147 T, 39 B, 187 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 148 T, 37 B, 1 C, 187 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -55,7 +55,7 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 | B17 | Pencarian katalog | U | — |
 | B18 | Filter dan sorting | U | — |
 | B19 | Detail produk | U | — |
-| B20 | Pengelolaan gambar produk | B | Source-managed approved raster asset workflow; 8322fef / CI 47550178717 adds structure/dimension/containment checks. Dashboard upload and removal workflow remains open. |
+| B20 | Pengelolaan gambar produk | C | Candidate schema v4/candidates/catalog-product-images.sql; v4/catalog-product-images.mjs and portal-catalog-images.mjs; 1f68665 adds Owner upload, replace/remove, public read by exact revision, quota and audit; current website CI 47551473342 pending. Feature flag/schema not deployed. |
 | B21 | Pengelolaan produk dan status aktif | U | — |
 | B22 | Harga jual dan promo | U | — |
 | B23 | Stok dan kuota produk | T | `v4/catalog-inventory.mjs`; 35589c8 / CI 47548010770: finite catalog stock candidate reserves, prevents oversell, consumes on completion and releases on cancellation. Isolated scope only. |
@@ -259,7 +259,7 @@ Source navigation: bot: src/services/musicService.js, src/services/musicSafety.j
 | G21 | PCM 48 kHz stereo dan native Opus | T | `src/integrations/audioRuntime.js`; a855955 / CI 47547917225: real Discord raw resource encodes one second as fifty 20 ms Opus packets. Isolated scope only. |
 | G22 | Buffer underrun recovery | T | `src/services/playbackGuard.js`; a855955 / CI 47547917225: starvation pauses and resumes only after replenishment, without changing playback duration. Isolated scope only. |
 | G23 | Verifikasi stutter tempo dan latency langsung | B | Actual Discord listening, latency and tempo acceptance not performed. |
-| G24 | Durable queue dan restart recovery | B | Durable music queue/resume not established. |
+| G24 | Durable queue dan restart recovery | T | Bot src/services/musicQueueStore.js, musicService.js, src/commands/music/recoverqueue.js; 72493dd / CI 47550950948: restart persistence, expiry, metadata redaction, same-channel DJ/staff authorization; default engine opt-in, explicit recovery from track start, live playback pending. |
 
 ## H — Financial management (49)
 
