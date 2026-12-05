@@ -42,7 +42,9 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  assert.equal(s.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to,b);
  assert.equal(s.prepare("SELECT COUNT(*) n FROM audit_events WHERE actor_id=? AND action='worker:attendance:renew'").get(b).n,1);
  assert.equal((await request(a,id)).status,404);
- assert.equal((await request(b,id)).status,200);
+ const current=await request(b,id);assert.equal(current.status,200);assert.equal(Object.hasOwn(await current.json(),'handoff_history'),false);
+ const buyer=await request(c,id);assert.equal(buyer.status,200);assert.equal(Object.hasOwn(await buyer.json(),'handoff_history'),false);
+ const admin=await request(owner,id);assert.equal(admin.status,200);const history=await admin.json();assert.equal(history.handoff_history.length,1);assert.equal(history.handoff_history[0].from_worker,a);assert.equal(history.handoff_history[0].to_worker,b);assert.equal(history.handoff_history[0].worker_percent,40);assert.equal(history.handoff_history[0].reason,body.reason);assert.equal(history.handoff_history_truncated,false);
  assert.equal(s.prepare('SELECT previous_evidence FROM order_worker_handoffs WHERE order_id=?').get(id).previous_evidence,'Old work evidence');
  assert.throws(()=>s.prepare('UPDATE order_worker_handoffs SET worker_percent=60').run(),/handoff_immutable/);
  assert.throws(()=>s.prepare('UPDATE orders SET assigned_to=? WHERE id=?').run(other,id),/handoff_assignment_locked/);
