@@ -9,6 +9,7 @@ import { fixedPriceValue } from '../catalog.js';
 import { operations,listOrders } from './operations.mjs';
 import { workspace } from './workspace.mjs';
 import { business,memberCatalog,rateLimit } from './business.mjs';
+import {inventoryEnabled,inventoryReady} from './catalog-inventory.mjs';
 import { ticketLinks } from './ticket-links.mjs';
 import { collaboration } from './collaboration.mjs';
 import { customer,deviceLabel,createCheckout } from './customer.mjs';
@@ -130,7 +131,7 @@ async function handle(r,env){
   return json({status:ready&&oauthReady(env)?'ok':'degraded',version:4,release:env.RELEASE_SHA||null,database_configured:Boolean(env.DB),database_ready:ready,login_configured:oauthReady(env),schema:ready?28:null,random_assignment_exclusive:exclusiveDispatch(env),auto_fixed_invoice:autoInvoiceEnabled(env),direct_checkout:directCheckoutEnabled(env),shared_cart:sharedCartEnabled(env),maintenance:env.MAINTENANCE_MODE==='true'},ready&&oauthReady(env)?200:503);
  }
  const limited=await publicRateLimit(r,env,p,m);if(limited)return limited;
- if(p==='/api/catalog'&&m==='GET'){const response=env.DB?json({services:await memberCatalog(env.DB),catalog_revision:1}):json({services:services.map(({id,name,category,desc,price})=>({id,name,category,desc,price})),baseline:true});response.headers.set('access-control-allow-origin','*');return response;}
+ if(p==='/api/catalog'&&m==='GET'){const enabled=inventoryEnabled(env);if(enabled&&(!env.DB||!await inventoryReady(env.DB)))return err('Inventory belum siap.',503);const response=env.DB?json({services:await memberCatalog(env.DB,false,enabled),catalog_revision:1}):json({services:services.map(({id,name,category,desc,price})=>({id,name,category,desc,price})),baseline:true});response.headers.set('access-control-allow-origin','*');return response;}
  if(!env.DB||!env.PUBLIC_ORIGIN||url.origin!==env.PUBLIC_ORIGIN)return err('Layanan akun belum dikonfigurasi untuk domain ini.',503);
  if(p==='/api/bot/ticket-queue'){
  const key=env.NEXORAID_TICKET_MACHINE_KEY||'';

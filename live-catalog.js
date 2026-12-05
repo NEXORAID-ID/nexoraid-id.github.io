@@ -14,7 +14,8 @@ export function mergeLiveCatalog(baseline,response){
   if(!live||live.enabled!==true||parent&&known.has(parent)&&byId.get(parent)?.enabled!==true)return [];
   if(typeof live.price!=='string'||live.price.length>100)throw Error('Invalid live price');
   const policy=live.policy?{policy:live.policy,base_unit_amount:live.base_unit_amount}:{};
-  if(rentalIds.has(s.id))policy.availability=['available','sold_out','unconfigured'].includes(live.availability)?live.availability:'unconfigured';
+  if(rentalIds.has(s.id)||live.stock_managed===true)policy.availability=['available','sold_out','unconfigured'].includes(live.availability)?live.availability:'unconfigured';
+  if(live.stock_managed===true)policy.stock_managed=true;
   if(s.id==='gta-heist'){
    const active=id=>{const item=byId.get(id);if(!known.has(id)||item?.enabled!==true)return null;if(typeof item.price!=='string'||fixedPriceValue(item.price)===null)throw Error('Invalid heist variant price');return item.price;};
    const details=s.details.flatMap(([label,value])=>{

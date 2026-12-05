@@ -1,5 +1,6 @@
 import {services} from '../services-data.js';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
+import {inventoryEnabled,inventoryReady,inventoryAvailability,ownerInventory,validateInventoryInput,inventoryUpdateStatement} from './catalog-inventory.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const integer=n=>Number.isSafeInteger(n)&&n>0&&n<=999999999;
 const str=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.trim().length<=max?s.trim():null;
@@ -14,15 +15,16 @@ export function applyOverride(s,row,at=now(),quantity=1){
  const price=n===null?null:Math.max(1,Math.floor(n*(100-pct)/100));
  return {...s,price:price===null?s.price:'Rp'+price.toLocaleString('id-ID'),unit_amount:price,base_unit_amount:n,enabled:row?.enabled!==0,promo_percent:pct,policy:{configured:scheduled,warranty_days:row?.warranty_days??null,warranty_terms:row?.warranty_terms??null,promo}};
 }
-export async function memberCatalog(db,includeDisabled=false){
+export async function memberCatalog(db,includeDisabled=false,finiteInventory=false){
  const rows=(await db.prepare('SELECT s.service_id,o.amount,o.enabled,o.promo_percent,CASE WHEN p.service_id IS NOT NULL THEN 1 ELSE 0 END AS policy_exists,p.warranty_days,p.warranty_terms,p.promo_percent AS policy_percent,p.promo_start,p.promo_end,p.promo_terms,p.promo_min_quantity FROM (SELECT service_id FROM catalog_overrides UNION SELECT service_id FROM service_policies) s LEFT JOIN catalog_overrides o ON o.service_id=s.service_id LEFT JOIN service_policies p ON p.service_id=s.service_id').all()).results;
  const overrides=new Map(rows.map(x=>[x.service_id,x])),at=now();
  // Publish only availability status, never supplier references or private capacity figures.
  const stock=(await db.prepare("SELECT c.service_id,c.units-COALESCE(SUM(CASE WHEN r.release_at IS NULL OR r.release_at>? THEN r.units ELSE 0 END),0) AS available FROM rental_capacity c LEFT JOIN rental_reservations r ON r.service_id=c.service_id GROUP BY c.service_id,c.units").bind(at).all()).results;
  const inventory=new Map(stock.map(x=>[x.service_id,x.available]));
- const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';return live;});
- for(const s of effective){const children=effective.filter(v=>catalogParentId(v)===s.id);if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.unit_amount!==null).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
- return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})}));
+ const finite=finiteInventory?await inventoryAvailability(db):new Map();
+ const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';if(finite.has(s.id)){live.stock_managed=true;live.availability=finite.get(s.id);}return live;});
+ for(const s of effective){const children=effective.filter(v=>catalogParentId(v)===s.id);if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.unit_amount!==null&&(!v.stock_managed||v.availability==='available')).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
+ return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})}));
 }
 export function validatePolicy(b){
  if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false))return null;
@@ -56,7 +58,7 @@ export async function rateLimit(db,id,t=now()){
 }
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
- if(p==='/api/business/catalog'&&get)return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1')});
+ if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled),...(owner?{inventory_enabled:enabled}:{})});}
  if(p==='/api/business/notifications'&&get){
   const scope=staff?"(a.target_id IN (SELECT id FROM orders) OR a.target_id IN (SELECT id FROM support_cases))":user.role==='worker'?"(a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true'?"":" OR status='requested'")+") OR a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))":"(a.target_id IN (SELECT id FROM orders WHERE customer_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))";
   const args=staff?[]:user.role==='worker'?[user.id,user.id,user.id,user.id]:[user.id,user.id];
@@ -74,6 +76,12 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
+ if(p==='/api/business/catalog-inventory'&&(get||post)){
+  if(!inventoryEnabled(env)||!await inventoryReady(db))return err('Inventory umum belum diaktifkan.',503);
+  if(get)return json({items:await ownerInventory(db)});
+  const b=validateInventoryInput(await readBody(r));if(!b)return err('SKU, stok aktual, stok sebelumnya, referensi dan konfirmasi wajib.');
+  try{return await record(db,inventoryUpdateStatement(db,b,user.id,t),user,'catalog:inventory',b.service_id,t);}catch(e){if(String(e.message).includes('catalog_stock_below_reserved'))return err('Stok aktual di bawah jumlah reservasi.',409);throw e;}
+ }
  if(p==='/api/business/catalog-costs'&&get){
   const rows=(await db.prepare('SELECT service_id,unit_cost FROM service_policies WHERE unit_cost IS NOT NULL').all()).results;
   return json({items:rows});

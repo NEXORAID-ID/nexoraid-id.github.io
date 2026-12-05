@@ -5,6 +5,7 @@ import {fixedPriceValue,catalogParentId} from '../catalog.js';
 import {directInvoiceStatements,directCheckoutEnabled,serviceFeeSQL,allocateCheckoutFee} from './direct-checkout.mjs';
 import {checkoutTotals} from './checkout-fee.mjs';
 import {csvText} from './portal-ui.mjs';
+import {inventoryEnabled,inventoryReady} from './catalog-inventory.mjs';
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(error,s=400)=>json({error},s);
 export function normalizeCart(items){
@@ -59,6 +60,7 @@ export async function createCheckout({env,user,items,key,single=false}){
   return response(old.id,[old],true,true);
  };
  const old=await replay();if(old)return old;
+ if(inventoryEnabled(env)&&!await inventoryReady(db))return err('Inventory belum siap.',503);
  // Owner policy 2026-12-01: authenticated customers can order without guild membership.
  // The transactional outbox persists until Discord delivery is possible; role checks remain separate.
  const id=crypto.randomUUID(),t=Math.floor(Date.now()/1000);
@@ -88,6 +90,7 @@ export async function createCheckout({env,user,items,key,single=false}){
   if(reason.includes('ticket_closure_pending'))return err('Tiket sebelumnya sedang ditutup. Coba kembali setelah proses selesai.',409);
   if(reason.includes('checkout_quota'))return err('Maksimal lima permintaan per jam.',429);
   if(reason.includes('rental_stock_unavailable'))return err('Stok sewa tidak tersedia.',409);
+  if(reason.includes('catalog_stock_unavailable'))return err('Stok produk tidak tersedia. Muat ulang katalog.',409);
   if(reason.includes('catalog_disabled'))return err('Layanan sedang tidak tersedia.',409);
   // A guarded insert can omit the order; checkout_items' mandatory FK then rolls back the whole batch.
   if(reason.includes('FOREIGN KEY constraint failed')&&items.some(item=>catalogParentId(services.find(s=>s.id===item.service_id))))return err('Katalog berubah atau layanan sedang tidak tersedia. Muat ulang katalog.',409);
