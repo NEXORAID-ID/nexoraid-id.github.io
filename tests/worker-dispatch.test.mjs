@@ -61,3 +61,23 @@ test('rotating verification reaches a lower-ranked worker despite five stale ON 
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='order:auto_assign' AND target_id='queued'").get().n,1);
  }finally{sql.close();}
 });
+
+test('dispatch rejects a split customer mapping inserted after live worker verification, then recovers',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');const sql=new DatabaseSync(':memory:');
+ const worker='111111111111111111',customer='222222222222222222',owner='333333333333333333',guild='1487728359482851348',now=20000;
+ try{
+ sql.exec("CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT);CREATE TABLE worker_presence(worker_id TEXT,available INTEGER,updated_at INTEGER);CREATE TABLE management_grants(user_id TEXT);CREATE TABLE account_suspensions(user_id TEXT);CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,status TEXT,assigned_to TEXT,created_at INTEGER,updated_at INTEGER);CREATE TABLE web_ticket_outbox(order_id TEXT,channel_id TEXT,message_id TEXT,delivered_at INTEGER);CREATE TABLE order_ticket_links(order_id TEXT,customer_id TEXT,channel_id TEXT,guild_id TEXT,ticket_id TEXT);CREATE TABLE ticket_closure_fences(guild_id TEXT,channel_id TEXT,ticket_id TEXT);CREATE TABLE audit_events(actor_id TEXT,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE order_finance(order_id TEXT,state TEXT);");
+ sql.prepare("INSERT INTO users VALUES(?,'worker')").run(worker);sql.prepare('INSERT INTO worker_presence VALUES(?,1,?)').run(worker,now);
+ sql.prepare("INSERT INTO orders VALUES('queued',?,'requested',NULL,1,?)").run(customer,now);
+ sql.prepare("INSERT INTO web_ticket_outbox VALUES('queued','channel','message',?)").run(now);
+ sql.prepare("INSERT INTO order_ticket_links VALUES('queued',?,'channel',?,'ticket')").run(customer,guild);
+ const db={prepare(q){return {bind(...args){return {all:async()=>({results:sql.prepare(q).all(...args)}),run:()=>sql.prepare(q).run(...args)}}}},async batch(stmts){sql.exec('BEGIN');try{const r=stmts.map(s=>({meta:{changes:Number(s.run().changes)}}));sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const dispatch=verifyWorker=>dispatchAvailableOrder(db,{now,owner,verifyWorker});
+ assert.equal((await dispatch(async()=>{sql.prepare("INSERT INTO order_ticket_links VALUES('foreign',?,'channel',?,'other')").run(owner,guild);return true;})).assigned,false);
+ assert.equal(sql.prepare("SELECT status FROM orders WHERE id='queued'").get().status,'requested');
+ assert.equal((await dispatch(async()=>{throw Error('must not verify conflicting mapping');})).assigned,false);
+ sql.exec("DELETE FROM order_ticket_links WHERE order_id='foreign'");
+ assert.equal((await dispatch(async()=>true)).assigned,true);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='order:auto_assign'").get().n,1);
+ }finally{sql.close();}
+});
