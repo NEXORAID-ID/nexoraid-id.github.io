@@ -11,7 +11,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  let member=false,oauth=0;
  const env={DB,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DISCORD_CLIENT_ID:'222222222222222222',DISCORD_CLIENT_SECRET:'fixture-only',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture-only',NEXORAID_TICKET_MACHINE_KEY:machine,NEXORAID_BOT_API_KEY:'b'.repeat(64),
  DISCORD_OAUTH_FETCH:async()=>{oauth++;return oauth===1?Response.json({access_token:'fixture'}):oauth===2?Response.json({id,username:'Browser fixture'}):Response.json({code:10007},{status:404});},
- DISCORD_MEMBERSHIP_FETCH:async()=>member?Response.json({user:{id},roles:[]}):Response.json({code:10007},{status:404})};
+ DISCORD_MEMBERSHIP_FETCH:async url=>{const actor=url.split('/').at(-1);return member?Response.json({user:{id:actor},roles:actor==='333333333333333333'?['1511392414516903966']:[]}):Response.json({code:10007},{status:404});}};
  const state='a'.repeat(72),verifier='b'.repeat(43);
  let ctx;const roleContexts=[];
  try{
@@ -76,7 +76,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  for(const [role,actor] of Object.entries(ids)){
   let n=0;const config={...env,DISCORD_OAUTH_FETCH:async()=>Response.json(++n===1?{access_token:'fixture'}:n===2?{id:actor,username:'Fixture '+role}:{roles:role==='worker'?['1511392414516903966']:[]})};
   const login=await worker.fetch(new Request(origin+'/api/auth/callback?code=fixture&state='+state,{headers:{cookie:'nexo_state='+state+'; nexo_pkce='+verifier}}),config);
-  assert.equal(login.headers.get('location'),'/portal.html',role+' OAuth callback');const session=login.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];cookies[role]=session;
+  assert.equal(login.status,303,role+' OAuth callback status');assert.equal(login.headers.get('location'),'/',role+' OAuth callback returns to storefront');const session=login.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];cookies[role]=session;
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});roleContexts.push(context);
   const p=await context.newPage();pages[role]=p;p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
   for(const [name,body] of Object.entries(portalFiles))await p.route('**/'+name,r=>r.fulfill({contentType:name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'text/javascript',body}));
@@ -202,7 +202,10 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  }
  console.log('Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy.');
  p=await open('worker');form=p.locator('form').filter({has:p.getByRole('heading',{name:'Kirim bukti pengerjaan',exact:true})});await form.getByLabel('Catatan hasil / referensi bukti. Jangan kirim password atau OTP.').fill('Synthetic browser work evidence');await submit(p,form.getByRole('button',{name:'Simpan'}),endpoint+'/evidence');
- p=await open('management');await submit(p,p.getByRole('button',{name:'Setujui hasil & selesaikan',exact:true}),endpoint+'/status');
+ p=await open('management');assert.equal(await p.getByRole('button',{name:'Setujui hasil & selesaikan',exact:true}).count(),0);
+ for(const role of ['management','worker','customer','seller']){const denied=await api(role,endpoint+'/status',{status:'completed'});assert.ok([403,404].includes(denied.status),role+' cannot complete order');}
+ assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(order.id).status,'processing');
+ p=await open('owner');await submit(p,p.getByRole('button',{name:'Setujui hasil & selesaikan',exact:true}),endpoint+'/status');
  const settlement=db.prepare('SELECT worker_share,owner_share,gross FROM order_settlements WHERE order_id=?').get(order.id);
  assert.equal(settlement.gross,150000);assert.equal(settlement.worker_share,10000);assert.equal(settlement.owner_share,140000);
  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(order.id).status,'completed');
@@ -313,7 +316,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  assert.equal(await p.locator('#sessionExpiredLink').getAttribute('href'),'/portal.html');
  assert.deepEqual(errors,[]);
  console.log('Revoked session browser E2E passed: actual D1 revocation, stale dashboard hidden, re-login required.');
- console.log('Five-role browser backend E2E passed: customer request and receipt, worker claim and evidence, management quote and completion, owner manual verification, seller isolated order, settlement and closure preflight.');
+ console.log('Five-role browser backend E2E passed: customer request and receipt, worker claim and evidence, management quote, owner manual verification and completion, seller isolated order, settlement and closure preflight.');
 
  }finally{for(const c of roleContexts)await c.close();await ctx?.close();db.close();}
 }
