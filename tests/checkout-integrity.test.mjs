@@ -96,3 +96,27 @@ test('shared checkout remains idempotent after cart is cleared, cannot use anoth
   assert.equal((await f.call('independent-checkout-0001')).status,201);
  }finally{f.db.close();}
 });
+
+test('historical retired SKU can replay but cannot create a new checkout',async()=>{
+ const retired=[{service_id:'retired-sku-fixture',quantity:2}],signature=JSON.stringify(retired);
+ const key='historical-request-0001';
+ const row={id:'historical-order',...retired[0],estimate:20000,catalog_price:'Rp10.000',status:'completed',service_fee:0};
+ let corrupt=false,batches=0;
+ const DB={prepare(sql){return {bind(...args){return {async first(){
+  if(sql.includes('FROM checkout_groups'))return args[0]===customer&&args[1]===key?{id:'historical-group',signature}:null;
+  if(sql.includes('FROM orders o'))return null;
+  throw Error('Unexpected query');
+ },async all(){
+  assert.match(sql,/JOIN checkout_items/);
+  assert.deepEqual(args,['historical-group',customer]);
+  return {results:[corrupt?{...row,quantity:3}:row]};
+ }}}}},async batch(){batches++;throw Error('Unexpected write');}};
+ const env={DB};
+ const call=(request,items=retired,opts={})=>createCheckout({env,user:{id:customer},items,key:request,...opts});
+ const replay=await call(key);assert.equal(replay.status,200);assert.deepEqual((await replay.json()).orders,[row]);
+ const single=await call(key,retired,{single:true});assert.equal(single.status,200);assert.deepEqual((await single.json()).order,row);
+ assert.equal((await call('new-retired-request-01')).status,400);
+ assert.equal((await call(key,[{...retired[0],quantity:1}])).status,409);
+ corrupt=true;await assert.rejects(call(key),/checkout_integrity/);
+ assert.equal(batches,0);
+});
