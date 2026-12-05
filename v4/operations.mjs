@@ -172,8 +172,11 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(user.role!=='owner')return err('Hanya owner dapat memverifikasi pembayaran.',403);
   const ref=typeof b.reference==='string'?b.reference.trim():'';
   if(ref.length<4||ref.length>80||!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>999999999)return err('Nominal positif dan referensi transaksi wajib.',400);
+  let claim=null;
   if(order.direct_checkout){
    if(order.payment_state!=='quoted'||!order.payment_claimed)return err('Bukti pembayaran harus menunggu verifikasi Owner.',409);
+   claim=await db.prepare('SELECT reference,submitted_at,amount FROM payment_claims WHERE order_id=?').bind(id).first();
+   if(!claim)return err('Bukti pembayaran sudah berubah. Muat ulang sebelum verifikasi.',409);
    if(!exactPaymentAmount(order.invoice_amount,b.amount)){
     // Never loosen the legacy immutable trigger. The reviewed correction
     // migration must be present before recording any differing receipt.
@@ -183,7 +186,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
    if(ref.startsWith('proof:'))return err('Gunakan referensi mutasi QRIS/bank, bukan ID screenshot.',400);
   }
   // Schema 25 binds direct receipts to the immutable invoice policy principal. The actual human verifier is separately recorded by mutate in the same transaction (payment:verified), never inferred from paid_by.
-  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,CASE WHEN "+directMarker+" THEN f.quoted_by ELSE ? END,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)").bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref),user.id,'payment:verified',id,t);}
+  try{return await mutate(db,db.prepare("INSERT INTO order_receipts SELECT ?,f.order_id,?,?,CASE WHEN "+directMarker+" THEN f.quoted_by ELSE ? END,? FROM order_finance f JOIN orders o ON o.id=f.order_id WHERE f.order_id=? AND ((f.state='quoted' AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND "+directMarker+"))) OR (f.state='paid' AND o.status IN ('claimed','confirmed','processing','completed'))) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)"+(claim?' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=f.order_id AND c.reference=? AND c.submitted_at=? AND c.amount=?)':'')).bind(crypto.randomUUID(),b.amount,ref,user.id,t,id,ref,...(claim?[claim.reference,claim.submitted_at,claim.amount]:[])),user.id,'payment:verified',id,t);}
   catch(e){if(/direct_exact_owner_proof_required|direct_correction_proof_required|receipt_not_allowed|receipt_limit|cash_reference_conflict|cash_period_closed|UNIQUE constraint/.test(String(e.message)))return err('Penerimaan tidak dapat dicatat atau referensi sudah digunakan.',409);throw e;}
  }
  if(action==='evidence'){
