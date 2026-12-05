@@ -38,6 +38,20 @@ export async function listOrders(db,user,url,exclusive=false){
 export async function ownerAttention(db){
  return db.prepare("SELECT COUNT(CASE WHEN f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN f.state='paid' AND o.status='requested' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.status IN ('requested','claimed','confirmed','processing')").bind(Math.floor(Date.now()/1000)).first();
 }
+// Role-specific actionable counters, independent of the currently loaded page.
+// Never expose company financial totals in an operational or buyer summary.
+export async function dashboardActivity(db,user,time=Math.floor(Date.now()/1000)){
+ if(user.role==='management'){
+  return db.prepare("SELECT COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id").bind(time).first();
+ }
+ if(user.role==='worker'){
+  return db.prepare("SELECT COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status='completed' THEN 1 END) AS completed_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue,COUNT(CASE WHEN o.customer_id=? THEN 1 END) AS personal_orders FROM orders o LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.assigned_to=? OR o.customer_id=?").bind(user.id,user.id,user.id,time,user.id,user.id,user.id).first();
+ }
+ if(['seller','customer'].includes(user.role)){
+  return db.prepare("SELECT COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND f.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS awaiting_payment,COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.customer_id=?").bind(user.id).first();
+ }
+ return null;
+}
 export async function dashboardSummary(db,user,exclusive=false){
  const {where,args}=scopeFor(user,exclusive);
  const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(user.role==='owner'?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
@@ -45,6 +59,7 @@ export async function dashboardSummary(db,user,exclusive=false){
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
  if(user.role==='seller')result.seller=await sellerOverview(db,user);
  if(user.role==='owner')result.attention=await ownerAttention(db);
+ else result.activity=await dashboardActivity(db,user);
  if(user.role==='owner'||user.role==='worker'||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
   const worker=user.role!=='owner';
   const row=await db.prepare(worker?'SELECT COUNT(*) AS count,COALESCE(SUM(worker_share),0) AS worker_share FROM all_order_settlements WHERE worker_id=?':'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').bind(...(worker?[user.id]:[])).first();
