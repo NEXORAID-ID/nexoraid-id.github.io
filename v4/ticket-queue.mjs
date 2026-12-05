@@ -55,6 +55,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
   // Only acknowledged canonical web messages, never arbitrary orders or legacy tickets.
   const rows=(await db.prepare(`SELECT o.id,o.status,o.updated_at,q.message_id,o.assigned_to,plan.priority,plan.due_at,
    f.amount AS invoice_amount,COALESCE(pt.received,0) AS received_amount,
+   CASE WHEN EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN (SELECT MAX(a.id) FROM audit_events a WHERE a.target_id=o.id AND a.action='payment:claim') ELSE NULL END AS payment_claim_revision,
    CASE WHEN f.amount IS NULL OR o.status='cancelled' THEN NULL ELSE MAX(0,f.amount-COALESCE(pt.received,0)) END AS outstanding_amount,
    EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout,
    CASE
@@ -73,7 +74,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    WHERE l.guild_id=? AND l.customer_id=? AND l.channel_id=? AND l.ticket_id=? AND q.delivered_at IS NOT NULL AND q.message_id IS NOT NULL
    ORDER BY o.id LIMIT 101`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).all()).results;
   const validPlan=x=>(x.priority==null&&x.due_at==null)||(['normal','high','urgent'].includes(x.priority)&&Number.isSafeInteger(x.due_at)&&x.due_at>0&&x.due_at<=253402300799);
-  if(rows.length>100||rows.some(x=>!validPlan(x)||!uuid(x.id)||!snow(x.message_id)||!['requested','claimed','confirmed','processing','completed','cancelled'].includes(x.status)||!Number.isSafeInteger(x.updated_at)||(x.assigned_to!=null&&!snow(x.assigned_to))||!['refund_recorded','verified','cancelled','reported','partial','awaiting','unquoted'].includes(x.payment_status)))return err('Pemetaan pesan memerlukan pemeriksaan.',409);
+  if(rows.length>100||rows.some(x=>!validPlan(x)||(x.payment_claim_revision!=null&&(!Number.isSafeInteger(x.payment_claim_revision)||x.payment_claim_revision<1))||!uuid(x.id)||!snow(x.message_id)||!['requested','claimed','confirmed','processing','completed','cancelled'].includes(x.status)||!Number.isSafeInteger(x.updated_at)||(x.assigned_to!=null&&!snow(x.assigned_to))||!['refund_recorded','verified','cancelled','reported','partial','awaiting','unquoted'].includes(x.payment_status)))return err('Pemetaan pesan memerlukan pemeriksaan.',409);
   return json({ok:true,read_only:true,maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive,orders:rows.map(row=>({...row,priority:row.priority??null,due_at:row.due_at??null,ticket_completion_mode:ticketLifecycleMode}))});
  }
  if(maintenance)return err('Antrean dalam pemeliharaan.',503);
