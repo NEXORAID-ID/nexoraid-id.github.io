@@ -2,7 +2,7 @@ name: Check and deploy GitHub Pages
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, release/final-stable-candidate]
   pull_request:
     branches: [main, master]
   workflow_dispatch:
@@ -35,7 +35,7 @@ jobs:
           node --check services-data.js
           npm test
       - name: Configure Pages
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         id: pages
         uses: actions/configure-pages@v5
       - name: Build static site
@@ -49,7 +49,7 @@ jobs:
           npx playwright install chromium
           node tests/browser.mjs
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
