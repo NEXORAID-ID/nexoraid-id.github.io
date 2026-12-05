@@ -34,11 +34,15 @@ export async function listOrders(db,user,url,exclusive=false){
  const page=rows.slice(0,50).map(o=>redact(o,user));const last=page.at(-1);
  return json({orders:page,next:rows.length>50?last.created_at+':'+last.id:null});
 }
+export async function ownerAttention(db){
+ return db.prepare("SELECT COUNT(CASE WHEN f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN f.state='paid' AND o.status='requested' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.status IN ('requested','claimed','confirmed','processing')").bind(Math.floor(Date.now()/1000)).first();
+}
 export async function dashboardSummary(db,user,exclusive=false){
  const {where,args}=scopeFor(user,exclusive);
  const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(user.role==='owner'?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
  const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const row of counts)totals[row.status]=row.count;
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
+ if(user.role==='owner')result.attention=await ownerAttention(db);
  if(user.role==='owner'||user.role==='worker'||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
   const worker=user.role!=='owner';
   const row=await db.prepare(worker?'SELECT COUNT(*) AS count,COALESCE(SUM(worker_share),0) AS worker_share FROM all_order_settlements WHERE worker_id=?':'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').bind(...(worker?[user.id]:[])).first();
