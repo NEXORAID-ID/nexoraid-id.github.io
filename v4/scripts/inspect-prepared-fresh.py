@@ -29,8 +29,10 @@ def inspect(source_q,dest_q,migrations):
     missing={t for n,t in [("0025_direct_checkout.sql","checkout_fee_charges"),("0026_customer_cart_drafts.sql","customer_cart_drafts"),("0027_worker_handoffs.sql","order_worker_handoffs")] if n not in history}
     if target.names(source_q)!=expected-missing:
         raise ValueError("Unclassified source schema")
+    target.schema_guard.verify_replay(source_q,history)
+    target.schema_guard.verify_replay(dest_q,migrations)
     obligations=bundle.archive.readiness(source_q)
-    return {"read_only":True,"target":TARGET,"schema":len(migrations),"configuration_parity":True,"target_operational_records":0,"source_schema":len(history),"obligations":obligations,"reconciliation_clear":not any(obligations.values()),"cutover_authorized":False}
+    return {"read_only":True,"target":TARGET,"schema":len(migrations),"configuration_parity":True,"structural_parity":True,"target_operational_records":0,"source_schema":len(history),"obligations":obligations,"reconciliation_clear":not any(obligations.values()),"cutover_authorized":False}
 
 def main():
     try:

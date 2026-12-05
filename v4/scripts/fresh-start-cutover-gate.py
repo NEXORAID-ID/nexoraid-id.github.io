@@ -97,6 +97,8 @@ def compare(source_q,dest_q,e,migrations,expected):
         raise ValueError("Schema classification mismatch")
     if [r["name"] for r in dest_q("SELECT name FROM d1_migrations ORDER BY name")]!=migrations or e.get("schema")!=migrations:
         raise ValueError("Target migration mismatch")
+    target.schema_guard.verify_replay(source_q,history)
+    target.schema_guard.verify_replay(dest_q,migrations)
     sc=target.counts(source_q,source_names-bundle.TRANSIENT)
     dc=target.counts(dest_q,expected)
     real=e.get("confirmed_archive") is True

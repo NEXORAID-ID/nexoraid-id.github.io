@@ -24,6 +24,7 @@ def load(name):
     return mod
 bundle=load("fresh-start-bundle")
 backup=load("finance-backup")
+schema_guard=load("schema-guard")
 archive=bundle.archive
 UUID=re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}",re.I)
 TARGET=re.compile(r"nexoraid-v4-fresh-[0-9]{8}(?:-[a-z0-9]{1,12})?")
@@ -112,6 +113,7 @@ def verify_clean_target(query,expected_db,migrations,*,without_opening=False):
         raise ValueError("Target schema differs")
     if [r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]!=migrations:
         raise ValueError("Target migration history differs")
+    schema_guard.verify_expected(query,expected_db)
     got=counts(query,expected)
     for t in expected:
         if got[t]!=(0 if without_opening and t=='cash_opening' else bundle.count(expected_db,t)):

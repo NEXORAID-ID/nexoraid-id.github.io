@@ -32,7 +32,9 @@ jobs:
       - name: Verify offline Fresh Start bundle
         run: python3 tests/fresh-start-bundle.test.py
       - name: Verify Fresh Start target isolation and parity
-        run: python3 tests/fresh-start-target.test.py
+        run: |
+          python3 tests/schema-guard.test.py
+          python3 tests/fresh-start-target.test.py
       - name: Verify separate binding cutover evidence
         run: python3 tests/fresh-start-cutover-gate.test.py
       - name: Apply migrations only to temporary local D1

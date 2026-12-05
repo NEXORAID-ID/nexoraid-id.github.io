@@ -76,6 +76,7 @@ class Tests(unittest.TestCase):
             sq=lambda sql:query(source,sql)
             dq=lambda sql:query(dest,sql)
             report=inspector.inspect(sq,dq,migrations)
+            self.assertTrue(report["structural_parity"])
             self.assertTrue(report["reconciliation_clear"])
             self.assertFalse(report["cutover_authorized"])
             source.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('old','c','gta-heist',1,'Rp100000',1,1)")
@@ -87,6 +88,15 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Unclassified source schema"):
                 inspector.inspect(sq,dq,migrations)
             source.execute("DROP TABLE unclassified_archive")
+            # A valid migration ledger and identical table names are insufficient.
+            dest.execute("CREATE INDEX unexpected_schema_drift ON users(display_name)")
+            with self.assertRaisesRegex(ValueError,"Schema contract drift"):
+                inspector.inspect(sq,dq,migrations)
+            dest.execute("DROP INDEX unexpected_schema_drift")
+            source.execute("CREATE INDEX unexpected_source_drift ON users(display_name)")
+            with self.assertRaisesRegex(ValueError,"Schema contract drift"):
+                inspector.inspect(sq,dq,migrations)
+            source.execute("DROP INDEX unexpected_source_drift")
             dest.execute("UPDATE users SET display_name='drift' WHERE id='c'")
             with self.assertRaisesRegex(ValueError,"Configuration parity"):
                 inspector.inspect(sq,dq,migrations)
