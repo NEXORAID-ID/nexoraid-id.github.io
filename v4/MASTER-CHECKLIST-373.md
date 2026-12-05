@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 149 T, 37 B, 0 C, 187 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 182 T, 37 B, 0 C, 154 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -45,21 +45,21 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 | B07 | Logout aman | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: logout is idempotent during maintenance, even with an expired token. Isolated scope only. |
 | B08 | Profil pengguna | U | — |
 | B09 | Role mapping canonical | T | `v4/membership.mjs`; 35589c8 / CI 47548010770: stage 05 every verified staff role requires its exact Discord role without elevating an ungranted customer. Isolated scope only. |
-| B10 | Registrasi dan approval Seller | U | — |
+| B10 | Registrasi dan approval Seller | T | `v4/seller-overview.mjs; v4/worker.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions. Related isolated evidence only; live/full item acceptance remains pending. |
 | B11 | Katalog GTA Legacy | U | — |
 | B12 | Katalog GTA Enhanced | U | — |
 | B13 | Katalog layanan nonjoki | U | — |
 | B14 | Kategori produk | U | — |
-| B15 | Subkategori produk | U | — |
+| B15 | Subkategori produk | T | `src/integrations/liveCatalog.js`; efd2fb2 / CI 47552434297: subcategory search and multi-term query preserve canonical direct catalog URL. Related isolated evidence only; live/full item acceptance remains pending. |
 | B16 | Varian SKU | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: reject malformed cart identities and duplicate SKUs. Isolated scope only. |
-| B17 | Pencarian katalog | U | — |
-| B18 | Filter dan sorting | U | — |
-| B19 | Detail produk | U | — |
+| B17 | Pencarian katalog | T | `catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): search matches detail content, multi-word queries, and category together. Related isolated evidence only; live/full item acceptance remains pending. |
+| B18 | Filter dan sorting | T | `catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): pagination clamps malformed and out-of-range pages without dropping records. Related isolated evidence only; live/full item acceptance remains pending. |
+| B19 | Detail produk | T | `catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): catalog records have unique stable routes and complete order information. Related isolated evidence only; live/full item acceptance remains pending. |
 | B20 | Pengelolaan gambar produk | T | Candidate schema v4/candidates/catalog-product-images.sql; v4/catalog-product-images.mjs and portal-catalog-images.mjs; 1f68665 / CI 47551473342 passes actual isolated Worker upload, authorization, replacement/removal, public read and quota. Dashboard lazy module implemented; live browser upload and rollout/backup approval remain pending. |
-| B21 | Pengelolaan produk dan status aktif | U | — |
-| B22 | Harga jual dan promo | U | — |
+| B21 | Pengelolaan produk dan status aktif | T | `live-catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): Live catalogue merges authoritative prices, excludes disabled items and removes stale monetary details. Related isolated evidence only; live/full item acceptance remains pending. |
+| B22 | Harga jual dan promo | T | `v4/business.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): public promo listing requires fresh scheduled valid active policies. Related isolated evidence only; live/full item acceptance remains pending. |
 | B23 | Stok dan kuota produk | T | `v4/catalog-inventory.mjs`; 35589c8 / CI 47548010770: finite catalog stock candidate reserves, prevents oversell, consumes on completion and releases on cancellation. Isolated scope only. |
-| B24 | Link katalog Discord | U | — |
+| B24 | Link katalog Discord | T | `src/commands/nexoraid/catalog.js`; efd2fb2 / CI 47552434297: subcategory search and multi-term query preserve canonical direct catalog URL. Related isolated evidence only; live/full item acceptance remains pending. |
 
 ## C — Checkout, pembayaran dan order (33)
 
@@ -112,19 +112,19 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D03 | Owner pengelolaan pesanan | U | — |
 | D04 | Owner produk dan harga | U | — |
 | D05 | Owner pengelolaan pengguna | U | — |
-| D06 | Owner pengelolaan penjoki dan seller | U | — |
+| D06 | Owner pengelolaan penjoki dan seller | T | `v4/seller-overview.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions. Related isolated evidence only; live/full item acceptance remains pending. |
 | D07 | Owner pengaturan operasional | U | — |
 | D08 | Management monitoring pesanan | U | — |
 | D09 | Management monitoring absensi | U | — |
 | D10 | Management statistik pekerjaan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: dashboard activity separates worker jobs and private purchases and scopes buyer counters. Isolated scope only. |
 | D11 | Management monitoring tiket | U | — |
-| D12 | Management eskalasi masalah | U | — |
+| D12 | Management eskalasi masalah | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): staff escalation is idempotent, private, searchable and resolved only by Owner. Related isolated evidence only; live/full item acceptance remains pending. |
 | D13 | Penjoki profil dan availability | U | — |
 | D14 | Penjoki pekerjaan ditugaskan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: exclusive dispatch worker scope excludes unassigned customer orders. Isolated scope only. |
 | D15 | Penjoki riwayat pekerjaan | U | — |
 | D16 | Penjoki penghasilan dan payout | T | `v4/payout-overview.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
 | D17 | Penjoki pelaporan kendala | U | — |
-| D18 | Seller profil dan status | U | — |
+| D18 | Seller profil dan status | T | `v4/seller-overview.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller sees only own invoices, verified totals and latest enrollment. Related isolated evidence only; live/full item acceptance remains pending. |
 | D19 | Seller katalog layanan | U | — |
 | D20 | Seller riwayat transaksi | T | `v4/seller-overview.mjs`; 35589c8 / CI 47548010770: seller sees only own invoices, verified totals and latest enrollment. Isolated scope only. |
 | D21 | Seller statistik penjualan | B | Resale attribution policy and actual sales ledger missing. |
@@ -132,9 +132,9 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D23 | Customer profil | U | — |
 | D24 | Customer order aktif dan riwayat | U | — |
 | D25 | Customer tracking dan invoice | U | — |
-| D26 | Customer upload bukti dan refund history | U | — |
+| D26 | Customer upload bukti dan refund history | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): order timeline exposes refund amounts and payment references only to buyer and Owner. Related isolated evidence only; live/full item acceptance remains pending. |
 | D27 | Customer bantuan dan link tiket | U | — |
-| D28 | Global search sesuai role | U | — |
+| D28 | Global search sesuai role | T | `v4/portal-core.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): portal search normalizes accents and finds multiword catalog entries. Related isolated evidence only; live/full item acceptance remains pending. |
 | D29 | Filter dan pagination | U | — |
 | D30 | Kalender jadwal operasional | U | — |
 | D31 | Loading empty error state | U | — |
@@ -210,11 +210,11 @@ Source navigation: bot: src/app.js, src/handlers, src/commands, docs/session19-r
 | F04 | Self-role panel | U | — |
 | F05 | Role synchronization | U | — |
 | F06 | Role ID canonical | T | `src/utils/ownerPolicy.js`; a855955 / CI 47547917225: fixed role IDs work after rename and never fall back to spoofed names. Isolated scope only. |
-| F07 | Testimonial channel | U | — |
-| F08 | Mention testimonial aman | U | — |
-| F09 | Announcement | U | — |
-| F10 | Notification center | U | — |
-| F11 | Slash command registration | U | — |
+| F07 | Testimonial channel | T | `src/services/communityPublication.js`; efd2fb2 / CI 47552434297: testimonial only mentions specifically consented customer; wrong identity and lost Owner fail closed. Related isolated evidence only; live/full item acceptance remains pending. |
+| F08 | Mention testimonial aman | T | `src/services/communityPublication.js`; efd2fb2 / CI 47552434297: testimonial only mentions specifically consented customer; wrong identity and lost Owner fail closed. Related isolated evidence only; live/full item acceptance remains pending. |
+| F09 | Announcement | T | `src/services/communityPublication.js`; efd2fb2 / CI 47552434297: official announcement refuses unconfirmed or moved channel and suppresses arbitrary mentions. Related isolated evidence only; live/full item acceptance remains pending. |
+| F10 | Notification center | T | `v4/business.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): notification read cursor cannot advance through events invisible to the actor. Related isolated evidence only; live/full item acceptance remains pending. |
+| F11 | Slash command registration | T | `src/handlers/commandHandler.js`; efd2fb2 / CI 47552434297: actual command inventory is unique, serializable, deterministic and includes explicit recovery/publication. Related isolated evidence only; live/full item acceptance remains pending. |
 | F12 | Button handling | T | `src/handlers`; a855955 / CI 47547917225: interaction failure never discloses raw errors, secrets or modal inputs. Isolated scope only. |
 | F13 | Modal handling | U | — |
 | F14 | Select menu handling | T | `src/handlers`; a855955 / CI 47547917225: handleRoleSelect does not mutate roles on expired interaction. Isolated scope only. |
@@ -226,7 +226,7 @@ Source navigation: bot: src/app.js, src/handlers, src/commands, docs/session19-r
 | F20 | Rate limiting interaksi | U | — |
 | F21 | Error handling tanpa rahasia | T | `src/handlers`; a855955 / CI 47547917225: interaction failure never discloses raw errors, secrets or modal inputs. Isolated scope only. |
 | F22 | Health command | U | — |
-| F23 | Command inventory | U | — |
+| F23 | Command inventory | T | `src/handlers/commandHandler.js`; efd2fb2 / CI 47552434297: duplicate command names abort inventory rather than silently replacing a command. Related isolated evidence only; live/full item acceptance remains pending. |
 | F24 | Giveaway community workflow | T | `src/jobs`; a855955 / CI 47547917225: giveaway recovery keeps winners and awards points once after failed acknowledgement. Isolated scope only. |
 | F25 | Restart recovery fitur pendukung | U | — |
 
@@ -237,12 +237,12 @@ Source navigation: bot: src/services/musicService.js, src/services/musicSafety.j
 | ID | Requirement | State | Exact evidence / blocker |
 |---|---|---|---|
 | G01 | Play lagu | U | — |
-| G02 | Search track | U | — |
+| G02 | Search track | T | `src/integrations/soundcloudVoiceSource.js`; efd2fb2 / CI 47552434297: SoundCloud search selects single track and opens its own extractor. Related isolated evidence only; live/full item acceptance remains pending. |
 | G03 | Validasi URL | T | `src/integrations/musicSearch.js`; a855955 / CI 47547917225: music direct video URLs bypass failing search; invalid hosts rejected. Isolated scope only. |
-| G04 | Queue lagu | U | — |
+| G04 | Queue lagu | T | `src/services/musicSafety.js`; efd2fb2 / CI 47552434297: queue display is bounded to Discord message limit. Related isolated evidence only; live/full item acceptance remains pending. |
 | G05 | Now playing | U | — |
-| G06 | Pause | U | — |
-| G07 | Resume | U | — |
+| G06 | Pause | T | `src/services/playbackGuard.js`; efd2fb2 / CI 47552434297: ordinary user pause/resume and auto-paused voice are not overridden. Related isolated evidence only; live/full item acceptance remains pending. |
+| G07 | Resume | T | `src/services/playbackGuard.js`; efd2fb2 / CI 47552434297: ordinary user pause/resume and auto-paused voice are not overridden. Related isolated evidence only; live/full item acceptance remains pending. |
 | G08 | Skip | U | — |
 | G09 | Stop | U | — |
 | G10 | Leave | U | — |
@@ -254,7 +254,7 @@ Source navigation: bot: src/services/musicService.js, src/services/musicSafety.j
 | G16 | Batas queue | U | — |
 | G17 | Cancel extraction saat pindah voice | T | `src/services/musicService.js`; a855955 / CI 47547917225: music request cannot move to another voice channel and cancellation is idempotent. Isolated scope only. |
 | G18 | Cancel extraction saat shutdown | T | `src/services/musicService.js`; a855955 / CI 47547917225: music service aborts extraction before voice connection on move, stop and shutdown. Isolated scope only. |
-| G19 | Voice connection recovery | U | — |
+| G19 | Voice connection recovery | T | `src/services/voiceRecovery.js`; efd2fb2 / CI 47552434297: disconnected voice rejoin is bounded and can recover. Related isolated evidence only; live/full item acceptance remains pending. |
 | G20 | Idle queue cleanup | U | — |
 | G21 | PCM 48 kHz stereo dan native Opus | T | `src/integrations/audioRuntime.js`; a855955 / CI 47547917225: real Discord raw resource encodes one second as fifty 20 ms Opus packets. Isolated scope only. |
 | G22 | Buffer underrun recovery | T | `src/services/playbackGuard.js`; a855955 / CI 47547917225: starvation pauses and resumes only after replenishment, without changing playback duration. Isolated scope only. |
@@ -267,8 +267,8 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 
 | ID | Requirement | State | Exact evidence / blocker |
 |---|---|---|---|
-| H01 | Buku kas pemasukan | U | — |
-| H02 | Buku kas pengeluaran | U | — |
+| H01 | Buku kas pemasukan | T | `v4/cash-ledger.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): cash reconciliation reads a single snapshot; preview limits never truncate totals. Related isolated evidence only; live/full item acceptance remains pending. |
+| H02 | Buku kas pengeluaran | T | `v4/cash-ledger.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): cash reconciliation reads a single snapshot; preview limits never truncate totals. Related isolated evidence only; live/full item acceptance remains pending. |
 | H03 | Opening cash | T | `v4/cash-ledger.mjs`; 35589c8 / CI 47548010770: cash ledger excludes noncash supplier usage and protects opening balance. Isolated scope only. |
 | H04 | Omzet kotor | U | — |
 | H05 | Laba bersih dengan biaya lengkap | B | Actual costs and reconciled net profit missing. |
@@ -278,16 +278,16 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H09 | Harga modal produk | U | — |
 | H10 | Harga modal per order | U | — |
 | H11 | Margin kontribusi | T | `v4/financial-report.mjs`; 35589c8 / CI 47548010770: financial totals, contribution margins and daily cash use exactly one read snapshot. Isolated scope only. |
-| H12 | Komisi normal 60/40 | U | — |
+| H12 | Komisi normal 60/40 | T | `v4/operations.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Related isolated evidence only; live/full item acceptance remains pending. |
 | H13 | Transfer Fadly ke Rizki 40/60 | U | — |
 | H14 | Transfer Rizki ke Fadly 40/60 | U | — |
 | H15 | Fee nonjoki maksimal Rp10000 | U | — |
-| H16 | Join Seller fee sesuai Owner | U | — |
+| H16 | Join Seller fee sesuai Owner | T | `v4/operations.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): unpaid, pending proof, unassigned, refund, incomplete seller policy and unmatched active orders block deletion completion. Related isolated evidence only; live/full item acceptance remains pending. |
 | H17 | Biaya layanan Rp500 terpisah | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: one selected invoice carries exactly one fee; service amounts remain separate. Isolated scope only. |
 | H18 | Commission rounding | U | — |
-| H19 | Commission snapshot immutable | U | — |
+| H19 | Commission snapshot immutable | T | `v4/worker-handoff.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker. Related isolated evidence only; live/full item acceptance remains pending. |
 | H20 | Commission ledger | U | — |
-| H21 | Histori assignment dan transfer | U | — |
+| H21 | Histori assignment dan transfer | T | `v4/worker-handoff.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker. Related isolated evidence only; live/full item acceptance remains pending. |
 | H22 | Payout request | U | — |
 | H23 | Approval payout Owner | U | — |
 | H24 | Payout paid terpisah dari approval | U | — |
@@ -296,11 +296,11 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H27 | Pencegahan payout ganda | U | — |
 | H28 | Refund keputusan Owner | U | — |
 | H29 | Refund sebagian | T | `v4/workspace.mjs`; 35589c8 / CI 47548010770: partial and full refund can return fee only when explicitly selected, never twice. Isolated scope only. |
-| H30 | Refund penuh | U | — |
-| H31 | Refund overpayment | U | — |
+| H30 | Refund penuh | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): partial and full refund can return fee only when explicitly selected, never twice. Related isolated evidence only; live/full item acceptance remains pending. |
+| H31 | Refund overpayment | T | `v4/operations.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Related isolated evidence only; live/full item acceptance remains pending. |
 | H32 | Rekonsiliasi cicilan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Isolated scope only. |
 | H33 | Riwayat penerimaan | U | — |
-| H34 | Riwayat koreksi pembayaran | U | — |
+| H34 | Riwayat koreksi pembayaran | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): order timeline exposes refund amounts and payment references only to buyer and Owner. Related isolated evidence only; live/full item acceptance remains pending. |
 | H35 | Biaya operasional | U | — |
 | H36 | Supplier deposit dan withdrawal | U | — |
 | H37 | Supplier usage noncash | T | `v4/cash-ledger.mjs`; 35589c8 / CI 47548010770: cash ledger excludes noncash supplier usage and protects opening balance. Isolated scope only. |
