@@ -18,3 +18,13 @@
 .marketplace-mobile-nav{display:none}@media(max-width:760px){.marketplace-mobile-ready{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}.marketplace-mobile-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:35;padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));background:#10182b;border-top:1px solid #38476a;box-shadow:0 -6px 24px #0006}.marketplace-mobile-nav a{display:grid;place-items:center;min-height:44px;color:#e6edff;text-decoration:none;font-size:clamp(10px,2.8vw,13px);font-weight:650;border-radius:8px}.marketplace-mobile-nav a[aria-current=page]{background:#263758;color:#fff}.marketplace-mobile-nav a:focus-visible{outline:2px solid #91aaff}.marketplace-mobile-ready .back-to-top{bottom:85px}}
 
 .product-image{display:block;width:100%;max-width:640px;height:auto;aspect-ratio:16/9;object-fit:contain;border-radius:12px;background:#10182b}.service-card .product-image{max-width:none}
+
+/* Session 20: keep controls reachable on short screens and above the mobile dock. */
+.marketplace-account-identity{overflow-wrap:anywhere}
+@media(max-width:900px){
+  html.nav-ready .nav.open{max-height:calc(100vh - 76px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 76px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain}
+  html.nav-ready .nav.open>*{flex-shrink:0}
+}
+@media(max-width:760px){
+  .marketplace-mobile-ready .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
+}

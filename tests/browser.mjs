@@ -266,6 +266,28 @@ try{
   const {services}=await import('../services-data.js');await desktopPage.goto(url+'harga.html');assert.equal(await desktopPage.locator('.price-table tbody tr').count(),services.length);const csv=await desktopPage.request.get(url+'pricelist.csv');assert.ok(csv.ok());assert.match(await csv.text(),/OptiWindows/);
   for(const s of services){const response=await desktopPage.goto(url+'layanan-'+s.id+'.html');assert.ok(response.ok(),s.id);assert.equal(await desktopPage.locator('h1').innerText(),s.name);}
   assert.deepEqual(errors,[]);await desktop.close();
+  // Session 20: short-screen navigation must remain scrollable; toast must not cover shopping dock.
+  const shortScreen=await browser.newContext({reducedMotion:'reduce'});
+  try{
+    const shortPage=await shortScreen.newPage();
+    for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
+      await shortPage.setViewportSize({width,height});
+      await shortPage.goto(url+'index.html');
+      await shortPage.locator('html.nav-ready').waitFor({state:'attached'});
+      await shortPage.locator('#navToggle').click();
+      const menu=shortPage.locator('#navMenu');
+      assert.ok(await menu.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'menu outside viewport '+width);
+      await shortPage.locator('#accountNav').scrollIntoViewIfNeeded();
+      assert.ok(await shortPage.locator('#accountNav').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'account CTA unreachable '+width);
+      await shortPage.keyboard.press('Escape');
+      if(width<=760){
+        await shortPage.locator('.marketplace-mobile-nav').waitFor();
+        await shortPage.locator('#toast').evaluate(el=>{el.textContent='Ditambahkan ke keranjang';el.classList.add('visible');});
+        assert.ok(await shortPage.evaluate(()=>document.querySelector('#toast').getBoundingClientRect().bottom<=document.querySelector('.marketplace-mobile-nav').getBoundingClientRect().top),'toast overlaps shopping navigation '+width);
+      }
+      assert.ok(await shortPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'short viewport overflow '+width);
+    }
+  }finally{await shortScreen.close();}
   const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const staticPage=await noJS.newPage();
   await staticPage.goto(url+'layanan.html');assert.equal(await staticPage.locator('.static-catalog li').count(),services.length);
   assert.ok(await staticPage.locator('#navMenu').isVisible());await staticPage.goto(url+'layanan-optiwindows.html');assert.match(await staticPage.locator('h1').innerText(),/OptiWindows/);
