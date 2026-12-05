@@ -19,10 +19,11 @@ async function legacyOrderId(customerId,key){
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(customerId+':'+key))),n=>n.toString(16).padStart(2,'0')).join('');
  return [digest.slice(0,8),digest.slice(8,12),'4'+digest.slice(13,16),'8'+digest.slice(17,20),digest.slice(20,32)].join('-');
 }
-export async function createCheckout({env,user,items,key,single=false}){
+export async function createCheckout({env,user,items,key,single=false,cartRevision}){
  const db=env.DB;
  items=normalizeCart(items);
  if(!items||typeof key!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(key)||single&&items.length!==1)return err('Layanan, jumlah atau ID permintaan tidak valid.');
+ if(cartRevision!==undefined&&(single||typeof cartRevision!=='string'||cartRevision!==key||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(cartRevision)))return err('Revisi keranjang tidak valid.');
  const signature=JSON.stringify(items),legacyId=await legacyOrderId(user.id,key);
  // Candidate-only preview. Never expose this as a payable invoice.
  const preview=env.CHECKOUT_FEE_PREVIEW==='true';
@@ -60,11 +61,15 @@ export async function createCheckout({env,user,items,key,single=false}){
   return response(old.id,[old],true,true);
  };
  const old=await replay();if(old)return old;
+ if(cartRevision!==undefined&&!sharedCartEnabled(env))return err('Keranjang akun belum tersedia.',503);
  if(inventoryEnabled(env)&&!await inventoryReady(db))return err('Inventory belum siap.',503);
  // Owner policy 2026-12-01: authenticated customers can order without guild membership.
  // The transactional outbox persists until Discord delivery is possible; role checks remain separate.
  const id=crypto.randomUUID(),t=Math.floor(Date.now()/1000);
- const statements=[db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,?,?,?)').bind(id,user.id,key,signature,items.length,t)],orderIds=[];
+ // Check the account draft inside the same write transaction. A stale revision
+ // violates the mandatory signature column before any order/outbox can be created.
+ const group=cartRevision===undefined?db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,?,?,?)').bind(id,user.id,key,signature,items.length,t):db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,CASE WHEN EXISTS(SELECT 1 FROM customer_cart_drafts WHERE user_id=? AND revision=? AND items=?) THEN ? ELSE NULL END,?,?)').bind(id,user.id,key,user.id,cartRevision,signature,signature,items.length,t);
+ const statements=[group],orderIds=[];
  for(const item of items){
   const service=services.find(s=>s.id===item.service_id),orderId=items.length===1?legacyId:crypto.randomUUID();
   // Evaluate the CURRENT override and price inside the same D1 transaction as
@@ -87,6 +92,7 @@ export async function createCheckout({env,user,items,key,single=false}){
  try{await db.batch(statements);}catch(e){
   const existing=await replay();if(existing)return existing;
   const reason=String(e?.message);
+  if(cartRevision!==undefined&&reason.includes('NOT NULL constraint failed: checkout_groups.signature'))return err('Keranjang akun berubah. Muat ulang sebelum checkout.',409);
   if(reason.includes('ticket_closure_pending'))return err('Tiket sebelumnya sedang ditutup. Coba kembali setelah proses selesai.',409);
   if(reason.includes('checkout_quota'))return err('Maksimal lima permintaan per jam.',429);
   if(reason.includes('rental_stock_unavailable'))return err('Stok sewa tidak tersedia.',409);
@@ -126,5 +132,5 @@ export async function customer({p,m,user,env,r,readBody,sessionHash}){
  if(p==='/api/customer/sessions/revoke'&&m==='POST'){const b=await readBody(r);if(typeof b?.id!=='string'||!/^[a-f0-9-]{32,36}$/i.test(b.id))return err('Sesi tidak valid.');const row=await db.prepare('SELECT s.token_hash FROM sessions s JOIN session_metadata m ON m.token_hash=s.token_hash WHERE m.public_id=? AND s.user_id=?').bind(b.id,user.id).first();if(!row)return err('Sesi tidak ditemukan.',404);if(row.token_hash===sessionHash)return err('Gunakan tombol keluar untuk sesi aktif.',409);await db.prepare('DELETE FROM sessions WHERE token_hash=? AND user_id=?').bind(row.token_hash,user.id).run();return json({ok:true});}
  if(p!=='/api/customer/checkout'||m!=='POST')return null;
  const b=await readBody(r);
- return createCheckout({env,user,items:b?.items,key:b?.request_id});
+ return createCheckout({env,user,items:b?.items,key:b?.request_id,cartRevision:b?.cart_revision});
 }
