@@ -17,8 +17,12 @@ export async function assignmentAccessSnapshot(db,b,guild,maintenance){
  (SELECT COUNT(*) FROM ticket_closure_fences f CROSS JOIN i WHERE f.guild_id=i.guild AND (f.channel_id=i.channel OR f.ticket_id=i.ticket OR (f.customer_id=i.customer AND f.closed_at IS NULL))) AS fences,
  (SELECT json_group_array(json_object('id',order_id,'message_id',message_id,'status',status,'assigned_to',assigned_to)) FROM (SELECT * FROM matched ORDER BY order_id LIMIT 101)) AS orders`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).first();
  const conflict=()=>({status:409,body:{error:'Pemetaan izin tiket belum lengkap atau memerlukan pemeriksaan.'}});
- if(!row||!['mapped','verified','unmatched_active','fences'].every(k=>Number.isSafeInteger(row[k])&&row[k]>=0)||row.mapped<1||row.mapped!==row.verified||row.mapped>100||row.unmatched_active||row.fences)return conflict();
+ if(!row||!['mapped','verified','unmatched_active','fences'].every(k=>Number.isSafeInteger(row[k])&&row[k]>=0)||row.mapped<1||row.mapped!==row.verified||row.mapped>100||row.fences)return conflict();
  let orders;try{orders=JSON.parse(row.orders);}catch{return conflict();}
  if(!Array.isArray(orders)||orders.length!==row.mapped||new Set(orders.map(o=>o.id)).size!==orders.length||new Set(orders.map(o=>o.message_id)).size!==orders.length||orders.some(o=>!uuid(o.id)||!snow(o.message_id)||!statuses.has(o.status)||!(o.assigned_to===null||snow(o.assigned_to))||active.has(o.status)&&(!snow(o.assigned_to)||o.assigned_to===b.customer_id)))return conflict();
- return {status:200,body:{ok:true,read_only:true,complete:true,maintenance:false,guild_id:guild,customer_id:b.customer_id,channel_id:b.channel_id,ticket_id:b.ticket_id,orders}};
+ // A new not-yet-linked order is not proof of complete assignment state.
+ // Return only verified rows and an explicit revoke-only signal; never grant
+ // based on this subset. All other mapping conflicts still fail closed.
+ const incomplete=row.unmatched_active>0;
+ return {status:200,body:{ok:true,read_only:true,complete:!incomplete,...(incomplete?{revocation_only:true}:{}),maintenance:false,guild_id:guild,customer_id:b.customer_id,channel_id:b.channel_id,ticket_id:b.ticket_id,orders}};
 }
