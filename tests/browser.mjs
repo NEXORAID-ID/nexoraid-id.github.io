@@ -166,6 +166,8 @@ try{
    assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true}).count(),0);
    assert.equal(await p.getByRole('heading',{name:'Catat harga modal order',exact:true}).count(),0);
    await p.locator('#orderDetail .customer-order-extra > summary').click();
+   assert.equal(await p.getByRole('heading',{name:'Riwayat pesanan & transaksi',exact:true}).isVisible(),true);
+   assert.equal(await p.locator('#orderDetail .customer-order-extra').getByText(/Pesanan dibuat.*WIB/).isVisible(),true);
    assert.equal(await p.getByRole('heading',{name:'Ajukan bantuan',exact:true}).isVisible(),true);
    assert.equal(await p.getByRole('button',{name:'Batalkan permintaan',exact:true}).isVisible(),true);
    assert.equal(await p.getByRole('heading',{name:'Beri ulasan',exact:true}).count(),0);
