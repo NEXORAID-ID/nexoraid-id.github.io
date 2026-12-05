@@ -47,3 +47,6 @@ Stage 06 navigation/cart continuation: derived navigation-only subcategories for
 
 
 Stage 05 follow-up: verified Discord removal now restricts Management and Seller as well as Penjoki on every resolved session. Exact canonical role IDs are required when a live lookup succeeds; existing owner-approved D1 grants remain necessary for Management/Seller and are not erased on removal. New role grants still use the existing owner-approved provisioning flow. Updated positive and negative role fixtures, including five-role browser backend E2E. Discord outage behavior remains unchanged; live verification and full CI remain required. No schema, environment, Fresh Start or maintenance changes.
+
+
+Stage 04 follow-up candidate: active worker portal sessions renew near expiry only after fresh Discord worker-role verification, bounded to the original login plus seven days. The current 15-minute idle expiry and maintenance mutation fence remain; no OAuth refresh token or schema change. Revoked/suspended/expired sessions cannot be recreated by refresh. Ten isolated Node 22 SQLite renewal tests passed; exact combined CI and live OAuth acceptance remain required. Account recovery uses the original Discord account; no independent password reset is introduced.

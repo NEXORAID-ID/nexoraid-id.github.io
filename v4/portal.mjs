@@ -24,8 +24,8 @@ $('sessionExpiredLink').focus();
 const api=createPortalApi({isExpired:()=>sessionInvalid,expiredError,hasUser:()=>Boolean(user),expireSession,isOnline:()=>navigator.onLine!==false});
 const publishToast=createToast($('toastRegion'));function toast(message,error=false){if(!sessionInvalid&&document.body.classList.contains('dashboard-mode'))publishToast(message,error);}
 const status=(s,error=false)=>{if(sessionInvalid||s==='Data sedang dimuat.')return;$('status').textContent=s;if(s!=='Terhubung.')toast(s,error);};
-let roleCheckBusy=false;
-async function refreshRole(){if(!user||sessionInvalid||roleCheckBusy||document.hidden||navigator.onLine===false)return;roleCheckBusy=true;try{const {user:next}=await api('me');if(!sessionInvalid&&accessChanged(user,next)){expireSession();location.reload();}}catch{}finally{roleCheckBusy=false;}}
+let roleCheckBusy=false,renewAt=0;
+async function refreshRole(){if(!user||sessionInvalid||roleCheckBusy||document.hidden||navigator.onLine===false)return;roleCheckBusy=true;try{const {user:next}=await api('me');if(!sessionInvalid&&accessChanged(user,next)){expireSession();location.reload();return;}if(user.role==='worker'&&Date.now()>=renewAt){renewAt=Date.now()+120000;await api('auth/refresh',{});}}catch{}finally{roleCheckBusy=false;}}
 let presenceBusy=false,presenceFingerprint=null;
 async function refreshWorkerAvailability(){
 const panel=$('workerAvailability');if(user?.role!=='worker'||sessionInvalid||presenceBusy||navigator.onLine===false)return;

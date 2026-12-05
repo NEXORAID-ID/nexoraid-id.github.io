@@ -19,6 +19,7 @@ import { cashLedger } from './cash-ledger.mjs';
 import { publicRateLimit } from './public-rate-limit.mjs';
 import { readJsonObject as body } from './request-body.mjs';
 import { serveApi } from './api-response.mjs';
+import { renewWorkerSession } from './session-renewal.mjs';
 const DAY=86400;
 const cookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age;
 const getCookie=(r,name)=>r.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
@@ -238,6 +239,15 @@ async function handle(r,env){
  const user=bot?botUser:await session(r,env);
  if(!user)return err('Silakan masuk melalui Discord.',401);
  if(botOwnerOrderAction&&user.role!=='owner')return err('Khusus Owner.',403);
+ if(p==='/api/auth/refresh'&&m==='POST'&&!bot){
+  if(user.role!=='worker')return err('Sesi ini tidak memerlukan perpanjangan Penjoki.',403);
+  const token=getCookie(r,'nexo_session');
+  const renewal=await renewWorkerSession(env.DB,await hash(token),user.id,async()=>discordWorkerRole(await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch)));
+  if(renewal.status!==200)return err(renewal.status===401?'Sesi sudah berakhir. Masuk kembali.':'Role Penjoki belum dapat diverifikasi.',renewal.status);
+  const response=json({ok:true,expires_at:renewal.expires_at,renewed:renewal.renewed});
+  if(renewal.renewed)response.headers.append('set-cookie',cookie('nexo_session',token,Math.max(0,renewal.expires_at-now())));
+  return response;
+ }
  if(p==='/api/me/discord-membership'&&m==='GET'&&!bot){
   const check=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
