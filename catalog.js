@@ -35,6 +35,10 @@ export const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
+// Source-controlled, approved raster image only. No remote URL or SVG from product data.
+export function productImagePath(s){const value=s?.product_image,id=s?.id;if(typeof id!=='string'||!/^[a-z0-9-]{1,100}$/.test(id)||typeof value!=='string')return null;return ['png','jpg','webp'].some(ext=>value==='assets/product-'+id+'.'+ext)?value:null;}
+export function productImageHTML(s){const src=productImagePath(s);return src?'<img class="product-image" src="'+escapeHTML(src)+'" alt="'+escapeHTML(s.name)+'" width="640" height="360" loading="lazy" decoding="async">':'';}
+
 export function priceValue(price) {
   const match = price.match(/Rp\s*([\d.]+)\s*(K|JT)?/i);
   if (!match) return null;

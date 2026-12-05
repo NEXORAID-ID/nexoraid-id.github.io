@@ -2,7 +2,8 @@ import { mkdir, readFile, writeFile, copyFile, readdir, stat, rm, lstat } from '
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONFIG, services } from '../services-data.js';
-import { escapeHTML, priceCSV } from '../catalog.js';
+import { escapeHTML, priceCSV, productImageHTML } from '../catalog.js';
+import {validateProductImages} from './product-images.mjs';
 import {responsiveHero} from './responsive-hero.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -11,6 +12,7 @@ const pages = ['index.html', 'layanan.html', 'detail.html', 'cara-order.html', '
 const siteURL = process.env.SITE_URL ? new URL(process.env.SITE_URL.replace(/\/$/, '') + '/') : null;
 if (siteURL && !['https:', 'http:'].includes(siteURL.protocol)) throw new Error('SITE_URL must be HTTP(S).');
 const basePath = siteURL ? siteURL.pathname : '/';
+await validateProductImages(services,root);
 // Only clean this build's dedicated, resolved output directory, never a symlink.
 if (output !== path.resolve(root, 'dist') || path.dirname(output) !== root) throw new Error('Unsafe output directory.');
 try { if ((await lstat(output)).isSymbolicLink()) throw new Error('Refusing to clean a symlink output directory.'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -67,7 +69,7 @@ for (const page of pages) {
 const template=await readFile(path.join(output,'detail.html'),'utf8');
 for(const s of services){
  const filename=serviceHref(s);const title=escapeHTML(s.name+' — NEXORAID');const desc=escapeHTML(s.desc+' Harga: '+s.price);
- const fallback='<div class="container" id="detailContent" data-service-id="'+escapeHTML(s.id)+'"><nav class="breadcrumbs"><a href="layanan.html">Katalog</a></nav><h1>'+escapeHTML(s.name)+'</h1><p class="lead">'+escapeHTML(s.desc)+'</p><p><strong>'+escapeHTML(s.price)+'</strong></p><section class="detail-spec"><h2>Detail layanan</h2><dl class="spec-list">'+s.details.map(([k,v])=>'<div><dt>'+escapeHTML(k)+'</dt><dd>'+escapeHTML(v)+'</dd></div>').join('')+'</dl></section><p id="pesan">'+(s.orderable===false?(s.download_url?'<a class="btn btn-primary" href="'+escapeHTML(s.download_url)+'" rel="noopener noreferrer">Lihat rilis resmi</a>':'Belum tersedia untuk dipesan.'):'<a class="btn btn-primary" href="kontak.html">Kontak &amp; tiket</a>')+'</p></div>';
+ const fallback='<div class="container" id="detailContent" data-service-id="'+escapeHTML(s.id)+'"><nav class="breadcrumbs"><a href="layanan.html">Katalog</a></nav><h1>'+escapeHTML(s.name)+'</h1>'+productImageHTML(s)+'<p class="lead">'+escapeHTML(s.desc)+'</p><p><strong>'+escapeHTML(s.price)+'</strong></p><section class="detail-spec"><h2>Detail layanan</h2><dl class="spec-list">'+s.details.map(([k,v])=>'<div><dt>'+escapeHTML(k)+'</dt><dd>'+escapeHTML(v)+'</dd></div>').join('')+'</dl></section><p id="pesan">'+(s.orderable===false?(s.download_url?'<a class="btn btn-primary" href="'+escapeHTML(s.download_url)+'" rel="noopener noreferrer">Lihat rilis resmi</a>':'Belum tersedia untuk dipesan.'):'<a class="btn btn-primary" href="kontak.html">Kontak &amp; tiket</a>')+'</p></div>';
  let html=template.replace(/<title>.*?<\/title>/,()=>'<title>'+title+'</title>').replace(/(<meta name="description" content=")[^"]*"/,(_,a)=>a+desc+'"').replace(/(<meta property="og:title" content=")[^"]*"/,(_,a)=>a+title+'"').replace(/(<meta property="og:description" content=")[^"]*"/,(_,a)=>a+desc+'"').replace(/<div class="container" id="detailContent">[\s\S]*?<\/noscript>/,()=>fallback);
  if(siteURL)html=html.replace('</head>','<link rel="canonical" href="'+escapeHTML(new URL(filename,siteURL).href)+'"><meta property="og:url" content="'+escapeHTML(new URL(filename,siteURL).href)+'"></head>');
  if(!html.includes('data-service-id="'+s.id+'"'))throw Error('Static detail generation failed: '+s.id);
