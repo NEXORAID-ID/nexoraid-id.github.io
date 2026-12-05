@@ -1,4 +1,4 @@
-import {catalogParentId,fixedPriceValue} from './catalog.js';
+import {catalogParentId,fixedPriceValue,catalogImageRevision} from './catalog.js';
 const rentalIds=new Set(['cherax-rental-standard','cherax-rental-premium']);
 // No live stock response means no rental availability, even if the baseline has old data.
 export function offlineCatalog(baseline){return baseline.map(s=>rentalIds.has(s.id)?{...s,availability:'unconfigured'}:s);}
@@ -16,6 +16,7 @@ export function mergeLiveCatalog(baseline,response){
   const policy=live.policy?{policy:live.policy,base_unit_amount:live.base_unit_amount}:{};
   if(rentalIds.has(s.id)||live.stock_managed===true)policy.availability=['available','sold_out','unconfigured'].includes(live.availability)?live.availability:'unconfigured';
   if(live.stock_managed===true)policy.stock_managed=true;
+  const imageRevision=catalogImageRevision(live.image_revision);if(imageRevision)policy.image_revision=imageRevision;
   if(s.id==='gta-heist'){
    const active=id=>{const item=byId.get(id);if(!known.has(id)||item?.enabled!==true)return null;if(typeof item.price!=='string'||fixedPriceValue(item.price)===null)throw Error('Invalid heist variant price');return item.price;};
    const details=s.details.flatMap(([label,value])=>{
