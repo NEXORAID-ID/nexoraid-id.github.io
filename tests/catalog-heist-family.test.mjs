@@ -18,7 +18,7 @@ test('guarded checkout SQL rolls back entire fixture transaction when parent is 
  try{
  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,service_id TEXT,quantity INTEGER,catalog_price TEXT,estimate INTEGER,created_at INTEGER,updated_at INTEGER); CREATE TABLE catalog_overrides(service_id TEXT PRIMARY KEY,amount INTEGER,enabled INTEGER,promo_percent INTEGER); CREATE TABLE service_policies(service_id TEXT PRIMARY KEY,promo_start INTEGER,promo_end INTEGER,promo_min_quantity INTEGER,promo_percent INTEGER); CREATE TABLE checkout_groups(id TEXT PRIMARY KEY); CREATE TABLE checkout_items(checkout_id TEXT NOT NULL REFERENCES checkout_groups(id),order_id TEXT NOT NULL UNIQUE REFERENCES orders(id),PRIMARY KEY(checkout_id,order_id));');
  const insert=db.prepare('INSERT INTO orders(id,'+sql);
- const run=(id,parent,sku='gta-heist-login-1')=>{db.exec('BEGIN');try{db.prepare('INSERT INTO checkout_groups VALUES(?)').run(id);insert.run(id,'c',sku,2,'Rp2.500',2,1,1,2500,1,2,sku,parent);db.prepare('INSERT INTO checkout_items VALUES(?,?)').run(id,id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}};
+ const run=(id,parent,sku='gta-heist-login-1')=>{db.exec('BEGIN');try{db.prepare('INSERT INTO checkout_groups VALUES(?)').run(id);insert.run(id,'c',sku,2,'Rp2.500',2,1,1,2500,1,2,sku,parent,0,null);db.prepare('INSERT INTO checkout_items VALUES(?,?)').run(id,id);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}};
  run('a','gta-heist');assert.equal(db.prepare("SELECT estimate FROM orders WHERE id='a'").get().estimate,5000);
  db.exec("INSERT INTO catalog_overrides VALUES('gta-heist',NULL,0,0)");
  assert.throws(()=>run('b','gta-heist'),/FOREIGN KEY constraint failed/);
