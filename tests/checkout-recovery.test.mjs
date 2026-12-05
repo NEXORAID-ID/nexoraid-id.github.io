@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldClearPendingCheckout,validateCheckoutReceipt,sharedCheckoutAction} from '../v4/portal-core.mjs';
+import {shouldClearPendingCheckout,validateCheckoutReceipt,sharedCheckoutAction,checkoutDraftMode} from '../v4/portal-core.mjs';
 test('uncertain checkout key survives a retry that fails before sending or is rejected',()=>{
  const storage=Error('storage unavailable'),rejected=Object.assign(Error('Gabung server Discord'),{status:403,validError:true});
  for(const error of [storage,rejected])for(const sent of [false,true])assert.equal(shouldClearPendingCheckout({sent,retry:true,error}),false);
@@ -35,3 +35,10 @@ test('same cart from another device or reload reuses revision',()=>assert.equal(
 test('edited synchronized cart saves against same revision',()=>assert.equal(sharedCheckoutAction(other,live,live),'save'));
 test('stale known revision cannot create a new order after clear or edit',()=>{for(const next of [empty,{revision:'rev-2',items:[]},{revision:'rev-2',items:cart}])assert.throws(()=>sharedCheckoutAction(cart,live,next),/Muat ulang/);});
 test('different unknown account cart requires explicit consent',()=>assert.equal(sharedCheckoutAction(other,null,live),'confirm'));
+
+test('stored checkout mode preserves shared revision and original displayed price across reload',()=>{
+ const key='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',prices=[{service_id:'a',unit_amount:10000}],snapshot={revision:key,items:cart};
+ assert.deepEqual(checkoutDraftMode(key,'shared',cart,snapshot,prices),{cart_revision:key,expected_prices:prices});
+ assert.deepEqual(checkoutDraftMode(key,'local',cart,null,prices),{expected_prices:prices});
+ for(const [mode,state,p] of [[undefined,snapshot,prices],['shared',null,prices],['shared',{...snapshot,items:other},prices],['shared',snapshot,null],['local',null,[{service_id:'a',unit_amount:-1}]]])assert.deepEqual(checkoutDraftMode(key,mode,cart,state,p),{recovery_only:true});
+});
