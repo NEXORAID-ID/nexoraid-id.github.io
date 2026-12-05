@@ -11,7 +11,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  let member=false,oauth=0;
  const env={DB,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DISCORD_CLIENT_ID:'222222222222222222',DISCORD_CLIENT_SECRET:'fixture-only',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture-only',NEXORAID_TICKET_MACHINE_KEY:machine,NEXORAID_BOT_API_KEY:'b'.repeat(64),
  DISCORD_OAUTH_FETCH:async()=>{oauth++;return oauth===1?Response.json({access_token:'fixture'}):oauth===2?Response.json({id,username:'Browser fixture'}):Response.json({code:10007},{status:404});},
- DISCORD_MEMBERSHIP_FETCH:async url=>{const actor=url.split('/').at(-1);return member?Response.json({user:{id:actor},roles:actor==='333333333333333333'?['1511392414516903966']:[]}):Response.json({code:10007},{status:404});}};
+ DISCORD_MEMBERSHIP_FETCH:async url=>{const actor=url.split('/').at(-1);return member?Response.json({user:{id:actor},roles:actor==='333333333333333333'?['1511392414516903966']:actor==='555555555555555555'?['1503411734885568653']:actor==='888888888888888888'?['1553279763223814204']:[]}):Response.json({code:10007},{status:404});}};
  const state='a'.repeat(72),verifier='b'.repeat(43);
  let ctx;const roleContexts=[];
  try{
@@ -74,14 +74,14 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  const pages={customer:page},cookies={customer:cookie};
  const labels={owner:'Pemilik',management:'Manajemen',worker:'Penjoki',seller:'Penjual',customer:'Pelanggan'};
  for(const [role,actor] of Object.entries(ids)){
-  let n=0;const config={...env,DISCORD_OAUTH_FETCH:async()=>Response.json(++n===1?{access_token:'fixture'}:n===2?{id:actor,username:'Fixture '+role}:{roles:role==='worker'?['1511392414516903966']:[]})};
+  let n=0;const config={...env,DISCORD_OAUTH_FETCH:async()=>Response.json(++n===1?{access_token:'fixture'}:n===2?{id:actor,username:'Fixture '+role}:{roles:role==='worker'?['1511392414516903966']:role==='management'?['1503411734885568653']:role==='seller'?['1553279763223814204']:[]})};
   const login=await worker.fetch(new Request(origin+'/api/auth/callback?code=fixture&state='+state,{headers:{cookie:'nexo_state='+state+'; nexo_pkce='+verifier}}),config);
   assert.equal(login.status,303,role+' OAuth callback status');assert.equal(login.headers.get('location'),'/',role+' OAuth callback returns to storefront');const session=login.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];cookies[role]=session;
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});roleContexts.push(context);
   const p=await context.newPage();pages[role]=p;p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
   for(const [name,body] of Object.entries(portalFiles))await p.route('**/'+name,r=>r.fulfill({contentType:name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'text/javascript',body}));
   await p.route('**/api/**',async route=>{const req=route.request(),u=new URL(req.url()),method=req.method(),body=req.postDataBuffer();
-   const response=await worker.fetch(new Request(origin+u.pathname+u.search,{method,headers:{cookie:session,origin,'content-type':req.headers()['content-type']||'application/json'},...(body?{body}:{})}),{...env,DISCORD_MEMBERSHIP_FETCH:async url=>Response.json({user:{id:url.split('/').at(-1)},roles:url.endsWith(ids.worker)?['1511392414516903966']:[]})});
+   const response=await worker.fetch(new Request(origin+u.pathname+u.search,{method,headers:{cookie:session,origin,'content-type':req.headers()['content-type']||'application/json'},...(body?{body}:{})}),{...env,DISCORD_MEMBERSHIP_FETCH:async url=>Response.json({user:{id:url.split('/').at(-1)},roles:url.endsWith(ids.worker)?['1511392414516903966']:url.endsWith(ids.management)?['1503411734885568653']:url.endsWith(ids.seller)?['1553279763223814204']:[]})});
    await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
   });
   await p.goto(url+'portal.html');await p.waitForFunction(()=>document.querySelector('#status')?.textContent==='Terhubung.');

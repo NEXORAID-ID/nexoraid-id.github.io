@@ -14,7 +14,7 @@ import { collaboration } from './collaboration.mjs';
 import { customer,deviceLabel,createCheckout } from './customer.mjs';
 
 import { ticketQueue } from './ticket-queue.mjs';
-import { membershipMessage,discordWorkerRole,discordOwnerRole,explicitOwner,oauthGuildMember,workerRoleSyncStatements,guildMembership } from './membership.mjs';
+import { DISCORD_STAFF_ROLES,membershipMessage,discordWorkerRole,discordOwnerRole,explicitOwner,oauthGuildMember,workerRoleSyncStatements,guildMembership } from './membership.mjs';
 import { cashLedger } from './cash-ledger.mjs';
 import { publicRateLimit } from './public-rate-limit.mjs';
 import { readJsonObject as body } from './request-body.mjs';
@@ -34,10 +34,10 @@ const validId=s=>typeof s==='string'&&/^\d{17,20}$/.test(s);
 export function roleFor(user,env,membership){
  if(explicitOwner(user.id,env)||discordOwnerRole(membership))return 'owner';
  if(user.role==='owner')return 'customer';
- // A confirmed Discord role removal immediately restricts an existing session.
- // An unavailable lookup preserves the bounded OAuth-verified worker session;
- // bot mutations and automatic dispatch still require live worker verification.
- if(user.role==='worker'&&(membership?.status===403||membership?.status===200&&!discordWorkerRole(membership)))return 'customer';
+ // D1 grants remain necessary for Management/Seller. A confirmed Discord
+ // removal restricts every staff role, without mutating orders or grants.
+ const staffRole=Object.hasOwn(DISCORD_STAFF_ROLES,user.role)?DISCORD_STAFF_ROLES[user.role]:null;
+ if(staffRole&&(membership?.status===403||membership?.status===200&&!membership.roles?.includes(staffRole)))return 'customer';
  return user.role;
 }
 async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return roleFor(user,env,membership);}

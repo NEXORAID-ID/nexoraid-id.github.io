@@ -56,11 +56,18 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash,id,Math.floor(Date.now()/1000)+3600);
  }
  const DB={prepare(sql){return {args:[],bind(...args){this.args=args;return this;},async first(){return db.prepare(sql).get(...this.args)||null;},async all(){return {results:db.prepare(sql).all(...this.args)};},async run(){return {meta:{changes:Number(db.prepare(sql).run(...this.args).changes)}};}};},async batch(statements){db.exec('BEGIN');try{const out=[];for(const stmt of statements)out.push(await stmt.run());db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}}};
- const env={DB,PUBLIC_ORIGIN:'https://nexoraid.example',OWNER_DISCORD_ID:ids.owner,NEXORAID_BOT_API_KEY:'b'.repeat(64),DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===ids.worker?['1511392414516903966']:[]});}};
+ const env={DB,PUBLIC_ORIGIN:'https://nexoraid.example',OWNER_DISCORD_ID:ids.owner,NEXORAID_BOT_API_KEY:'b'.repeat(64),DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===ids.worker?['1511392414516903966']:id===ids.management?['1503411734885568653']:[]});}};
  let fixtureRequest=0;
  const call=async(role,path,data)=>{if(path==='orders'&&data&&data.request_id===undefined)data={...data,request_id:'fixture-order-'+String(++fixtureRequest).padStart(8,'0')};const headers={cookie:cookies[role],origin:env.PUBLIC_ORIGIN,'content-type':'application/json'};return worker.fetch(req('/api/'+path,{headers,...(data===undefined?{}:{method:'POST',body:JSON.stringify(data)})}),env);};
  try{
   for(const role of ['owner','management','worker','customer'])assert.equal((await (await call(role,'me')).json()).user.role,role);
+  const memberLookup=env.DISCORD_MEMBERSHIP_FETCH;
+  env.DISCORD_MEMBERSHIP_FETCH=async url=>{const id=url.split('/').at(-1);return id===ids.management?Response.json({user:{id},roles:[]}):memberLookup(url);};
+  assert.equal((await (await call('management','me')).json()).user.role,'customer');
+  assert.equal((await call('management','audit')).status,403);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM management_grants WHERE user_id=?').get(ids.management).n,1);
+  env.DISCORD_MEMBERSHIP_FETCH=memberLookup;
+  assert.equal((await (await call('management','me')).json()).user.role,'management');
   const created=await call('customer','orders',{service_id:'gta-heist',quantity:1,request_id:'test-order-request-001'});assert.equal(created.status,201);const {order}=await created.json();const id=order.id;
   const replay=await call('customer','orders',{service_id:'gta-heist',quantity:1,request_id:'test-order-request-001'});assert.equal(replay.status,200);assert.equal((await replay.json()).order.id,id);assert.equal((await call('customer','orders',{service_id:'gta-heist',quantity:2,request_id:'test-order-request-001'})).status,409);
   const cartReplay=await call('customer','customer/checkout',{request_id:'test-order-request-001',items:[{service_id:'gta-heist',quantity:1}]});assert.equal(cartReplay.status,200);assert.equal((await cartReplay.json()).orders[0].id,id);
@@ -284,4 +291,16 @@ test('stage 05 role and completion permission matrix',()=>{
  assert.equal(roleFor({id:other,role:'worker'},{},{status:403,roles:[]}), 'customer');
  assert.equal(roleFor({id:other,role:'worker'},{},{status:200,roles:['1511392414516903966']}), 'worker');
  for(const role of ['owner','management','worker','seller','customer'])assert.equal(mayTransition(role,other,other,'processing','completed'),role==='owner',role);
+});
+
+
+test('stage 05 every verified staff role requires its exact Discord role without elevating an ungranted customer',()=>{
+ const id='444444444444444444',env={},roleIds={worker:'1511392414516903966',management:'1503411734885568653',seller:'1553279763223814204'};
+ for(const [role,discord] of Object.entries(roleIds)){
+  assert.equal(roleFor({id,role},env,{status:200,roles:[discord]}),role);
+  assert.equal(roleFor({id,role},env,{status:200,roles:[]}), 'customer');
+  assert.equal(roleFor({id,role},env,{status:403,reason:'NOT_MEMBER'}), 'customer');
+  assert.equal(roleFor({id,role:'customer'},env,{status:200,roles:[discord]}), 'customer');
+  assert.equal(roleFor({id,role},env,{status:200,roles:['1488312583546212382',discord]}), 'owner');
+ }
 });
