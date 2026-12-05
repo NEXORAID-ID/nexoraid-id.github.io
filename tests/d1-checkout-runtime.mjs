@@ -113,7 +113,7 @@ export default {async fetch(request,bindings){
   eq((await draft(tokenB,{action:'save',revision:null,items:[item]})).status,409,'stale revision rejected');
   eq((await (await draft(tokenB,{action:'save',revision:saved.revision,items:[item]})).json()).revision,saved.revision,'identical save preserves idempotency key');
   eq((await draft(tokenA,{action:'clear-confirmed',revision:saved.revision})).status,409,'no clearing before receipt');
-  const n=await count('orders'),sharedPayload={request_id:saved.revision,items:[item]};
+  const n=await count('orders'),sharedPayload={request_id:saved.revision,cart_revision:saved.revision,items:[item],expected_prices:[{service_id:item.service_id,unit_amount:75000}]};
   const receipts=await Promise.all([sharedCall(tokenA,'/api/customer/checkout',sharedPayload),sharedCall(tokenB,'/api/customer/checkout',sharedPayload)]);
   eq(receipts.map(r=>r.status).sort().join(','),'200,201','two sessions checkout exactly once');
   const [a,b]=await Promise.all(receipts.map(r=>r.json()));
@@ -150,6 +150,21 @@ export default {async fetch(request,bindings){
   eq((await publicStock()).availability,'available','finite cancellation releases stock');
   const pool=(await (await stockCall(ownerToken,stockPath)).json()).items.find(x=>x.service_id===stockSku);
   eq(pool.available,1,'owner reconciles remaining finite stock');
+  // Explicit stale price and recovery-only checks on real local D1.
+  const guardedKey='guarded-runtime-price-01',guardedBody={request_id:guardedKey,items:[item]},guarded=extra=>sharedCall(tokenOther,'/api/customer/checkout',{...guardedBody,...extra});
+  const beforeOrders=await count('orders'),beforeGroups=await count('checkout_groups'),beforeOutbox=await count('web_ticket_outbox'),beforeInvoices=await count('order_finance');
+  eq((await guarded({recovery_only:true})).status,404,'uncommitted recovery-only lookup');
+  eq((await guarded({expected_prices:[{service_id:item.service_id,unit_amount:150000}]})).status,409,'stale displayed price rejected');
+  eq(await count('orders'),beforeOrders,'price and recovery checks create no orders');
+  eq(await count('checkout_groups'),beforeGroups,'stale price rolls back checkout group');
+  eq(await count('web_ticket_outbox'),beforeOutbox,'stale price rolls back outbox');
+  eq(await count('order_finance'),beforeInvoices,'stale price creates no payable invoice');
+  const fresh=await guarded({expected_prices:[{service_id:item.service_id,unit_amount:75000}]});
+  eq(fresh.status,201,'current displayed promo accepted');
+  const created=await fresh.json(),replayed=await guarded({recovery_only:true});
+  eq(replayed.status,200,'committed recovery-only receipt');
+  eq((await replayed.json()).orders[0].id,created.orders[0].id,'same canonical order recovered');
+  eq(await count('orders'),beforeOrders+1,'recovery creates no duplicate');
   return Response.json({ok:true,checks});
  }catch(e){return Response.json({ok:false,checks,error:String(e.message).slice(0,400)},{status:500});}
 }};
