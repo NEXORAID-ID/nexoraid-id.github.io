@@ -26,13 +26,19 @@ export async function cashLedger({p,m,user,env,r,readBody}){
   return result.meta.changes?json({ok:true},201):error('Saldo awal sudah ditetapkan; koreksi memerlukan jurnal terpisah.',409);
  }
  if(m!=='GET')return error('Metode tidak diizinkan.',405);
- const opening=await db.prepare('SELECT amount,effective_at,reference FROM cash_opening WHERE id=1').first();
- const since=opening?.effective_at??0;
- const sums=await db.prepare('SELECT COALESCE(SUM(CASE WHEN delta>0 THEN delta ELSE 0 END),0) AS incoming,COALESCE(SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END),0) AS outgoing,COALESCE(SUM(delta),0) AS net FROM cash_movements WHERE event_at>?').bind(since).first();
- const items=(await db.prepare('SELECT id,kind,delta,reference,event_at FROM cash_movements WHERE event_at>? ORDER BY event_at DESC,id DESC LIMIT 100').bind(since).all()).results;
- // Match cash_period_close_guard: duplicate references include history before opening.
- const duplicates=(await db.prepare("SELECT trim(reference) AS reference,COUNT(*) AS count FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1 ORDER BY count DESC,reference LIMIT 100").all()).results;
- const missing=await db.prepare("SELECT COUNT(*) AS count FROM cash_movements WHERE event_at>? AND (reference IS NULL OR length(trim(reference))<4)").bind(since).first();
- const closed=(await db.prepare('SELECT * FROM cash_period_closes ORDER BY end_at DESC LIMIT 24').all()).results;
- return json({closed_periods:closed,opening,...sums,estimated_balance:opening?opening.amount+sums.net:null,items,duplicate_references:duplicates,missing_reference_count:missing.count,requires_reconciliation:!opening||duplicates.length>0||missing.count>0});
+ // One SQLite statement gives every figure and reconciliation flag the same read snapshot.
+ const row=await db.prepare(`WITH opening AS (SELECT amount,effective_at,reference FROM cash_opening WHERE id=1),
+ scoped AS (SELECT id,kind,delta,reference,event_at FROM cash_movements WHERE event_at>COALESCE((SELECT effective_at FROM opening),0))
+ SELECT (SELECT json_object('amount',amount,'effective_at',effective_at,'reference',reference) FROM opening) AS opening,
+ COALESCE(SUM(CASE WHEN delta>0 THEN delta ELSE 0 END),0) AS incoming,
+ COALESCE(SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END),0) AS outgoing,
+ COALESCE(SUM(delta),0) AS net,
+ COUNT(*) AS movement_count,
+ COUNT(CASE WHEN reference IS NULL OR length(trim(reference))<4 THEN 1 END) AS missing_reference_count,
+ (SELECT json_group_array(json_object('id',id,'kind',kind,'delta',delta,'reference',reference,'event_at',event_at)) FROM (SELECT * FROM scoped ORDER BY event_at DESC,id DESC LIMIT 100)) AS items,
+ (SELECT json_group_array(json_object('reference',reference,'count',count)) FROM (SELECT trim(reference) AS reference,COUNT(*) AS count FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1 ORDER BY count DESC,reference LIMIT 100)) AS duplicates,
+ (SELECT json_group_array(json_object('end_at',end_at,'start_at',start_at,'incoming',incoming,'outgoing',outgoing,'closing_balance',closing_balance,'movement_count',movement_count,'reference',reference,'actor_id',actor_id,'created_at',created_at)) FROM (SELECT * FROM cash_period_closes ORDER BY end_at DESC LIMIT 24)) AS closed_periods FROM scoped`).first();
+ const {opening:rawOpening,items:rawItems,duplicates:rawDuplicates,closed_periods:rawClosed,...sums}=row;
+ const opening=JSON.parse(rawOpening),items=JSON.parse(rawItems),duplicates=JSON.parse(rawDuplicates),closed=JSON.parse(rawClosed);
+ return json({closed_periods:closed,opening,...sums,estimated_balance:opening?opening.amount+sums.net:null,items,duplicate_references:duplicates,requires_reconciliation:!opening||duplicates.length>0||sums.missing_reference_count>0});
 }
