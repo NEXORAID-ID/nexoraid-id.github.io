@@ -59,3 +59,5 @@ body.session-expired>:not(#sessionExpired){display:none!important}
 @media(max-width:600px){#stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#stats>*{padding:10px}#stats>div:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:340px){#stats{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.dashboard-mode *{scroll-behavior:auto!important}.loading-skeleton{animation:none}}
+
+.catalog-image-preview{max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
