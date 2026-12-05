@@ -186,6 +186,12 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await call('customer','business/catalog',{service_id:'gta-heist',amount:20000,enabled:true,promo_percent:10})).status,403);
   assert.equal((await call('owner','business/catalog',{service_id:'gta-heist',amount:20000,enabled:true,promo_percent:10})).status,400);
   assert.equal((await call('owner','business/catalog',{service_id:'gta-heist',amount:20000,enabled:true,promo_percent:0})).status,200);
+  db.prepare('UPDATE catalog_overrides SET promo_percent=5 WHERE service_id=?').run('gta-heist');
+  assert.equal((await call('owner','business/catalog',{service_id:'gta-heist',amount:20000,enabled:false,preserve_promo:true})).status,200);
+  assert.equal(db.prepare('SELECT promo_percent FROM catalog_overrides WHERE service_id=?').get('gta-heist').promo_percent,5);
+  const ownerCatalog=await (await call('owner','business/catalog?all=1')).json();assert.deepEqual(ownerCatalog.services.find(s=>s.id==='gta-heist').owner_override,{amount:20000,enabled:false});
+  const publicRows=await (await call('customer','business/catalog?all=1')).json();assert.ok(!publicRows.services.some(s=>s.id==='gta-heist'));assert.ok(publicRows.services.every(s=>s.owner_override===undefined));
+  assert.equal((await call('owner','business/catalog',{service_id:'gta-heist',amount:20000,enabled:true,promo_percent:0})).status,200);
   const at=Math.floor(Date.now()/1000);assert.equal((await call('owner','business/policies',{service_id:'gta-heist',warranty_days:7,warranty_terms:'Fixture terms only',promo_percent:10,promo_start:at-60,promo_end:at+3600,promo_terms:'Fixture promotion',promo_min_quantity:1,eligibility_confirmed:true,unit_cost:5000})).status,200);
   assert.equal((await call('customer','business/catalog-costs')).status,403);
   assert.equal((await call('management','business/catalog-costs')).status,403);
