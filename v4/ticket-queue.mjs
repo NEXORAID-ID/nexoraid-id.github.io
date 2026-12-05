@@ -1,3 +1,4 @@
+import {assignmentAccessSnapshot} from './assignment-access-snapshot.mjs';
 import {machineOwnerCommands} from './owner-ticket-commands.mjs';
 import {closureStatus} from './ticket-closure-status.mjs';
 import {closureFence} from './ticket-closure-fence.mjs';
@@ -43,6 +44,10 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
   `).bind(guild,b.customer_id,b.channel_id,b.ticket_id).first();
   if(!row||Object.values(row).some(v=>!Number.isSafeInteger(v)||v<0))return err('Pemeriksaan recovery tidak valid.',503);
   return json({ok:true,read_only:true,...row,eligible:row.cancelled>0&&row.cancelled===row.mapped&&row.active===0&&row.fences===0});
+ }
+ if(b?.action==='assignment-access-snapshot'){
+  const result=await assignmentAccessSnapshot(db,b,guild,maintenance);
+  return json(result.body,result.status);
  }
  if(b?.action==='message-status'){
   if(!snow(b.customer_id)||!snow(b.channel_id)||typeof b.ticket_id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(b.ticket_id))return err('Identitas tiket tidak valid.',400);
