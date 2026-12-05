@@ -18,3 +18,13 @@ test('exclusive notifications hide unassigned orders and overdue counts are scop
  const buyer=await call('customer','c');assert.equal(buyer.overdue,0);assert.ok(buyer.items.every(x=>x.target_id!=='four'));
  }finally{sql.close();}
 });
+
+test('internal escalation notification is visible to staff, not to the customer or worker',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);INSERT INTO support_cases VALUES('case','c');INSERT INTO audit_events VALUES(1,'support:open','case',1),(2,'support:escalate','case',2);");
+ const DB={prepare(q){return {bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null}}}}}};
+ const call=async(role,id)=>(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role,id},env:{DB}})).json();
+ for(const role of ['owner','management']){const d=await call(role,'m');assert.equal(d.unread,2);assert.equal(d.items[0].action,'support:escalate');}
+ for(const role of ['customer','worker','seller']){const d=await call(role,'c');assert.equal(d.unread,1);assert.deepEqual(d.items.map(x=>x.action),['support:open']);}
+ }finally{sql.close();}
+});

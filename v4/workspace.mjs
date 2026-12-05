@@ -106,12 +106,30 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   return json({ok:true,id:user.id});
  }
  if(p==='/api/workspace/support'&&get){
-  return page(db,url,'support_cases','id,order_id,customer_id,kind,message,state,resolution,created_at,resolved_at',staff(user)?'1=1':'customer_id=?',staff(user)?[]:[user.id]);
+  const filter=url.searchParams.get('state')||'',q=(url.searchParams.get('q')||'').trim();
+  if(!['','open','resolved','escalated'].includes(filter)||q.length>100)return err('Filter bantuan tidak valid.');
+  const team=staff(user),escalation="EXISTS(SELECT 1 FROM audit_events WHERE target_id=support_cases.id AND action='support:escalate')";
+  if(filter==='escalated'&&!team)return deny();
+  const where=[team?'1=1':'customer_id=?'],args=team?[]:[user.id];
+  if(filter==='escalated')where.push("state='open' AND "+escalation);
+  else if(filter){where.push('state=?');args.push(filter);}
+  if(q){where.push('(instr(lower(id),lower(?))>0 OR instr(lower(order_id),lower(?))>0 OR instr(lower(message),lower(?))>0)');args.push(q,q,q);}
+  const extra=team?",(SELECT MAX(created_at) FROM audit_events WHERE target_id=support_cases.id AND action='support:escalate') AS escalated_at":"";
+  return page(db,url,'support_cases','id,order_id,customer_id,kind,message,state,resolution,created_at,resolved_at'+extra,where.join(' AND '),args);
+ }
+ const escalation=p.match(/^\/api\/workspace\/support\/([a-f0-9-]{36})\/escalate$/);
+ if(escalation&&post&&idRe.test(escalation[1])){
+  if(!staff(user))return deny();
+  const b=await readBody(r),id=escalation[1];if(!b||Object.keys(b).length)return err('Permintaan tidak valid.');
+  const result=await db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'support:escalate',id,? FROM support_cases WHERE id=? AND state='open' AND NOT EXISTS(SELECT 1 FROM audit_events WHERE target_id=support_cases.id AND action='support:escalate')").bind(user.id,t,id).run();
+  if(result.meta.changes)return json({ok:true,id});
+  if(await db.prepare("SELECT 1 FROM support_cases s WHERE s.id=? AND s.state='open' AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=s.id AND a.action='support:escalate')").bind(id).first())return json({ok:true,id});
+  return err('Kasus tidak terbuka atau tidak tersedia.',409);
  }
  const support=p.match(/^\/api\/workspace\/support\/([a-f0-9-]{36})$/);
  if(support&&post&&idRe.test(support[1])){
   if(!staff(user))return deny();const b=await readBody(r),note=str(b?.resolution,10,500),id=support[1];if(!note)return err('Resolusi 10–500 karakter.');
-  return write(db,db.prepare("UPDATE support_cases SET state='resolved',resolution=?,resolved_by=?,resolved_at=? WHERE id=? AND state='open'").bind(note,user.id,t,id),user,'support:resolve',id,t);
+  return write(db,db.prepare("UPDATE support_cases SET state='resolved',resolution=?,resolved_by=?,resolved_at=? WHERE id=? AND state='open'"+(owner(user)?"":" AND NOT EXISTS(SELECT 1 FROM audit_events WHERE target_id=support_cases.id AND action='support:escalate')")).bind(note,user.id,t,id),user,'support:resolve',id,t);
  }
  const orderRoute=p.match(/^\/api\/workspace\/orders\/([a-f0-9-]{36})\/(receipt|support|review|refund|timeline|reject-receipt|completed-refund|receipt-refund)$/);
  if(!orderRoute||!idRe.test(orderRoute[1]))return null;
@@ -124,7 +142,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const events=(await db.prepare("SELECT action,created_at FROM audit_events WHERE target_id=? AND (action LIKE 'status:%' OR action IN ('order:create','claim','order:assign','invoice:quote','payment:verified','work:evidence','order:customer_cancel','payment:claim','payment:claim_rejected','refund:record','refund:completed','ticket:link')) ORDER BY id DESC LIMIT 100").bind(id).all()).results;
   const receipt=owns||owner(user)?await db.prepare('SELECT amount,reference,submitted_at FROM payment_claims WHERE order_id=?').bind(id).first():null;
   const review=owns||staff(user)||assigned?await db.prepare('SELECT rating,note,created_at FROM order_reviews WHERE order_id=?').bind(id).first():null;
-  const refund=await db.prepare('SELECT SUM(amount) AS amount,MAX(created_at) AS created_at FROM (SELECT amount,created_at FROM order_refunds WHERE order_id=? UNION ALL SELECT amount,created_at FROM completed_refunds WHERE order_id=?) HAVING COUNT(*)>0').bind(id,id).first();
+  const refund=user.role==='management'&&!owns?null:await db.prepare('SELECT SUM(amount) AS amount,MAX(created_at) AS created_at FROM (SELECT amount,created_at FROM order_refunds WHERE order_id=? UNION ALL SELECT amount,created_at FROM completed_refunds WHERE order_id=?) HAVING COUNT(*)>0').bind(id,id).first();
   const verified_receipts=owns||owner(user)?(await db.prepare('SELECT amount,reference,created_at FROM order_receipts WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[];
   const receipt_refunds=owns||owner(user)?(await db.prepare('SELECT kind,amount,reference,created_at FROM receipt_refunds WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[];
   return json({events,receipt,review,refund,verified_receipts,receipt_refunds});

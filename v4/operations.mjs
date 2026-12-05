@@ -98,6 +98,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(action==='finance'){
   if(m!=='GET')return err('Metode tidak diizinkan.',405);
+  if(user.role==='management'&&!owns)return err('Rincian keuangan khusus Owner atau pemilik pesanan.',403);
   if(!over&&!owns&&!(assigned&&user.role==='worker'))return err('Order tidak ditemukan.',404);
   const finance={order_id:id,status:order.status,invoice_amount:order.invoice_amount,received_amount:order.received_amount,outstanding_amount:order.outstanding_amount,overpayment_due:order.overpayment_due,partial_refunded_amount:order.partial_refunded_amount,invoice_refunded_amount:order.refunded_amount,payment_state:order.payment_state,base_amount:order.base_amount,service_fee:order.service_fee};
   if(feeTrialEnabled(env)&&order.invoice_amount!==null){
