@@ -5,9 +5,10 @@ export async function readJsonObject(request){
  if(media!=='application/json')return null;
  const declared=request.headers.get('content-length');
  if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>MAX_JSON_BYTES))return null;
- const reader=request.body?.getReader();if(!reader)return null;
- let size=0;const chunks=[];
+ if(request.bodyUsed||!request.body||request.body.locked)return null;
+ let reader;let size=0;const chunks=[];
  try{
+  reader=request.body.getReader();
   while(true){
    const {value,done}=await reader.read();if(done)break;
    size+=value.length;
@@ -18,5 +19,5 @@ export async function readJsonObject(request){
   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
   const value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   return value&&typeof value==='object'&&!Array.isArray(value)?value:null;
- }catch{return null;}finally{reader.releaseLock();}
+ }catch{return null;}finally{reader?.releaseLock();}
 }

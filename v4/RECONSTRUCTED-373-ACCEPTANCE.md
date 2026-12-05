@@ -56,7 +56,7 @@ Candidate evidence locations (inspect before assigning individual status): v4/cu
 | R-B11 | GTA Legacy and Enhanced variants are distinguished | OPEN | — |
 | R-B12 | Non-joki catalog reflects approved offerings | OPEN | — |
 | R-B13 | Category navigation works | OPEN | — |
-| R-B14 | Subcategory navigation works | OPEN | — |
+| R-B14 | Subcategory navigation works | VERIFIED | `catalog.js`, `tests/catalog-navigation.test.mjs` — source #31 all canonical subcategories and variant inheritance; Chromium navigation and back/forward assertions. See batch 01. |
 | R-B15 | Catalog search returns matching approved services | OPEN | — |
 | R-B16 | Catalog filters and sorting preserve variant identity | OPEN | — |
 | R-B17 | Product detail displays accurate variant and price | OPEN | — |
@@ -65,7 +65,7 @@ Candidate evidence locations (inspect before assigning individual status): v4/cu
 | R-B20 | Owner can edit approved prices without changing history | OPEN | — |
 | R-B21 | Owner can record approved cost and margin inputs | OPEN | — |
 | R-B22 | Configured stock/quotas are enforced | OPEN | — |
-| R-B23 | Unavailable products are blocked from checkout | OPEN | — |
+| R-B23 | Unavailable products are blocked from checkout | VERIFIED | `catalog.js`, `tests/catalog-navigation.test.mjs`, `tests/checkout-integrity.test.mjs` — source #32 disabled/missing SKU blocks checkout; #97 atomic rollback on quota/disabled catalog. See batch 01. |
 | R-B24 | Discord catalog links resolve correctly | OPEN | — |
 
 ## R-C — Cart, checkout, invoice and payment (33)
@@ -84,9 +84,9 @@ Candidate evidence locations (inspect before assigning individual status): v4/di
 | R-C08 | Checkout validates exact variant | OPEN | — |
 | R-C09 | Checkout checks quota and availability atomically | OPEN | — |
 | R-C10 | Checkout stores immutable price snapshot | OPEN | — |
-| R-C11 | Idempotency key prevents duplicate invoice | OPEN | — |
+| R-C11 | Idempotency key prevents duplicate invoice | VERIFIED | `v4/direct-checkout.mjs`, `tests/checkout-integrity.test.mjs` — source #95 simultaneous cart/single retry yields one order and one outbox; isolated portal D1 replay passed. See batch 01. |
 | R-C12 | Reload preserves checkout intent | OPEN | — |
-| R-C13 | Lost response recovers existing order | OPEN | — |
+| R-C13 | Lost response recovers existing order | VERIFIED | `tests/checkout-recovery.test.mjs`, `tests/portal-backend-e2e.mjs` — source #99–101 uncertain key and matching receipt; lost-response recovery with persisted original key and isolated D1 replay passed. See batch 01. |
 | R-C14 | Concurrent checkout cannot oversell configured inventory | OPEN | — |
 | R-C15 | Unavailable line prevents payment | OPEN | — |
 | R-C16 | One invoice records the configured Rp500 fee separately | OPEN | — |
@@ -135,15 +135,15 @@ Candidate evidence locations (inspect before assigning individual status): v4/po
 | R-D19 | Seller commission follows configured policy | OPEN | — |
 | R-D20 | Seller payout view follows permissions | OPEN | — |
 | R-D21 | Customer profile and sessions display correctly | OPEN | — |
-| R-D22 | Customer active orders and history are isolated | OPEN | — |
+| R-D22 | Customer active orders and history are isolated | VERIFIED | `tests/portal-backend-e2e.mjs`, `v4/customer.mjs` — independent customer isolation for order list, dashboard, detail, finance, ticket, timeline, collaboration, cancellation and CSV. See batch 01. |
 | R-D23 | Customer invoice and receipt status reflect server state | OPEN | — |
 | R-D24 | Customer tracking and ticket link reflect order state | OPEN | — |
 | R-D25 | Customer cancellation follows state and policy | OPEN | — |
 | R-D26 | Customer refund history is scoped | OPEN | — |
 | R-D27 | Customer notifications and support are scoped | OPEN | — |
-| R-D28 | Dashboard navigation exposes only authorized views | OPEN | — |
+| R-D28 | Dashboard navigation exposes only authorized views | VERIFIED | `v4/portal.mjs`, `tests/browser.mjs` — all five role menu acceptance tests passed; each exposed view matched exact expected list and active panel. See batch 01. |
 | R-D29 | Search filter and pagination operate correctly | OPEN | — |
-| R-D30 | Mobile navigation remains reachable on short screens | OPEN | — |
+| R-D30 | Mobile navigation remains reachable on short screens | VERIFIED | `app.js`, `premium.css`, `tests/browser.mjs` — both localhost and intercepted Worker origins, five short-screen sizes each; account CTA reachable, overflow assertions and mobile dock collision checks passed. See batch 01. |
 | R-D31 | Tablet and desktop layouts have no horizontal overflow | OPEN | — |
 | R-D32 | Loading skeleton reflects actual pending request | OPEN | — |
 | R-D33 | Empty state and error retry remain actionable | OPEN | — |
@@ -343,20 +343,20 @@ Candidate evidence locations (inspect before assigning individual status): v4/se
 | R-I11 | Management finance fields restricted | OPEN | — |
 | R-I12 | Seller unrelated customer data restricted | OPEN | — |
 | R-I13 | Owner-only payment verification enforced in API | OPEN | — |
-| R-I14 | Owner-only completion enforced in API | OPEN | — |
+| R-I14 | Owner-only completion enforced in API | VERIFIED | `v4/order-transition.mjs`, `tests/order-transition-security.test.mjs` — source #177 atomic completion Owner only; five-role API/backend browser E2E passed. See batch 01. |
 | R-I15 | Owner-only ticket destructive actions enforced | OPEN | — |
 | R-I16 | Machine credentials cannot impersonate actor | OPEN | — |
 | R-I17 | Actor credentials cannot bypass machine route checks | OPEN | — |
 | R-I18 | Maintenance fences production mutations | OPEN | — |
-| R-I19 | Input body enforces content type | OPEN | — |
-| R-I20 | Input body enforces bounded size | OPEN | — |
-| R-I21 | Invalid encoding and malformed JSON fail safely | OPEN | — |
+| R-I19 | Input body enforces content type | VERIFIED | `v4/request-body.mjs`, `tests/request-body.test.mjs` — baseline source #205–207; hardened parser local Node 22 suite 15/15 including exact MIME and locked/consumed request cases. See batch 01. |
+| R-I20 | Input body enforces bounded size | VERIFIED | `v4/request-body.mjs`, `tests/request-body.test.mjs` — baseline source #210–212; hardened parser local 15/15 includes 4096/4097 byte limits, split UTF-8 and multi-chunk overflow/cancel failure. See batch 01. |
+| R-I21 | Invalid encoding and malformed JSON fail safely | VERIFIED | `v4/request-body.mjs`, `tests/request-body.test.mjs` — baseline source #208–209; hardened parser local 15/15 rejects malformed UTF-8/JSON and consumed/locked body without throwing. See batch 01. |
 | R-I22 | SQL parameters prevent injection | OPEN | — |
 | R-I23 | HTML rendering escapes user input | OPEN | — |
-| R-I24 | CSP blocks unauthorized scripts | OPEN | — |
+| R-I24 | CSP blocks unauthorized scripts | VERIFIED | `v4/worker.mjs`, `tests/document-security.test.mjs`, `tests/browser.mjs` — source #137–138; actual HTTP CSP browser verifies same-origin scripts work, inline scripts/handlers and frames blocked. See batch 01. |
 | R-I25 | Receipt download enforces authorization | OPEN | — |
 | R-I26 | Sensitive data excluded from public cache | OPEN | — |
-| R-I27 | Public endpoint rate limit fails safely | OPEN | — |
+| R-I27 | Public endpoint rate limit fails safely | VERIFIED | `v4/public-rate-limit.mjs`, `tests/public-rate-limit.test.mjs` — source #198–200 excessive requests denied before DB/upstream; missing binding/invalid address fail closed, private API unaffected. See batch 01. |
 | R-I28 | Logs redact credentials and private data | OPEN | — |
 | R-I29 | Dependencies pass configured security audit | OPEN | — |
 | R-I30 | Audit logs preserve privileged action evidence | OPEN | — |
@@ -464,3 +464,7 @@ Candidate evidence locations (inspect before assigning individual status): tests
 ## Register validation
 
 373 distinct work items; counts by group: A=19, B=24, C=33, D=35, E=48, F=25, G=24, H=49, I=30, J=40, K=46. This is a working scope, not proof of feature completion or a substitute for original-list reconciliation.
+
+## Batch 01 — scoped acceptance, 2026-12-06 WIB
+
+13 individual criteria accepted for isolated implementation/testing; 10 were already implemented and individually verified, 3 include the new parser hardening. Not 13 new implementations and not production certification. 360 items remain OPEN. Exact baseline website `e6aae524e6fc50476a3a42351a8749305ff5f723`: [source/build/Chromium job](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47567810107/job/145823466266) SUCCESS, source suite 300/300; separate security job FAILED (npm audit endpoint unavailable). Previous corrected browser [deploy run](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47567582421) passed staging/security/browser but blocked financial migration backup evidence. Local hardened parser: Node 22.16.0, 15/15, source blob `c486f0c491d9f50c17b8f51aea05fde1a75c215f`, test blob `2b12df33bdd685fede13bff5ebe05a2c70064ae8`. Entire new-head CI and live production release are pending; revalidate affected items if implementation changes. No data/config/maintenance changes, no release gate waiver.
