@@ -23,12 +23,13 @@ test('financial totals, contribution margins and daily cash use exactly one read
  const db={prepare(q){reads++;return {bind(...args){return {async first(){return sql.prepare(q).get(...args)}}}}}};
  const r=await financialReport(db,{start,end});assert.equal(reads,1);
  assert.equal(r.gross,201000);assert.equal(r.worker_share,100000);assert.equal(r.owner_share,101000);
- assert.equal(r.cost_basis_total,15000);assert.equal(r.cost_basis_missing,1);assert.equal(r.known_contribution_margin,25500);
+ assert.equal(r.cost_basis_total,15000);assert.equal(r.settlement_count,2);assert.equal(r.cost_basis_recorded,1);assert.equal(r.unattributed_owner_share,60500);assert.equal(r.settlement_mismatch_count,0);assert.equal(r.cost_basis_missing,1);assert.equal(r.known_contribution_margin,25500);
  assert.equal(r.expenses,5000);assert.equal(r.received,201000);assert.equal(r.refunded,10000);assert.equal(r.completed_refund_cost,10000);assert.equal(r.paid_out,20000);assert.equal(r.recorded_margin,86000);
  assert.deepEqual(r.daily,[{day:'2026-01-01',gross:201000,owner_share:101000}]);
  assert.deepEqual(r.cash_month,{incoming:201000,outgoing:35000,net:166000,movement_count:4});
  assert.deepEqual(r.cash_daily,[{day:'2026-01-01',...r.cash_month}]);
  const annual=await financialReport(db,{start,end,annual:true});assert.equal(annual.daily[0].day,'2026-01');assert.equal(annual.cash_daily[0].day,'2026-01');
+ sql.prepare("INSERT INTO all_order_settlements VALUES('bad',100,25,50,?)").run(end);const inconsistent=await financialReport(db,{start:end,end:end+1});assert.equal(inconsistent.settlement_mismatch_count,1);assert.equal(inconsistent.unattributed_owner_share,50);
  const empty=await financialReport(db,{start:end+1,end:end+2});assert.equal(empty.recorded_margin,0);assert.equal(empty.cost_basis_missing,0);assert.deepEqual(empty.daily,[]);assert.deepEqual(empty.cash_daily,[]);assert.deepEqual(empty.cash_month,{incoming:0,outgoing:0,net:0,movement_count:0});
  }finally{sql.close();}
 });
