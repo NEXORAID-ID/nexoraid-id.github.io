@@ -14,10 +14,12 @@ export async function assignmentAccessSnapshot(db,b,guild,maintenance){
  matched AS (SELECT r.* FROM relevant r CROSS JOIN i WHERE r.customer_id=i.customer AND r.actual_customer=i.customer AND r.channel_id=i.channel AND r.ticket_id=i.ticket AND r.delivered_channel=i.channel AND r.delivered_at IS NOT NULL AND r.message_id IS NOT NULL)
  SELECT (SELECT COUNT(*) FROM relevant) AS mapped,(SELECT COUNT(*) FROM matched) AS verified,
  (SELECT COUNT(*) FROM orders o CROSS JOIN i WHERE o.customer_id=i.customer AND o.status NOT IN ('completed','cancelled') AND NOT EXISTS(SELECT 1 FROM matched m WHERE m.order_id=o.id)) AS unmatched_active,
+ (SELECT COUNT(*) FROM orders o CROSS JOIN i WHERE o.customer_id=i.customer AND o.status NOT IN ('completed','cancelled') AND NOT EXISTS(SELECT 1 FROM matched m WHERE m.order_id=o.id) AND EXISTS(SELECT 1 FROM order_ticket_links l WHERE l.order_id=o.id)) AS conflicting_active,
+ (SELECT COUNT(*) FROM order_ticket_links l CROSS JOIN i WHERE l.channel_id=i.channel AND l.guild_id<>i.guild) AS foreign_channel,
  (SELECT COUNT(*) FROM ticket_closure_fences f CROSS JOIN i WHERE f.guild_id=i.guild AND (f.channel_id=i.channel OR f.ticket_id=i.ticket OR (f.customer_id=i.customer AND f.closed_at IS NULL))) AS fences,
  (SELECT json_group_array(json_object('id',order_id,'message_id',message_id,'status',status,'assigned_to',assigned_to)) FROM (SELECT * FROM matched ORDER BY order_id LIMIT 101)) AS orders`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).first();
  const conflict=()=>({status:409,body:{error:'Pemetaan izin tiket belum lengkap atau memerlukan pemeriksaan.'}});
- if(!row||!['mapped','verified','unmatched_active','fences'].every(k=>Number.isSafeInteger(row[k])&&row[k]>=0)||row.mapped<1||row.mapped!==row.verified||row.mapped>100||row.fences)return conflict();
+ if(!row||!['mapped','verified','unmatched_active','conflicting_active','foreign_channel','fences'].every(k=>Number.isSafeInteger(row[k])&&row[k]>=0)||row.mapped<1||row.mapped!==row.verified||row.mapped>100||row.conflicting_active||row.foreign_channel||row.fences)return conflict();
  let orders;try{orders=JSON.parse(row.orders);}catch{return conflict();}
  if(!Array.isArray(orders)||orders.length!==row.mapped||new Set(orders.map(o=>o.id)).size!==orders.length||new Set(orders.map(o=>o.message_id)).size!==orders.length||orders.some(o=>!uuid(o.id)||!snow(o.message_id)||!statuses.has(o.status)||!(o.assigned_to===null||snow(o.assigned_to))||active.has(o.status)&&(!snow(o.assigned_to)||o.assigned_to===b.customer_id)))return conflict();
  // A new not-yet-linked order is not proof of complete assignment state.
