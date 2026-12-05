@@ -90,6 +90,23 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
   assert.equal(await p.locator('[data-view="finance"]').isVisible(),['owner','worker'].includes(role));
  }
  const api=(role,path,data)=>worker.fetch(new Request(origin+path,{headers:{cookie:cookies[role],origin,'content-type':'application/json'},...(data===undefined?{}:{method:'POST',body:JSON.stringify(data)})}),env);
+ // Independent customer session: no access to another buyer's order or history.
+ const secondCustomer='999999999999999999';let secondOauth=0;
+ const secondLogin=await worker.fetch(new Request(origin+'/api/auth/callback?code=fixture&state='+state,{headers:{cookie:'nexo_state='+state+'; nexo_pkce='+verifier}}),{...env,DISCORD_OAUTH_FETCH:async()=>Response.json(++secondOauth===1?{access_token:'fixture'}:secondOauth===2?{id:secondCustomer,username:'Second customer'}:{roles:[]})});
+ assert.equal(secondLogin.status,303);
+ cookies.second=secondLogin.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];
+ const secondMe=await api('second','/api/me');assert.equal(secondMe.status,200);
+ assert.equal((await secondMe.json()).user.role,'customer');
+ const secondOrders=await api('second','/api/orders');assert.equal(secondOrders.status,200);
+ assert.deepEqual((await secondOrders.json()).orders,[]);
+ const secondSummary=await api('second','/api/dashboard');assert.equal(secondSummary.status,200);assert.equal((await secondSummary.json()).total,0);
+ for(const suffix of ['', '/finance','/ticket'])assert.equal((await api('second','/api/orders/'+order.id+suffix)).status,404,suffix);
+ assert.equal((await api('second','/api/workspace/orders/'+order.id+'/timeline')).status,404);
+ assert.equal((await api('second','/api/collaboration/orders/'+order.id+'/overview')).status,404);
+ assert.equal((await api('second','/api/orders/'+order.id+'/cancel',{})).status,404);
+ const secondHistory=await api('second','/api/customer/history.csv');assert.equal(secondHistory.status,200);assert.ok(!(await secondHistory.text()).includes(order.id));
+ assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(order.id).status,'requested');
+ console.log('Independent customer isolation: order list, dashboard, detail, finance, ticket, timeline, collaboration, cancellation and CSV.');
  assert.equal((await api('seller','/api/orders/'+order.id)).status,404);
  assert.equal((await api('seller','/api/team')).status,403);
  assert.equal((await api('seller','/api/orders/'+order.id+'/claim',{})).status,403);
