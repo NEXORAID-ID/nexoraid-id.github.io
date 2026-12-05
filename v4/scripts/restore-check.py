@@ -46,7 +46,7 @@ OPTIONAL_TOTALS = {
     "order_cost_basis": ("order_cost_basis", "SELECT COALESCE(SUM(amount),0) FROM order_cost_basis"),
     "investor_noncash_bonuses": ("noncash_bonus_value", "SELECT COALESCE(SUM(value_amount),0) FROM investor_noncash_bonuses"),
 }
-OPTIONAL_NAMES = ("order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences")
+OPTIONAL_NAMES = ("order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences", "catalog_product_images", "catalog_inventory")
 def snapshot_plan(existing):
     return NAMES + tuple(n for n in OPTIONAL_NAMES if n in existing), {
         **TOTALS, **{label: query for table, (label, query) in OPTIONAL_TOTALS.items() if table in existing}
@@ -54,12 +54,29 @@ def snapshot_plan(existing):
 def snapshot(db):
     existing = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     names, totals = snapshot_plan(existing)
-    return {
+    result = {
         "counts": {name: db.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0] for name in names},
         "totals": {name: db.execute(query).fetchone()[0] for name, query in totals.items()},
         "attachments": {row[0]: hashlib.sha256(row[1]).hexdigest()
                         for row in db.execute("SELECT id,bytes FROM order_attachments ORDER BY id")},
     }
+    # Optional candidates remain backward-compatible with schema-28 exports.
+    # Compare every public image's identity, MIME, author, timestamp and bytes.
+    if "catalog_product_images" in existing:
+        result["catalog_images"] = {
+            service_id: {"revision": revision, "mime": mime, "actor_id": actor_id,
+                         "updated_at": updated_at, "size": len(data),
+                         "sha256": hashlib.sha256(data).hexdigest()}
+            for service_id, revision, mime, data, actor_id, updated_at in db.execute(
+                "SELECT service_id,revision,mime,bytes,actor_id,updated_at FROM catalog_product_images ORDER BY service_id")
+        }
+    if "catalog_inventory" in existing:
+        result["catalog_stock"] = {
+            service_id: {"on_hand": on_hand, "reference": reference, "actor_id": actor_id, "updated_at": updated_at}
+            for service_id,on_hand,reference,actor_id,updated_at in db.execute(
+                "SELECT service_id,on_hand,reference,actor_id,updated_at FROM catalog_inventory ORDER BY service_id")
+        }
+    return result
 
 def verify(sql, expected=None, migrations=None):
     with tempfile.TemporaryDirectory(prefix="nexoraid-restore-") as tmp:
@@ -98,6 +115,9 @@ def verify(sql, expected=None, migrations=None):
                 upgraded = snapshot(db)
                 if upgraded["attachments"] != summary["attachments"]:
                     raise ValueError("Upgrade changed attachments")
+                for section in ("catalog_images", "catalog_stock"):
+                    if upgraded.get(section, {}) != summary.get(section, {}):
+                        raise ValueError("Upgrade changed candidate catalog records")
                 for section in ("counts", "totals"):
                     before, after = summary[section], upgraded[section]
                     if any(k not in after or after[k] != value for k, value in before.items()):
