@@ -29,9 +29,8 @@ test('permission snapshot includes all acknowledged orders, is scoped and read-o
   assert.equal(sql.prepare('SELECT count(*) n FROM orders').get().n,3);
  }finally{sql.close();}
 });
-test('permission snapshot rejects incomplete active, foreign mapping, undelivered, fenced or duplicate records',async()=>{
+test('permission snapshot rejects foreign mapping, undelivered, fenced or duplicate records',async()=>{
  for(const mutate of [
-  ({add})=>add(2,{linked:false}),
   ({add})=>add(2,{c:other}),
   ({add})=>add(2,{ch:'666666666666666666',t:'1002'}),
   ({add})=>add(2,{delivered:false}),
@@ -52,4 +51,13 @@ test('scoped capability reports actual maintenance and exclusive dispatch withou
   assert.equal(r.status,200);
   assert.deepEqual(await r.json(),{ok:true,read_only:true,mode:'scoped_v1',maintenance,random_assignment_exclusive:exclusive});
  }
+});
+
+test('unlinked active order produces explicit revoke-only snapshot and never claims completeness',async()=>{
+ const f=fixture();try{
+  f.add(1);f.add(2,{linked:false});
+  const r=await f.call();assert.equal(r.status,200);assert.equal(r.body.complete,false);assert.equal(r.body.revocation_only,true);assert.deepEqual(r.body.orders.map(o=>o.id),[id(1)]);
+  f.sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?)').run(id(2),guild,customer,channel,ticket);
+  const complete=await f.call();assert.equal(complete.body.complete,true);assert.equal(complete.body.revocation_only,undefined);assert.equal(complete.body.orders.length,2);
+ }finally{f.sql.close();}
 });
