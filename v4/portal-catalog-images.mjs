@@ -3,7 +3,7 @@ export function renderCatalogImages({host,services,node,api,refresh}){
  const section=node('section',''),title=node('h3','Gambar produk'),note=node('p','PNG/JPEG maksimal 512 KiB. Unggah hanya gambar yang boleh dipublikasikan; mengganti gambar tidak mengubah harga atau pesanan.');
  const form=node('form',''),label=node('label','Produk'),select=node('select','');select.setAttribute('aria-label','Produk gambar');
  for(const s of services){const option=node('option',s.name);option.value=s.id;select.append(option);}label.append(select);
- const preview=node('img','');preview.width=320;preview.height=180;preview.loading='lazy';preview.hidden=true;preview.style.maxWidth='100%';preview.style.objectFit='contain';
+ const preview=node('img','');preview.width=320;preview.height=180;preview.loading='lazy';preview.hidden=true;preview.className='catalog-image-preview';
  const state=node('p',''),fileLabel=node('label','File PNG/JPEG'),file=node('input','');file.type='file';file.accept='image/png,image/jpeg';fileLabel.append(file);
  const approveLabel=node('label','Saya mengizinkan gambar ini dipublikasikan dan memiliki hak penggunaannya.'),approve=node('input','');approve.type='checkbox';approveLabel.prepend(approve);
  const save=node('button','Publikasikan / ganti');save.type='submit';const remove=node('button','Hapus gambar dinamis');remove.type='button';
@@ -20,6 +20,8 @@ export function renderCatalogImages({host,services,node,api,refresh}){
    if(response.status===401){await api('me');throw Error('Sesi berakhir.');}
    const result=await response.json().catch(()=>null);if(!response.ok||result?.ok!==true)throw Error(result?.error||'Hasil belum terverifikasi. Muat ulang sebelum mengulang.');
    await refresh();
+   const next=host.querySelector('select[aria-label="Produk gambar"]');
+   if(next&&Array.from(next.options).some(o=>o.value===s.id)){next.value=s.id;next.dispatchEvent(new Event('change'));}
   }catch(e){feedback.textContent=e.message;feedback.setAttribute('role','alert');}
   finally{form.removeAttribute('aria-busy');select.disabled=save.disabled=false;remove.disabled=!selected()?.image_revision;}
  }
