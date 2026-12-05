@@ -40,3 +40,22 @@ test('former assignee gets only transfer notice and no later order or finance ev
  assert.deepEqual((await call('customer','old')).items,[]);
  }finally{sql.close();}
 });
+
+test('notification read cursor cannot advance through events invisible to the actor',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT PRIMARY KEY,last_id INTEGER);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);INSERT INTO orders VALUES('mine','buyer',NULL,'requested'),('foreign','other',NULL,'requested');INSERT INTO audit_events VALUES(1,'order:create','mine',1,'buyer'),(2,'order:create','foreign',2,'other'),(3,'finance:cost-basis','mine',3,'owner');");
+ const DB={prepare(q){return {bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}}}};
+ const call=(role,id,m='GET',body)=>business({p:'/api/business/notifications'+(m==='POST'?'/read':''),m,url:new URL('https://fixture.invalid'),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true'},readBody:async()=>body});
+ assert.equal((await call('customer','buyer','POST',{last_id:999})).status,200);
+ assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='buyer'").get().last_id,1);
+ assert.equal((await (await call('customer','buyer')).json()).unread,0);
+ assert.equal((await call('seller','unrelated','POST',{last_id:999})).status,200);
+ assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='unrelated'").get().last_id,0);
+ sql.exec("INSERT INTO audit_events VALUES(4,'payment:verified','mine',4,'owner')");
+ assert.equal((await (await call('customer','buyer')).json()).unread,1);
+ assert.equal((await call('customer','buyer','POST',{last_id:2})).status,200);
+ assert.equal((await (await call('customer','buyer')).json()).unread,1);
+ assert.equal((await call('owner','owner','POST',{last_id:999})).status,200);
+ assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='owner'").get().last_id,4);
+ }finally{sql.close();}
+});
