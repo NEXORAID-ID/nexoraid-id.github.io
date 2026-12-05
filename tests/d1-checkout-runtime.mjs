@@ -194,6 +194,30 @@ export default {async fetch(request,bindings){
   eq((await imageRead(secondRevision)).status,404,'removed image not public');
   eq((await db.prepare("SELECT COUNT(*) n FROM audit_events WHERE target_id=? AND action IN ('catalog:image_published','catalog:image_removed')").bind(stockSku).first()).n,3,'only committed image mutations audited');
   eq(await count('orders'),imageOrders,'image management does not mutate orders');
+  // Real web session and Discord actor share the same attendance and capacity.
+  const workerToken='c'.repeat(72);
+  await db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await hash(workerToken),workerId,Math.floor(Date.now()/1000)+600).run();
+  const workerWeb=(path,body)=>stockCall(workerToken,path,body);
+  const readPresence=async()=> (await (await workerWeb('/api/workspace/presence')).json());
+  const startPresence=await readPresence();
+  eq(startPresence.available,true,'dashboard sees Discord ON');
+  eq(startPresence.active_tickets,1,'dashboard counts existing assigned ticket');
+  eq((await workerWeb('/api/workspace/presence',{available:false})).status,200,'dashboard OFF');
+  eq(await presence(),false,'Discord sees dashboard OFF');
+  eq((await db.prepare('SELECT assigned_to FROM orders WHERE id=?').bind(orderId).first()).assigned_to,workerId,'OFF never removes assigned order');
+  eq((await workerWeb('/api/workspace/presence',{available:true})).status,200,'dashboard ON');
+  eq(await presence(),true,'Discord sees dashboard ON');
+  const attendanceCount=async()=> (await db.prepare("SELECT COUNT(*) n FROM audit_events WHERE actor_id=? AND action IN ('worker:attendance:on','worker:attendance:off')").bind(workerId).first()).n;
+  const onEvents=await attendanceCount();
+  eq((await actor('workspace/presence',{available:true})).status,200,'idempotent Discord ON');
+  eq(await attendanceCount(),onEvents,'repeated ON does not duplicate attendance event');
+  eq((await stockCall(tokenOther,'/api/team/capacity',{user_id:workerId,capacity:2})).status,403,'buyer cannot change capacity');
+  eq((await stockCall(ownerToken,'/api/team/capacity',{user_id:workerId,capacity:2})).status,200,'Owner adjusts capacity');
+  eq((await readPresence()).capacity,2,'web sees Owner capacity');
+  eq((await (await actor('workspace/presence')).json()).capacity,2,'Discord sees Owner capacity');
+  const timeline=await (await workerWeb('/api/workspace/orders/'+orderId+'/timeline')).json();
+  eq(timeline.events.some(e=>e.action==='order:auto_assign'),true,'timeline includes automatic assignment');
+  eq(timeline.events.some(e=>e.action==='invoice:auto_quote'),true,'timeline includes automatic invoice');
   return Response.json({ok:true,checks});
  }catch(e){return Response.json({ok:false,checks,error:String(e.message).slice(0,400)},{status:500});}
 }};
