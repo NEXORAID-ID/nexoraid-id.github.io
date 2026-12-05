@@ -48,3 +48,19 @@ test('cash ledger reports legacy duplicate references before opening that block 
  assert.equal((await call('POST',{action:'close',end_at:20,reference:'close-legacy',confirmed:true})).status,409);
  sql.close();
 });
+
+test('cash reconciliation reads a single snapshot; preview limits never truncate totals',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(`CREATE TABLE cash_opening(id INTEGER,amount INTEGER,effective_at INTEGER,reference TEXT);
+ CREATE TABLE cash_movements(id TEXT,kind TEXT,delta INTEGER,reference TEXT,event_at INTEGER);
+ CREATE TABLE cash_period_closes(end_at INTEGER,start_at INTEGER,incoming INTEGER,outgoing INTEGER,closing_balance INTEGER,movement_count INTEGER,reference TEXT,actor_id TEXT,created_at INTEGER);`);
+ let reads=0;
+ const db={prepare(q){reads++;return{async first(){return sql.prepare(q).get();}}}};
+ const get=async()=>{const before=reads;const response=await cashLedger({p:'/api/workspace/cash-ledger',m:'GET',user:{role:'owner'},env:{DB:db}});assert.equal(response.status,200);assert.equal(reads-before,1);return response.json();};
+ const empty=await get();assert.equal(empty.estimated_balance,null);assert.equal(empty.requires_reconciliation,true);assert.equal(empty.movement_count,0);assert.deepEqual(empty.items,[]);
+ sql.exec("INSERT INTO cash_opening VALUES(1,100000,10,'opening');INSERT INTO cash_movements VALUES('old1','payment',3000,'duplicate',1),('old2','expense',-1000,' duplicate ',2),('p','payment',20000,'paid',11),('e','expense',-5000,NULL,12);INSERT INTO cash_period_closes VALUES(11,10,20000,0,120000,1,'closed','owner',15);");
+ const r=await get();assert.equal(r.estimated_balance,115000);assert.equal(r.incoming,20000);assert.equal(r.outgoing,5000);assert.equal(r.movement_count,2);assert.equal(r.missing_reference_count,1);assert.deepEqual(r.duplicate_references,[{reference:'duplicate',count:2}]);assert.equal(r.closed_periods[0].closing_balance,120000);assert.equal(r.items[0].id,'e');assert.equal(r.requires_reconciliation,true);
+ const insert=sql.prepare('INSERT INTO cash_movements VALUES(?,?,?,?,?)');for(let i=1;i<=150;i++)insert.run('new-'+i,'payment',1,'ref-'+i,i+20);
+ const capped=await get();assert.equal(capped.items.length,100);assert.equal(capped.movement_count,152);assert.equal(capped.estimated_balance,115150);
+ sql.close();
+});
