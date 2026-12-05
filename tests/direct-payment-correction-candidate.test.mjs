@@ -107,6 +107,26 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal((await verify(race,150500,'current-owner-receipt')).status,200);
   assert.equal(state(race),'paid');
   assert.equal(totals(race).received,150500);
+  // A reviewed claim revision is Owner-only and cannot authorize a replacement
+  // proof even when the same screenshot and amount are resubmitted.
+  const reviewed=await create('reviewed-claim-revision-001');
+  assert.equal((await proof(reviewed,png)).status,200);
+  const revision=async()=> (await (await call(owner,'orders/'+reviewed)).json()).order.payment_claim_revision;
+  const first=await revision();assert.ok(Number.isSafeInteger(first)&&first>0);
+  assert.equal((await (await call(customer,'orders/'+reviewed)).json()).order.payment_claim_revision,undefined);
+  assert.equal((await (await call(management,'orders/'+reviewed)).json()).order.payment_claim_revision,undefined);
+  const rejectReviewed=rev=>call(owner,'workspace/orders/'+reviewed+'/reject-receipt',{reason:'Review transfer evidence',claim_revision:rev});
+  const verifyReviewed=rev=>call(owner,'orders/'+reviewed+'/payment',{amount:150500,reference:'reviewed-claim-actual',claim_revision:rev});
+  assert.equal((await rejectReviewed(first)).status,200);
+  assert.equal((await proof(reviewed,png)).status,200);
+  const second=await revision();assert.ok(second>first);
+  assert.equal((await rejectReviewed(first)).status,409);
+  assert.equal((await verifyReviewed(first)).status,409);
+  assert.equal(totals(reviewed).received,0);
+  assert.equal((await verifyReviewed(second)).status,200);
+  assert.equal(totals(reviewed).received,150500);
+  assert.equal((await verifyReviewed(second)).status,409);
+
 
  }finally{sql.close();}
 });
