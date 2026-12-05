@@ -4,6 +4,7 @@ const rentalIds=new Set(['cherax-rental-standard','cherax-rental-premium']);
 const parentIds=new Set(services.map(catalogParentId).filter(Boolean));
 const finiteSkuIds=new Set(services.filter(s=>s.orderable!==false&&!parentIds.has(s.id)&&!rentalIds.has(s.id)).map(s=>s.id));
 export const inventoryEnabled=env=>env.CATALOG_INVENTORY_ENABLED==='true';
+export const inventorySkuIds=()=>[...finiteSkuIds];
 // Explicit local candidate flag; production configuration does not set this variable.
 export async function inventoryReady(db){
  try{const row=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE (type='table' AND name='catalog_inventory') OR (type='view' AND name='catalog_inventory_availability') OR (type='trigger' AND name IN ('catalog_inventory_insert_guard','catalog_inventory_update_guard','catalog_inventory_no_delete','catalog_inventory_order_guard','catalog_inventory_order_identity_guard','catalog_inventory_terminal_guard','catalog_inventory_consume'))").first();return row?.n===9;}catch{return false;}

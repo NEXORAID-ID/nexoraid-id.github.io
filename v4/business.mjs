@@ -1,6 +1,6 @@
 import {services} from '../services-data.js';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
-import {inventoryEnabled,inventoryReady,inventoryAvailability,ownerInventory,validateInventoryInput,inventoryUpdateStatement} from './catalog-inventory.mjs';
+import {inventoryEnabled,inventoryReady,inventoryAvailability,ownerInventory,validateInventoryInput,inventoryUpdateStatement,inventorySkuIds} from './catalog-inventory.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const integer=n=>Number.isSafeInteger(n)&&n>0&&n<=999999999;
 const str=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.trim().length<=max?s.trim():null;
@@ -78,7 +78,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  if(!owner)return err('Khusus owner.',403);
  if(p==='/api/business/catalog-inventory'&&(get||post)){
   if(!inventoryEnabled(env)||!await inventoryReady(db))return err('Inventory umum belum diaktifkan.',503);
-  if(get)return json({items:await ownerInventory(db)});
+  if(get)return json({items:await ownerInventory(db),eligible:inventorySkuIds()});
   const b=validateInventoryInput(await readBody(r));if(!b)return err('SKU, stok aktual, stok sebelumnya, referensi dan konfirmasi wajib.');
   try{return await record(db,inventoryUpdateStatement(db,b,user.id,t),user,'catalog:inventory',b.service_id,t);}catch(e){if(String(e.message).includes('catalog_stock_below_reserved'))return err('Stok aktual di bawah jumlah reservasi.',409);throw e;}
  }
