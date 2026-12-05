@@ -133,8 +133,10 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  const b=await readBody(r);
  if(action==='reject-receipt'){
   if(!owner(user))return deny();const reason=str(b?.reason,10,300);if(!reason)return err('Alasan 10–300 karakter wajib.');
+  const claim=await db.prepare('SELECT reference,submitted_at,amount FROM payment_claims WHERE order_id=?').bind(id).first();
+  if(!claim)return err('Tidak ada laporan pembayaran yang dapat ditolak.',409);
   const claimId=crypto.randomUUID();
-  const results=await db.batch([db.prepare("INSERT INTO rejected_payment_claims SELECT ?,c.order_id,c.amount,c.reference,c.submitted_at,?,?,? FROM payment_claims c JOIN order_finance f ON f.order_id=c.order_id WHERE c.order_id=? AND f.state='quoted'").bind(claimId,reason,user.id,t,id),db.prepare("DELETE FROM payment_claims WHERE order_id=? AND EXISTS(SELECT 1 FROM rejected_payment_claims WHERE id=?)").bind(id,claimId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'payment:claim_rejected',?,? WHERE changes()=1").bind(user.id,id,t)]);
+  const results=await db.batch([db.prepare("INSERT INTO rejected_payment_claims SELECT ?,c.order_id,c.amount,c.reference,c.submitted_at,?,?,? FROM payment_claims c JOIN order_finance f ON f.order_id=c.order_id WHERE c.order_id=? AND f.state='quoted' AND c.reference=? AND c.submitted_at=? AND c.amount=?").bind(claimId,reason,user.id,t,id,claim.reference,claim.submitted_at,claim.amount),db.prepare("DELETE FROM payment_claims WHERE order_id=? AND EXISTS(SELECT 1 FROM rejected_payment_claims WHERE id=?)").bind(id,claimId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'payment:claim_rejected',?,? WHERE changes()=1").bind(user.id,id,t)]);
   return results[0].meta.changes?json({ok:true}):err('Tidak ada laporan pembayaran yang dapat ditolak.',409);
  }
  if(action==='receipt'){
