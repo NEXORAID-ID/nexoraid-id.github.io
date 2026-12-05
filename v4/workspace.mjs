@@ -1,4 +1,5 @@
 import {financialReport} from './financial-report.mjs';
+import {payoutOverview} from './payout-overview.mjs';
 import {activePresence,PRESENCE_TTL,persistentPresenceSQL,workerCapacitySQL} from './worker-dispatch.mjs';
 // Workspace records are manual attestations; no bank transfer or payment gateway is called.
 const staff=u=>['owner','management'].includes(u.role),owner=u=>u.role==='owner';
@@ -9,8 +10,13 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 const err=(error,status=400)=>json({error},status),deny=()=>err('Akses tidak diizinkan.',403);
 const epoch=()=>Math.floor(Date.now()/1000);
 async function write(db,stmt,user,action,id,t){
- const [result]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
- return result.meta.changes?json({ok:true,id}):err('Syarat belum terpenuhi atau data sudah berubah.',409);
+ try{
+  const [result]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
+  return result.meta.changes?json({ok:true,id}):err('Syarat belum terpenuhi atau data sudah berubah.',409);
+ }catch(e){
+  if(/cash_reference_conflict|cash_period_closed|payout_approval_required|payout_not_pending/.test(String(e.message)))return err('Referensi sudah digunakan, periode kas ditutup, atau status pencairan berubah. Periksa dan rekonsiliasi dahulu.',409);
+  throw e;
+ }
 }
 async function page(db,url,table,fields,where,args){
  const cursor=url.searchParams.get('before')||'';
@@ -41,11 +47,9 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  if(p==='/api/workspace/payouts'&&(get||post)){
   const entitled=user.role==='worker'||Boolean(await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first());if(!owner(user)&&!entitled)return deny();
   if(get){
-   const w=!owner(user),where=w?'worker_id=?':'1=1',args=w?[user.id]:[];
-   const earned=await db.prepare('SELECT COALESCE(SUM(worker_share),0) AS earned FROM all_order_settlements WHERE '+where).bind(...args).first();
-   const spent=await db.prepare("SELECT COALESCE(SUM(CASE WHEN state='paid' THEN amount ELSE 0 END),0) AS paid,COALESCE(SUM(CASE WHEN state='pending' THEN amount ELSE 0 END),0) AS pending FROM payout_requests WHERE "+where).bind(...args).first();
-   const res=await page(db,url,'payout_requests','id,worker_id,amount,state,created_at,reviewed_at,(SELECT approved_at FROM payout_approvals WHERE payout_id=payout_requests.id) AS approved_at',where,args);if(!res.ok)return res;
-   return json({...await res.json(),balance:{...earned,...spent,available:earned.earned-spent.paid-spent.pending}});
+   const cursor=url.searchParams.get('before')||'';
+   if(cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
+   return json(await payoutOverview(db,user,cursor));
   }
   if(owner(user)||!entitled)return deny();
   const b=await readBody(r);if(!amount(b?.amount))return err('Nominal pencairan tidak valid.');
@@ -59,7 +63,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   if(!ref||!['approved','paid','rejected'].includes(b?.state))return err('Status dan referensi / alasan wajib.');
   if(b.state==='approved')return write(db,db.prepare("INSERT INTO payout_approvals SELECT id,?,?,? FROM payout_requests WHERE id=? AND state='pending' ON CONFLICT(payout_id) DO NOTHING").bind(user.id,t,ref,id),user,'payout:approved',id,t);
   if(b.state==='paid'&&!await db.prepare('SELECT payout_id FROM payout_approvals WHERE payout_id=?').bind(id).first())return err('Pencairan harus disetujui terlebih dahulu.',409);
-  return write(db,db.prepare("UPDATE payout_requests SET state=?,reviewed_at=?,reviewed_by=?,reference=? WHERE id=? AND state='pending' AND (?<>'paid' OR NOT EXISTS(SELECT 1 FROM payout_requests WHERE state='paid' AND reference=?))").bind(b.state,t,user.id,ref,id,b.state,ref),user,'payout:'+b.state,id,t);
+  return write(db,db.prepare("UPDATE payout_requests SET state=?,reviewed_at=?,reviewed_by=?,reference=? WHERE id=? AND state='pending' AND (?<>'paid' OR (EXISTS(SELECT 1 FROM payout_approvals WHERE payout_id=payout_requests.id) AND NOT EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=?)))").bind(b.state,t,user.id,ref,id,b.state,ref),user,'payout:'+b.state,id,t);
  }
  if(p==='/api/workspace/expenses'&&(get||post)){
   if(!owner(user))return deny();
