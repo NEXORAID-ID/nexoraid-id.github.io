@@ -17,6 +17,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  if(b?.action==='ticket-lifecycle-readiness'){const result=await ticketLifecycleReadiness(db,b,guild,owner,t);return json(result.body,result.status);}
  if(b?.action==='ticket-lifecycle-capability')return json({ok:true,read_only:true,mode:ticketLifecycleMode});
  if(b?.action==='dispatch-policy')return json({ok:true,read_only:true,random_assignment_exclusive:exclusive===true});
+ if(b?.action==='assignment-access-capability')return json({ok:true,read_only:true,mode:'scoped_v1',maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive===true});
  if(b?.action==='readiness'){
   // Single read-only snapshot: never lease, backfill, mutate orders, or expose customer IDs.
   const counts=await db.prepare(`SELECT
