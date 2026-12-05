@@ -269,10 +269,21 @@ try{
   // Session 20: short-screen navigation must remain scrollable; toast must not cover shopping dock.
   const shortScreen=await browser.newContext({reducedMotion:'reduce'});
   try{
+    // Route the canonical origin entirely to local build assets and synthetic API responses.
+    // The mobile shopping dock intentionally does not exist on the legacy/localhost origin.
+    const {MARKETPLACE_ORIGIN}=await import('../catalog.js');
+    await shortScreen.route('**/*',async route=>{
+      const target=new URL(route.request().url());
+      if(target.origin!==MARKETPLACE_ORIGIN)return route.abort();
+      if(target.pathname==='/api/me')return route.fulfill({status:401,json:{error:'Unauthenticated fixture'}});
+      if(target.pathname.startsWith('/api/'))return route.fulfill({status:503,json:{error:'Isolated API fixture'}});
+      const response=await shortScreen.request.get(new URL(target.pathname+target.search,url).href);
+      return route.fulfill({response});
+    });
     const shortPage=await shortScreen.newPage();
     for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
       await shortPage.setViewportSize({width,height});
-      await shortPage.goto(url+'index.html');
+      await shortPage.goto(MARKETPLACE_ORIGIN+'/index.html');
       await shortPage.locator('html.nav-ready').waitFor({state:'attached'});
       await shortPage.locator('#navToggle').click();
       const menu=shortPage.locator('#navMenu');
