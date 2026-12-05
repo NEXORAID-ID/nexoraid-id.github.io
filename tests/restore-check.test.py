@@ -188,6 +188,40 @@ class OwnerBackupTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Attachment inventory"):
                 self.helper.source_snapshot()
 
+    def test_candidate_catalog_source_and_restore_detect_byte_and_metadata_drift(self):
+        fixture=RestoreTests("test_nonempty_finance_snapshot_and_session_cleanup")
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        db=fixture.db
+        db.row_factory=sqlite3.Row
+        for name in ("catalog-product-images.sql","catalog-inventory.sql"):
+            db.executescript((ROOT/"v4/candidates"/name).read_text())
+        data=b"x"*65536+b"y"*20
+        db.execute("INSERT INTO catalog_product_images VALUES(?,?,'image/png',?,'o',1)",
+                   ("fixture-sku","00000000-0000-4000-8000-000000000001",data))
+        db.execute("INSERT INTO catalog_inventory VALUES('fixture-sku',5,'Synthetic stock','o',1)")
+        db.commit()
+        with patch.object(self.helper,"query",side_effect=lambda q:[dict(r) for r in db.execute(q)]), \
+             patch.object(self.helper,"scalar",side_effect=lambda q:db.execute(q).fetchone()[0]):
+            source=self.helper.source_snapshot()
+        self.assertEqual(source,restore.snapshot(db))
+        self.assertEqual(source["counts"]["catalog_product_images"],1)
+        self.assertEqual(source["catalog_stock"]["fixture-sku"]["on_hand"],5)
+        dump="\n".join(db.iterdump())
+        self.assertEqual(restore.verify(dump,source)["catalog_product_images"],1)
+        for mutation in ("UPDATE catalog_product_images SET bytes=zeroblob(length(bytes))",
+                         "UPDATE catalog_product_images SET revision='00000000-0000-4000-8000-000000000002'",
+                         "UPDATE catalog_inventory SET on_hand=6"):
+            db.execute("SAVEPOINT drift")
+            db.execute(mutation)
+            with self.assertRaisesRegex(ValueError,"Source snapshot mismatch"):
+                restore.verify("\n".join(db.iterdump()),source)
+            db.execute("ROLLBACK TO drift")
+            db.execute("RELEASE drift")
+        with self.assertRaisesRegex(ValueError,"Upgrade changed candidate catalog records"):
+            restore.verify(dump,source,migrations=["UPDATE catalog_inventory SET on_hand=6;"])
+
+
 
 class RecoveryDrill(unittest.TestCase):
     def test_production_style_rehearsal_requires_unchanged_baseline(self):
