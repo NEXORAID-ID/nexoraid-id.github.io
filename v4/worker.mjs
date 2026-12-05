@@ -7,6 +7,7 @@ import { retentionReview } from './retention-review.mjs';
 import { services } from '../services-data.js';
 import { fixedPriceValue } from '../catalog.js';
 import { operations,listOrders } from './operations.mjs';
+import {approveSellerEnrollment} from './seller-overview.mjs';
 import { workspace } from './workspace.mjs';
 import { business,memberCatalog,rateLimit } from './business.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,publicCatalogImage} from './catalog-product-images.mjs';
@@ -345,6 +346,15 @@ async function handle(r,env){
    :env.DB.prepare('DELETE FROM account_suspensions WHERE user_id=?').bind(b.user_id);
   const result=await env.DB.batch([change,env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,b.suspended?'account:active->suspended':'account:suspended->active',b.user_id,t)]);
   return json({ok:true,changed:Boolean(result[0].meta.changes),suspended:b.suspended});
+ }
+ if(!bot&&p==='/api/team/seller-review/approve'&&m==='POST'){
+  if(user.role!=='owner')return err('Khusus Owner.',403);
+  const b=await body(r);
+  if(!b||Object.keys(b).some(k=>!['user_id','order_id','confirmed'].includes(k))||!validId(b.user_id)||typeof b.order_id!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.order_id)||b.confirmed!==true||explicitOwner(b.user_id,env))return err('Pendaftaran atau konfirmasi tidak valid.',400);
+  const membership=await guildMembership(env,b.user_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
+  if(membership.status!==200)return err('Role Discord target belum terverifikasi.',membership.status===503?503:409);
+  if(discordOwnerRole(membership)||membership.roles.includes(DISCORD_STAFF_ROLES.worker)||membership.roles.includes(DISCORD_STAFF_ROLES.management)||!membership.roles.includes(DISCORD_STAFF_ROLES.seller))return err('Pastikan target memiliki role Seller Discord yang benar dan bukan staff lain.',409);
+  return await approveSellerEnrollment(env.DB,user,b.user_id,b.order_id,now())?json({ok:true}):err('Pendaftaran terbaru belum memenuhi syarat atau sudah berubah.',409);
  }
  if(p==='/api/team/role'&&m==='POST'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
