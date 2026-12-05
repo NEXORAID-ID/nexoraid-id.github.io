@@ -219,7 +219,7 @@ try{
    if(['owner','management','worker'].includes(role)){await p.locator('[data-view="performance"]').click();await p.getByText('Belum ada pekerjaan tercatat.').waitFor();}
    await p.locator('[data-view="support"]').click();await p.getByText('Belum ada kasus bantuan.').waitFor();
    // Explicit loading/error/retry/empty and toast deduplication against the live DOM.
-   let failSupport=true;await p.route('**/api/workspace/support',async route=>{
+   let failSupport=true;const supportRoute=url=>url.pathname==='/api/workspace/support';await p.route(supportRoute,async route=>{
     if(failSupport){await new Promise(resolve=>setTimeout(resolve,350));await route.fulfill({status:503,json:{error:'Uji gangguan layanan'}});}
     else await route.fulfill({json:{items:[],next:null}});
    });
@@ -230,7 +230,7 @@ try{
    assert.equal(await p.locator('#toastRegion .toast-error').filter({hasText:'Uji gangguan layanan'}).count(),1);
    failSupport=false;await p.getByRole('button',{name:'Coba lagi',exact:true}).click();await p.getByText('Belum ada kasus bantuan.').waitFor();
    assert.equal(await p.locator('#supportBody').getAttribute('aria-busy'),null);
-   await p.unroute('**/api/workspace/support');
+   await p.unroute(supportRoute);
    if(['owner','worker'].includes(role)){await p.locator('[data-view="workspace"]').click();await p.getByText('Tersedia untuk diajukan: Rp0').waitFor();}
    if(['owner','management'].includes(role)){await p.locator('[data-view="report"]').click();await p.getByRole('button',{name:'Unduh CSV laporan ini'}).waitFor();const downloaded=p.waitForEvent('download');await p.getByRole('button',{name:'Unduh Excel (.xlsx)'}).click();const dl=await downloaded;assert.equal(dl.suggestedFilename(),'NEXORAID-2026-11.xlsx');const bytes=await readFile(await dl.path());assert.equal(bytes.readUInt32LE(0),0x04034b50);assert.ok(bytes.includes(Buffer.from('xl/worksheets/sheet1.xml')));await p.evaluate(()=>{window.print=()=>{window.__printedReport=document.querySelector('.print-invoice')?.textContent;window.__printedReportHTML=document.querySelector('.print-invoice')?.outerHTML;};});await p.getByRole('button',{name:'Cetak / simpan PDF'}).click();assert.match(await p.evaluate(()=>window.__printedReport),/NEXORAID — Laporan 2026-11/);await p.evaluate(()=>{const tmp=document.createElement('template');tmp.innerHTML=window.__printedReportHTML;document.body.append(tmp.content);});const pdf=await p.pdf({format:'A4'});assert.equal(pdf.subarray(0,5).toString(),'%PDF-');await p.locator('.print-invoice').evaluate(el=>el.remove());}
    // Every role-visible navigation entry must lead to its named view; no privileged writes.
