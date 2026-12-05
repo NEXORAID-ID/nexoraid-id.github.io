@@ -37,3 +37,27 @@ test('OFF leaves backlog, new ON worker receives next ticket without stealing as
  assert.equal((await run()).assigned,false);assert.equal(assignee('order6'),null);assert.equal(sql.prepare("SELECT COUNT(*) n FROM orders WHERE assigned_to=? AND status='claimed'").get(a).n,3);
  }finally{sql.close();}
 });
+
+test('rotating verification reaches a lower-ranked worker despite five stale ON rows and concurrent dispatch remains atomic',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');const sql=new DatabaseSync(':memory:');
+ const now=20010,owner='999999999999999999',guild='1487728359482851348',ids=Array.from({length:6},(_,i)=>String(100000000000000000n+BigInt(i)));
+ try{
+ sql.exec("CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT);CREATE TABLE worker_presence(worker_id TEXT,available INTEGER,updated_at INTEGER);CREATE TABLE management_grants(user_id TEXT);CREATE TABLE account_suspensions(user_id TEXT);CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,status TEXT,assigned_to TEXT,created_at INTEGER,updated_at INTEGER);CREATE TABLE web_ticket_outbox(order_id TEXT,channel_id TEXT,message_id TEXT,delivered_at INTEGER);CREATE TABLE order_ticket_links(order_id TEXT,customer_id TEXT,channel_id TEXT,guild_id TEXT,ticket_id TEXT);CREATE TABLE ticket_closure_fences(guild_id TEXT,channel_id TEXT,ticket_id TEXT);CREATE TABLE audit_events(actor_id TEXT,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE order_finance(order_id TEXT,state TEXT);");
+ for(const [i,id] of ids.entries()){
+  sql.prepare("INSERT INTO users VALUES(?,'worker')").run(id);
+  sql.prepare("INSERT INTO worker_presence VALUES(?,1,?)").run(id,now);
+  for(let j=0;j<i;j++)sql.prepare("INSERT INTO audit_events VALUES(?,'order:auto_assign',?,?)").run(id,'history-'+i+'-'+j,now);
+ }
+ sql.prepare("INSERT INTO orders VALUES('queued','customer','requested',NULL,1,?)").run(now);
+ sql.prepare("INSERT INTO web_ticket_outbox VALUES('queued','channel','message',?)").run(now);
+ sql.prepare("INSERT INTO order_ticket_links VALUES('queued','customer','channel',?,'ticket')").run(guild);
+ const db={prepare(q){return {bind(...args){return {all:async()=>({results:sql.prepare(q).all(...args)}),run:()=>sql.prepare(q).run(...args)}}}},async batch(stmts){sql.exec('BEGIN');try{const result=stmts.map(s=>({meta:{changes:Number(s.run().changes)}}));sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ let checks=0;const verifyWorker=async id=>{checks++;return id===ids[5];};
+ assert.equal((await dispatchAvailableOrder(db,{now,owner,verifyWorker})).assigned,false);
+ assert.equal(checks,5);
+ const results=await Promise.all([dispatchAvailableOrder(db,{now:now+15,owner,verifyWorker}),dispatchAvailableOrder(db,{now:now+15,owner,verifyWorker})]);
+ assert.equal(results.filter(x=>x.assigned).length,1);
+ assert.equal(sql.prepare("SELECT assigned_to FROM orders WHERE id='queued'").get().assigned_to,ids[5]);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='order:auto_assign' AND target_id='queued'").get().n,1);
+ }finally{sql.close();}
+});
