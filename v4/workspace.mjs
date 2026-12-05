@@ -131,7 +131,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  const owns=order.customer_id===user.id,assigned=user.role==='worker'&&order.assigned_to===user.id;
  if(!owns&&!staff(user)&&!assigned)return err('Order tidak ditemukan.',404);
  if(action==='timeline'&&get){
-  const events=(await db.prepare("SELECT action,created_at FROM audit_events WHERE target_id=? AND (action LIKE 'status:%' OR action IN ('order:create','claim','order:assign','invoice:quote','payment:verified','work:evidence','order:customer_cancel','payment:claim','payment:claim_rejected','refund:record','refund:completed','ticket:link')) ORDER BY id DESC LIMIT 100").bind(id).all()).results;
+  const events=(await db.prepare("SELECT action,created_at FROM audit_events WHERE target_id=? AND (action LIKE 'status:%' OR action IN ('order:create','claim','order:assign','order:auto_assign','order:handoff','invoice:quote','invoice:auto_quote','invoice:quote_supplier_confirmed','invoice:direct_checkout','payment:verified','work:evidence','order:customer_cancel','payment:claim','payment:claim_rejected','refund:record','refund:completed','ticket:link')) ORDER BY id DESC LIMIT 100").bind(id).all()).results;
   const receipt=owns||owner(user)?await db.prepare('SELECT amount,reference,submitted_at FROM payment_claims WHERE order_id=?').bind(id).first():null;
   const review=owns||staff(user)||assigned?await db.prepare('SELECT rating,note,created_at FROM order_reviews WHERE order_id=?').bind(id).first():null;
   // Financial amounts are private to the buyer and Owner; assigned workers see operational events only.
