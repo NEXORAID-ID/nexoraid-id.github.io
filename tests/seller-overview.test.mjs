@@ -60,3 +60,32 @@ test('seller approval binds latest completed paid enrollment, denies refund/susp
  assert.deepEqual(sql.prepare('SELECT action,target_id FROM audit_events ORDER BY rowid').all().map(r=>[r.action,r.target_id]),[['role:customer->seller','seller'],['seller:enrollment_approved','latest']]);
  }finally{sql.close();}
 });
+
+test('Worker seller approval route requires fresh exact Discord role and Owner session',async()=>{
+ const {default:worker}=await import('../v4/worker.mjs');
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE users(id TEXT PRIMARY KEY,display_name TEXT,role TEXT);CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,service_id TEXT,status TEXT,created_at INTEGER,assigned_to TEXT);CREATE TABLE order_finance(order_id TEXT PRIMARY KEY,state TEXT);CREATE TABLE management_grants(user_id TEXT);CREATE TABLE account_suspensions(user_id TEXT);CREATE TABLE completed_refunds(order_id TEXT);CREATE TABLE order_refunds(order_id TEXT);CREATE TABLE receipt_refunds(order_id TEXT,kind TEXT);CREATE TABLE audit_events(actor_id TEXT,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER);CREATE TABLE api_rate_limits(user_id TEXT,bucket INTEGER,hits INTEGER,PRIMARY KEY(user_id,bucket));");
+ const owner='111111111111111111',target='222222222222222222',other='333333333333333333',order=crypto.randomUUID(),origin='https://fixture.invalid',cookies={};
+ for(const id of [owner,target,other]){
+  sql.prepare("INSERT INTO users VALUES(?,?,'customer')").run(id,'Synthetic');
+  const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join('');
+  sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash,id,Math.floor(Date.now()/1000)+3600);
+ }
+ sql.prepare("INSERT INTO orders VALUES(?,?,'seller','completed',1,NULL)").run(order,target);
+ sql.prepare("INSERT INTO order_finance VALUES(?,'paid')").run(order);
+ const DB={prepare(q){return {bind(...args){return {async first(){return sql.prepare(q).get(...args)||null},async all(){return {results:sql.prepare(q).all(...args)}},runSync(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}},async run(){return this.runSync()}}}}},async batch(stmts){sql.exec('BEGIN');try{const result=stmts.map(s=>s.runSync());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ let roles=[],unavailable=false;
+ const env={DB,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>unavailable?new Response('',{status:503}):Response.json({user:{id:url.split('/').at(-1)},roles:url.endsWith(target)?roles:[]})};
+ const call=(actor,overrides={},data={user_id:target,order_id:order,confirmed:true})=>worker.fetch(new Request(origin+'/api/team/seller-review/approve',{method:'POST',headers:{cookie:cookies[actor],origin,'content-type':'application/json'},body:JSON.stringify(data)}),{...env,...overrides});
+ assert.equal((await call(other)).status,403);assert.equal((await call(owner)).status,409);
+ roles=['1553279763223814204','1511392414516903966'];assert.equal((await call(owner)).status,409);
+ roles=['1553279763223814204'];unavailable=true;assert.equal((await call(owner)).status,503);unavailable=false;
+ assert.equal((await call(owner,{MAINTENANCE_MODE:'true'})).status,503);
+ assert.equal((await call(owner,{}, {user_id:target,order_id:order,confirmed:false})).status,400);
+ assert.equal((await call(owner)).status,200);assert.equal((await call(owner)).status,409);
+ assert.equal(sql.prepare("SELECT role FROM users WHERE id=?").get(target).role,'seller');
+ assert.equal(sql.prepare("SELECT count(*) n FROM sessions WHERE user_id=?").get(target).n,0);
+ assert.equal(sql.prepare("SELECT count(*) n FROM sessions WHERE user_id=?").get(other).n,1);
+ }finally{sql.close();}
+});
