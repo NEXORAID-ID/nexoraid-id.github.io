@@ -25,6 +25,7 @@ const cookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; SameS
 const getCookie=(r,name)=>r.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('');
 const random=()=>crypto.randomUUID()+crypto.randomUUID();
+const validSessionToken=token=>/^(?:p1\.)?[a-f0-9-]{72}$/.test(token);
 export const pkceChallenge=async verifier=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const pkceVerifier=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const now=()=>Math.floor(Date.now()/1000);
@@ -41,7 +42,7 @@ export function roleFor(user,env,membership){
  if(staffRole&&(membership?.status===403||membership?.status===200&&!membership.roles?.includes(staffRole)))return 'customer';
  return user.role;
 }
-async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return roleFor(user,env,membership);}
+async function resolveActorRole(user,env,strict=false){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return strict&&membership.status!==200?'customer':roleFor(user,env,membership);}
 async function ownerTarget(id,env){if(explicitOwner(id,env))return true;if(!env.DISCORD_MEMBERSHIP_BOT_TOKEN)return false;const m=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return m.status===503?null:discordOwnerRole(m);}
 const teamRoleSql="CASE WHEN EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) THEN 'management' ELSE u.role END AS role";
 export const overseesOrders=role=>role==='owner'||role==='management';
@@ -58,13 +59,13 @@ export function mayTransition(role,assigned,actor,from,to){
 }
 async function session(r,env){
  const token=getCookie(r,'nexo_session');
- if(!/^[a-f0-9-]{72}$/.test(token))return null;
+ if(!validSessionToken(token))return null;
  const digest=await hash(token);
  const read=()=>env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(digest,now()).first();
  const user=await read();
  if(!user)return null;
  if(explicitOwner(user.id,env))return {...user,role:'owner'};
- const role=await resolveActorRole(user,env);
+ const role=await resolveActorRole(user,env,token.startsWith('p1.'));
  // Recheck revocation, expiry, suspension and D1 grants after upstream lookup.
  const current=await read();
  if(!current||current.id!==user.id||current.role!==user.role)return null;
@@ -203,7 +204,7 @@ async function handle(r,env){
   if(result.error)return loginFailure(result.error);
   const user=result.user;
   if(await env.DB.prepare('SELECT 1 AS suspended FROM account_suspensions WHERE user_id=?').bind(user.id).first())return loginFailure('account_suspended');
-  const t=now(),s=random(),sessionHash=await hash(s);
+  const t=now();
   const isOwner=roleFor({...user,role:'customer'},env,result.membership)==='owner';
   const displayName=String(user.global_name||user.username||'Pelanggan').slice(0,100);
   // Discord's exact PENJOKI role can authorize a worker; management/seller
@@ -215,16 +216,21 @@ async function handle(r,env){
    // A confirmed departure retains the existing worker downgrade transaction.
    if(previous&&roleFor({...previous,id:user.id},env)!=='customer'&&!(previous.role==='worker'&&result.membership?.reason==='NOT_MEMBER'))return loginFailure('membership_unavailable');
   }
-  const sync=isOwner?[]:workerRoleSyncStatements(env.DB,user.id,workerVerified,t);
-  // Bound automatically synced worker sessions; a fresh OAuth member check is
-  // required to renew. Old sessions are revoked atomically on role changes.
-  const age=isOwner?7*DAY:workerVerified?900:7*DAY;
+  // Long-lived worker cookies require both OAuth and the live bot lookup.
+  // The hashed p1 token remains valid across browser restarts, but every
+  // authenticated request must freshly verify staff permissions.
+  const persistent=workerVerified&&discordWorkerRole(await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch));
+  const s=(persistent?'p1.':'')+random(),sessionHash=await hash(s);
+  const age=workerVerified&&!persistent?900:7*DAY;
+  const sync=isOwner?[]:workerRoleSyncStatements(env.DB,user.id,workerVerified,t,persistent);
+  const previousToken=getCookie(r,'nexo_session');
   try{await env.DB.batch([
    env.DB.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name').bind(user.id,displayName,t),
    ...sync,
+   ...(validSessionToken(previousToken)?[env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(previousToken))]:[]),
    env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(t),
    env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(sessionHash,user.id,t+age),
-   env.DB.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').bind(sessionHash,crypto.randomUUID(),deviceLabel(r.headers.get('user-agent')||''),t)
+   env.DB.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').bind(sessionHash,crypto.randomUUID(),(persistent?'Persisten: ':'')+deviceLabel(r.headers.get('user-agent')||''),t)
   ]);}catch(e){
    if(String(e?.message).includes('account_suspended'))return loginFailure('account_suspended');
    if(!isOwner&&String(e?.message).includes('worker_has_active_orders')){
@@ -239,7 +245,7 @@ async function handle(r,env){
  // Logout remains possible after expiration or revocation, with the origin check above.
  if(!bot&&p==='/api/auth/logout'&&m==='POST'){
   const token=getCookie(r,'nexo_session');
-  if(/^[a-f0-9-]{72}$/.test(token))await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();
+  if(validSessionToken(token))await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();
   const response=json({ok:true});
   for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));
   return response;
@@ -261,7 +267,7 @@ async function handle(r,env){
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
  }
  if(p==='/api/me'&&m==='GET'){const earned=await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned)}});}
- if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});response.headers.append('set-cookie',cookie('nexo_session','',0));return response;}
+ if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));return response;}
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
  if(!bot&&p.startsWith('/api/customer/')){const extra=await customer({p,m,user,env,r,readBody:body,sessionHash:await hash(getCookie(r,'nexo_session'))});if(extra)return extra;}
  if(!bot&&p.startsWith('/api/business/')){const extra=await business({p,m,url,user,env,readBody:body,r});if(extra)return extra;}

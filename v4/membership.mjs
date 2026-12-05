@@ -40,7 +40,7 @@ export async function oauthGuildMember(id,token,request=fetch){
 export function explicitOwner(id,env){return validId(id)&&(id===ADDITIONAL_OWNER_ID||validId(env?.OWNER_DISCORD_ID)&&id===env.OWNER_DISCORD_ID);}
 export function discordOwnerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(OWNER_ROLE_ID);}
 export function discordWorkerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(WORKER)&&!discordOwnerRole(membership);}
-export function workerRoleSyncStatements(db,id,verified,t){
+export function workerRoleSyncStatements(db,id,verified,t,persistent=false){
  // D1 remains the source of effective permissions. Explicit management and
  // seller grants remain owner-controlled. The worker transition and audit
  // run in the same login transaction; active-order downgrade trigger remains.
@@ -51,7 +51,7 @@ export function workerRoleSyncStatements(db,id,verified,t){
   db.prepare("UPDATE users SET role=? WHERE "+eligible).bind(to,id,from),
   db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'discord_role_sync:"+to+"',?,? WHERE changes()=1").bind(id,id,t),
   // Also limit pre-existing worker sessions even if no role change was needed.
-  ...(verified?[db.prepare("DELETE FROM sessions WHERE user_id=? AND expires_at>? AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='worker')").bind(id,t+900,id)]:[])
+  ...(verified?[db.prepare("DELETE FROM sessions WHERE user_id=? AND expires_at>? AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='worker')"+(persistent?" AND NOT EXISTS(SELECT 1 FROM session_metadata m WHERE m.token_hash=sessions.token_hash AND m.device LIKE 'Persisten: %')":"")).bind(id,t+900,id)]:[])
  ];
 }
 export function membershipMessage(status){return status===403?'Gabung server Discord NEXORAID terlebih dahulu.':'Verifikasi keanggotaan Discord belum tersedia. Coba lagi nanti.';}

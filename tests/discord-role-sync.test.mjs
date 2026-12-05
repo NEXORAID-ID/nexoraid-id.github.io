@@ -48,6 +48,21 @@ test('actual OAuth callback creates verified worker session and /api/me resolves
  const failed=await callback();assert.match(failed.headers.get('location'),/membership_unavailable/);
  assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'worker');
  assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions').get().n,1);
+ // Verified bot lookup enables persistent worker sessions on multiple devices.
+ config.DISCORD_MEMBERSHIP_BOT_TOKEN='fixture';
+ config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({user:{id},roles:[role]});
+ const startPersistent=async()=>{calls=0;config.DISCORD_OAUTH_FETCH=async()=>++calls===1?Response.json({access_token:'fixture'}):calls===2?Response.json({id,username:'fixture'}):Response.json({roles:[role]});const response=await callback();assert.equal(response.headers.get('location'),'/');const c=response.headers.getSetCookie().find(x=>x.startsWith('nexo_session='));assert.match(c,/^nexo_session=p1\./);assert.match(c,/Max-Age=604800/);return c.split(';')[0];};
+ const persistentA=await startPersistent(),persistentB=await startPersistent();
+ assert.notEqual(persistentA,persistentB);
+ const who=async cookie=>{const response=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie}}),config);assert.equal(response.status,200);return (await response.json()).user.role;};
+ assert.equal(await who(persistentA),'worker');assert.equal(await who(persistentB),'worker');
+ for(const response of [()=>Response.json({},{status:429}),()=>Response.json({code:10007},{status:404}),()=>Response.json({user:{id},roles:[]})]){config.DISCORD_MEMBERSHIP_FETCH=async()=>response();assert.equal(await who(persistentA),'customer');}
+ config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({user:{id},roles:[role]});
+ assert.equal(await who(persistentA),'worker');
+ const logout=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/logout',{method:'POST',headers:{origin:env.PUBLIC_ORIGIN,cookie:persistentA}}),config);
+ assert.equal(logout.status,200);
+ assert.equal((await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:persistentA}}),config)).status,401);
+ assert.equal(await who(persistentB),'worker');
  // New account can log in despite an unavailable guild lookup, with no staff grant.
  const newcomer='666666666666666666';
  for(const status of [404,403,429]){
