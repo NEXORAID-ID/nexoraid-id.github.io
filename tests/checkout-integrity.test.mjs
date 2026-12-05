@@ -8,6 +8,7 @@ async function fixture(){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);
  for(const name of (await readdir(dir)).filter(n=>n.endsWith('.sql')).sort())db.exec(await readFile(new URL(name,dir),'utf8'));
+ db.exec(await readFile(new URL('../v4/candidates/customer-cart-drafts.sql',import.meta.url),'utf8'));
  for(const id of [customer,owner])db.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,1)').run(id,id);
  let beforeBatch;
  const DB={prepare(sql){return {args:[],bind(...args){this.args=args;return this;},async first(){return db.prepare(sql).get(...this.args)||null;},async all(){return {results:db.prepare(sql).all(...this.args)};},execute(){return {meta:{changes:Number(db.prepare(sql).run(...this.args).changes)}};}};},async batch(statements){if(beforeBatch){const f=beforeBatch;beforeBatch=null;f();}db.exec('BEGIN');try{const out=statements.map(s=>s.execute());db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}}};
@@ -59,5 +60,39 @@ test('nonmember and unavailable Discord membership can checkout; outbox and repl
  assert.equal((await f.call('nonmember-request-0002',{single:true})).status,201);
  assert.equal(lookups,0);assert.equal(f.db.prepare('SELECT COUNT(*) n FROM orders').get().n,2);
  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM web_ticket_outbox WHERE delivered_at IS NULL').get().n,2);
+ }finally{f.db.close();}
+});
+
+test('shared cart checkout rejects a concurrent revision edit before creating any records',async()=>{
+ const f=await fixture();try{
+  Object.assign(f.env,{PUBLIC_ORIGIN:'https://staging.invalid',SHARED_CART_CANDIDATE:'true'});
+  const rev=crypto.randomUUID(),next=crypto.randomUUID();
+  f.db.prepare('INSERT INTO customer_cart_drafts VALUES(?,?,?,?)').run(customer,rev,JSON.stringify(f.items),1);
+  f.hook(()=>f.db.prepare('UPDATE customer_cart_drafts SET revision=?,items=? WHERE user_id=?').run(next,JSON.stringify([{service_id:'optiwindows',quantity:1}]),customer));
+  const stale=await f.call(rev,{cartRevision:rev});assert.equal(stale.status,409);assert.match((await stale.json()).error,/Keranjang akun berubah/);
+  for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,0);
+  assert.equal((await f.call(next,{cartRevision:next})).status,409,'same revision with wrong item snapshot');
+  assert.equal((await f.call(next,{cartRevision:rev})).status,400,'revision must equal request key');
+  assert.equal((await f.call(next,{cartRevision:next,items:[{service_id:'optiwindows',quantity:1}]})).status,201);
+ }finally{f.db.close();}
+});
+test('shared checkout remains idempotent after cart is cleared, cannot use another account revision',async()=>{
+ const f=await fixture();try{
+  Object.assign(f.env,{PUBLIC_ORIGIN:'https://staging.invalid',SHARED_CART_CANDIDATE:'true'});
+  const rev=crypto.randomUUID(),foreign=crypto.randomUUID();
+  f.db.prepare('INSERT INTO customer_cart_drafts VALUES(?,?,?,?)').run(owner,foreign,JSON.stringify(f.items),1);
+  assert.equal((await f.call(foreign,{cartRevision:foreign})).status,409);
+  f.db.prepare('INSERT INTO customer_cart_drafts VALUES(?,?,?,?)').run(customer,rev,JSON.stringify(f.items),1);
+  const attempts=await Promise.all([f.call(rev,{cartRevision:rev}),f.call(rev,{cartRevision:rev})]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,201]);
+  const receipts=await Promise.all(attempts.map(r=>r.json()));assert.equal(receipts[0].orders[0].id,receipts[1].orders[0].id);
+  f.db.prepare("UPDATE customer_cart_drafts SET revision=?,items='[]' WHERE user_id=?").run(crypto.randomUUID(),customer);
+  const replay=await f.call(rev,{cartRevision:rev});assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].id,receipts[0].orders[0].id);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM orders').get().n,1);
+  f.env.SHARED_CART_CANDIDATE='false';
+  assert.equal((await f.call(crypto.randomUUID(),{cartRevision:crypto.randomUUID()})).status,400);
+  const disabled=crypto.randomUUID();assert.equal((await f.call(disabled,{cartRevision:disabled})).status,503);
+  assert.equal((await f.call(rev,{cartRevision:rev})).status,200);
+  assert.equal((await f.call('independent-checkout-0001')).status,201);
  }finally{f.db.close();}
 });
