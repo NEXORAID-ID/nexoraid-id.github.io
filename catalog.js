@@ -6,6 +6,9 @@ export const categories = {
 export const PAGE_SIZE = 9;
 // The original 22 heist SKUs predate parent_id. Keep their IDs and prices intact.
 export function catalogParentId(service){return service.parent_id||(/^gta-heist-(login|mabar)-(1|5|10|20|30|40|50|80|100|120|150)$/.test(service.id)?'gta-heist':null);}
+// Navigation-only taxonomy derived from existing canonical IDs; never changes price or order eligibility.
+export const subcategories=Object.freeze({gaming:Object.freeze({'gta-bundles':'GTA V — Paket','gta-heists':'GTA V — Heist','gta-progress':'GTA V — Rank & unlock','gta-assets':'GTA V — Properti & kendaraan','gta-other':'GTA V — Layanan lain','game-rental':'Rental & lisensi game','game-topup':'Top up','game-other':'Game lainnya'}),software:Object.freeze({'pc-tools':'Optimasi & aplikasi PC','licenses':'Lisensi Windows & Office','coding':'Jasa coding','vpn':'VPN','digital-software':'Layanan digital lain'}),mobile:Object.freeze({'device':'Perangkat & sistem operasi','mobile-games':'Layanan game mobile','mobile-other':'Layanan mobile lainnya'}),accounts:Object.freeze({'game-accounts':'Akun game'}),seller:Object.freeze({'seller-join':'Pendaftaran mitra'})});
+export function catalogSubcategory(s){const id=catalogParentId(s)||s.id;switch(s.category){case 'gaming':if(id==='gta-heist')return 'gta-heists';if(/^gta-(nexo|raid)/.test(id))return 'gta-bundles';if(/^gta-(rank|stats|unlock|cosmetic)$/.test(id))return 'gta-progress';if(/^gta-(property|business|luxury|vehicles)$/.test(id))return 'gta-assets';if(id.startsWith('gta-')||id==='rockstar-2fa-recovery')return 'gta-other';if(id.startsWith('cherax'))return 'game-rental';if(id.startsWith('top-up'))return 'game-topup';return 'game-other';case 'software':if(['optiwindows','hyperboostx'].includes(id))return 'pc-tools';if(/^(windows|office)/.test(id))return 'licenses';if(id==='joki-coding')return 'coding';if(id==='vpn'||/vpn|surfshark/.test(id))return 'vpn';return 'digital-software';case 'mobile':if(['imei','custom-rom','ios','digital-ios-cert'].includes(id))return 'device';if(id.startsWith('digital-'))return 'mobile-games';return 'mobile-other';case 'accounts':return 'game-accounts';case 'seller':return 'seller-join';default:return null;}}
 // Browse families once, but preserve direct SKU search, saved items and deep links.
 export function browseCatalog(services,{query='',savedOnly=false,priceType='all',maxPrice=null}={}){
  if(String(query).trim()||savedOnly||priceType!=='all'||maxPrice!==null)return services;
@@ -23,8 +26,8 @@ export function matchesSearch(text, terms) { const normalized = text.normalize('
 export function safeSelection(raw, services, limit = 50) { const ids = Array.isArray(raw) ? raw : []; return [...new Set(ids.filter(id=>typeof id==='string' && services.some(s=>s.id===id)))].slice(0,limit); }
 export function savedBasket(raw, services) { if (!Array.isArray(raw)) return []; const out=[]; for (const row of raw) { if (!row || !services.some(s=>s.id===row.id&&s.orderable!==false) || out.some(s=>s.id===row.id)) continue; const quantity=Number(row.quantity); if (Number.isInteger(quantity) && quantity>=1 && quantity<=99) out.push({id:row.id,quantity}); } return out.slice(0,50); }
 export function rentalStockBlocked(service){return ['sold_out','unconfigured'].includes(service?.availability);}
-export function safeBasket(raw,services){return savedBasket(raw,services).filter(row=>!rentalStockBlocked(services.find(s=>s.id===row.id)));}
-export function basketHasUnavailable(rows,services){return savedBasket(rows,services).some(row=>rentalStockBlocked(services.find(s=>s.id===row.id)));}
+export function safeBasket(raw,services){return savedBasket(raw,services).filter(row=>!basketHasUnavailable([row],services));}
+export function basketHasUnavailable(rows,services){return Array.isArray(rows)&&rows.some(row=>{const s=services.find(s=>s.id===row?.id);return !s||s.enabled===false||s.orderable===false||rentalStockBlocked(s);});}
 export function basketTotals(rows, services) { let total=0,needsQuote=0; for (const row of safeBasket(rows,services)) { const s=services.find(s=>s.id===row.id),price=effectiveCatalogUnit(s,row.quantity); if(price===null) needsQuote++; else total+=price*row.quantity; } return {total,needsQuote}; }
 export function basketText(rows, services, note='') { const items=safeBasket(rows,services); const sums=basketTotals(items,services); return ['Halo tim NEXORAID!', '', 'Saya ingin meminta konfirmasi layanan:', ...items.map(row=>{const s=services.find(s=>s.id===row.id);return '- '+s.name+' × '+row.quantity+' — '+s.price;}),'','Subtotal harga tetap (indikatif): Rp'+sums.total.toLocaleString('id-ID'), 'Layanan yang memerlukan penawaran: '+sums.needsQuote, 'Catatan: '+String(note).slice(0,500), '', 'Mohon konfirmasi ketersediaan, rincian, harga final dan estimasi sebelum pembayaran.'].join('\n'); }
 
@@ -81,10 +84,11 @@ export function comparisonTotals(services) {
   };
 }
 
-export function queryCatalog(services, {category = 'all', query = '', sort = 'recommended', page = 1, maxPrice = null, priceType = 'all', savedIds = null} = {}) {
+export function queryCatalog(services, {category = 'all', subcategory = 'all', query = '', sort = 'recommended', page = 1, maxPrice = null, priceType = 'all', savedIds = null} = {}) {
   const terms = searchTerms(query);
   const rows = services.filter(service => {
     if (category !== 'all' && service.category !== category) return false;
+    if (subcategory !== 'all' && catalogSubcategory(service) !== subcategory) return false;
     const text = [service.name, service.desc, categories[service.category], ...service.details.flat()].join(' ').toLocaleLowerCase('id');
     const price=priceValue(service.price); const fixed=fixedPriceValue(service.price);
     if (maxPrice !== null && Number.isFinite(maxPrice) && (price===null || price>maxPrice)) return false;

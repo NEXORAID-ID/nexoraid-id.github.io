@@ -1,6 +1,6 @@
 import { CONFIG, services as baselineServices } from './services-data.js';
 import { getLiveCatalog } from './live-catalog.js';
-import { categories, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
+import { categories, subcategories, catalogSubcategory, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 const catalogue=await getLiveCatalog(baselineServices,location);
 const services=catalogue.services;
@@ -15,7 +15,7 @@ const serviceHref = id => builtSite ? 'layanan-'+encodeURIComponent(id)+'.html' 
 function readStore(key, fallback) { try {return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;} catch {return fallback;} }
 function saveStore(key, value) { try {localStorage.setItem(key,JSON.stringify(value));return true;} catch {return false;} }
 let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);
-let basket = savedBasket(readStore('nexoraid-basket',[]), services);
+let basket = savedBasket(readStore('nexoraid-basket',[]), baselineServices);
 const basketNav=$('#basketNav');
 function updateBasketNav(){if(basketNav)basketNav.textContent='Keranjang ('+basket.reduce((n,r)=>n+r.quantity,0)+')';}
 function updateFavorites(){ $$('[data-favorite]').forEach(b=>{const selected=favorites.includes(b.dataset.favorite);b.setAttribute('aria-pressed',String(selected));b.textContent=selected?'♥ Tersimpan':'♡ Favorit';}); }
@@ -125,7 +125,7 @@ if(menu&&marketplaceAccountOrigin(location.origin)){
  }
  document.body.append(mobileNav);document.body.classList.add('marketplace-mobile-ready');
 }
-addEventListener('pageshow',e=>{if(e.persisted){basket=savedBasket(readStore('nexoraid-basket',[]),services);updateBasketNav();renderBasket();}});
+addEventListener('pageshow',e=>{if(e.persisted){basket=savedBasket(readStore('nexoraid-basket',[]),baselineServices);updateBasketNav();renderBasket();}});
 
 
 const motionButton = $('#motionToggle');
@@ -351,18 +351,22 @@ if (grid) {
     copyText(`Halo admin NEXORAID!\n\nSaya ingin konsultasi pilihan layanan:\n${items}\n\n${totalLine}\nMohon cek stok, kecocokan layanan, dan harga final sebelum pembayaran. Terima kasih!`, 'Ringkasan pilihan disalin. Tempelkan di tiket Discord.');
   });
   let category = 'all', page = 1, searchTimer;
+  const subFilter=$('#serviceSubcategory');
+  function syncSubcategories(value='all'){const options=subcategories[category]||{};subFilter.replaceChildren(new Option('Semua subkategori','all'),...Object.entries(options).map(([id,label])=>new Option(label,id)));subFilter.value=Object.hasOwn(options,value)?value:'all';subFilter.disabled=!Object.keys(options).length;}
   function readURL() {
     const params = new URLSearchParams(location.search);
     category = Object.hasOwn(categories, params.get('category')) ? params.get('category') : 'all';
+    syncSubcategories(params.get('sub'));
     search.value = (params.get('q') || '').slice(0, 160);
     sort.value = ['recommended', 'name', 'price-asc', 'price-desc'].includes(params.get('sort')) ? params.get('sort') : 'recommended';
     page = Number.parseInt(params.get('page'), 10) || 1;
     maxPrice.value=/^\d{1,12}$/.test(params.get('max')||'')?params.get('max'):''; priceType.value=['fixed','variable'].includes(params.get('type'))?params.get('type'):'all'; savedOnly.checked=params.get('saved')==='1';
   }
   function render(mode = 'replace', moveFocus = false) {
-    const priceLimit=maxPrice.value===''?null:Math.max(0,Number(maxPrice.value));const result = queryCatalog(browseCatalog(services,{query:search.value,savedOnly:savedOnly.checked,priceType:priceType.value,maxPrice:priceLimit}), { category, query: search.value, sort: sort.value, page, maxPrice:priceLimit, priceType:priceType.value, savedIds:savedOnly.checked?favorites:null }); page = result.currentPage;
+    const priceLimit=maxPrice.value===''?null:Math.max(0,Number(maxPrice.value));const result = queryCatalog(browseCatalog(services,{query:search.value,savedOnly:savedOnly.checked,priceType:priceType.value,maxPrice:priceLimit}), { category, subcategory:subFilter.value, query: search.value, sort: sort.value, page, maxPrice:priceLimit, priceType:priceType.value, savedIds:savedOnly.checked?favorites:null }); page = result.currentPage;
     const params = new URLSearchParams();
     if (category !== 'all') params.set('category', category);
+    if(subFilter.value!=='all')params.set('sub',subFilter.value);
     if (search.value.trim()) params.set('q', search.value.trim());
     if (sort.value !== 'recommended') params.set('sort', sort.value);
     if (page > 1) params.set('page', page);
@@ -380,12 +384,12 @@ if (grid) {
   $('#catalogSearchForm').addEventListener('submit', event => { event.preventDefault(); clearTimeout(searchTimer); page = 1; render('push'); });
   compareMode.addEventListener('change',()=>render('none'));
   sort.addEventListener('change', () => { clearTimeout(searchTimer); page = 1; render('push'); });
-  $$('[data-filter]').forEach(button => button.addEventListener('click', () => { clearTimeout(searchTimer); category = button.dataset.filter; page = 1; render('push'); }));
+  $$('[data-filter]').forEach(button => button.addEventListener('click', () => { clearTimeout(searchTimer); category = button.dataset.filter; syncSubcategories(); page = 1; render('push'); }));
   $('#clearSearch').addEventListener('click', () => { clearTimeout(searchTimer); search.value = ''; page = 1; render(); search.focus(); });
-  $('#resetFilters').addEventListener('click', () => { clearTimeout(searchTimer); maxPrice.value='';priceType.value='all';savedOnly.checked=false;search.value = ''; sort.value = 'recommended'; category = 'all'; page = 1; render('push'); search.focus(); });
+  $('#resetFilters').addEventListener('click', () => { clearTimeout(searchTimer); maxPrice.value='';priceType.value='all';savedOnly.checked=false;search.value = ''; sort.value = 'recommended'; category = 'all'; syncSubcategories(); page = 1; render('push'); search.focus(); });
   $('#pagination').addEventListener('click', event => { const button = event.target.closest('[data-page]'); if (button&&!button.disabled) { page = Number(button.dataset.page); render('push', true); } });
   window.addEventListener('popstate', () => { clearTimeout(searchTimer); readURL(); render('none'); });
-  for(const control of [maxPrice,priceType,savedOnly])control.addEventListener('change',()=>{clearTimeout(searchTimer);page=1;render('push');});
+  for(const control of [maxPrice,priceType,savedOnly,subFilter])control.addEventListener('change',()=>{clearTimeout(searchTimer);page=1;render('push');});
   $('#clearAdvanced').addEventListener('click',()=>{clearTimeout(searchTimer);maxPrice.value='';priceType.value='all';savedOnly.checked=false;page=1;render('push');});
   document.addEventListener('nexoraid-favorites',()=>{if(savedOnly.checked){page=1;render();}});
   readURL(); render();
@@ -476,8 +480,8 @@ function openMarketplaceCheckout(rows,{fromBasket=false}={}){
 }
 function renderBasket(){
  const host=$('#basketItems');if(!host)return;
- host.innerHTML=basket.length?basket.map(row=>{const s=services.find(x=>x.id===row.id);return '<article class="basket-row"><div><h3><a href="'+esc(serviceHref(s.id))+'">'+esc(s.name)+'</a></h3><p>'+esc(s.price)+'</p>'+(stockLabel(s)?'<p>'+esc(stockLabel(s))+'</p>':'')+'</div><label>Jumlah <input type="number" min="1" max="99" value="'+row.quantity+'" data-quantity="'+esc(s.id)+'"></label><button type="button" class="btn btn-ghost" data-remove-basket="'+esc(s.id)+'">Hapus</button></article>';}).join(''):'<div class="empty-state"><h2>Keranjang masih kosong</h2><p>Pilih layanan yang ingin dikonsultasikan.</p><a class="btn btn-primary" href="layanan.html">Jelajahi katalog</a></div>';
- const sums=basketTotals(basket,services);$('#basketTotal').textContent='Subtotal harga tetap (indikatif): '+money(sums.total)+'. '+sums.needsQuote+' layanan perlu penawaran.';const unavailable=basketHasUnavailable(basket,services);if(unavailable)$('#basketTotal').textContent+=' Hapus rental yang stoknya belum tersedia sebelum menyalin pesanan.';$('#basketCopy').disabled=!basket.length||unavailable;$('#basketClear').disabled=!basket.length;const checkout=$('#basketCheckout');if(checkout)checkout.disabled=!catalogue.live||!basket.length||basket.length>5||unavailable;
+ host.innerHTML=basket.length?basket.map(row=>{const live=services.find(x=>x.id===row.id),s=live||baselineServices.find(x=>x.id===row.id),blocked=basketHasUnavailable([row],services);return '<article class="basket-row"><div><h3><a href="'+esc(serviceHref(s.id))+'">'+esc(s.name)+'</a></h3><p>'+esc(blocked?'Tidak tersedia — hapus atau muat ulang katalog':s.price)+'</p>'+(live&&stockLabel(live)?'<p>'+esc(stockLabel(live))+'</p>':'')+'</div><label>Jumlah <input type="number" min="1" max="99" value="'+row.quantity+'" data-quantity="'+esc(s.id)+'"></label><button type="button" class="btn btn-ghost" data-remove-basket="'+esc(s.id)+'">Hapus</button></article>';}).join(''):'<div class="empty-state"><h2>Keranjang masih kosong</h2><p>Pilih layanan yang ingin dikonsultasikan.</p><a class="btn btn-primary" href="layanan.html">Jelajahi katalog</a></div>';
+ const sums=basketTotals(basket,services);$('#basketTotal').textContent='Subtotal harga tetap (indikatif): '+money(sums.total)+'. '+sums.needsQuote+' layanan perlu penawaran.';const unavailable=basketHasUnavailable(basket,services);if(unavailable)$('#basketTotal').textContent+=' Hapus layanan yang tidak tersedia sebelum menyalin atau checkout.';$('#basketCopy').disabled=!basket.length||unavailable;$('#basketClear').disabled=!basket.length;const checkout=$('#basketCheckout');if(checkout)checkout.disabled=!catalogue.live||!basket.length||basket.length>5||unavailable;
 }
 document.addEventListener('click',event=>{
  const fav=event.target.closest('[data-favorite]');const add=event.target.closest('[data-basket]');const rem=event.target.closest('[data-remove-basket]');
@@ -489,7 +493,7 @@ $('#basketItems')?.addEventListener('change',event=>{const id=event.target.datas
 $('#basketCheckout')?.addEventListener('click',()=>openMarketplaceCheckout(basket,{fromBasket:true}));
 $('#basketClear')?.addEventListener('click',()=>{basket=[];saveStore('nexoraid-basket',basket);updateBasketNav();renderBasket();});
 $('#favoritesClear')?.addEventListener('click',()=>{favorites=[];saveStore('nexoraid-favorites',favorites);updateFavorites();showToast('Favorit dihapus.');});
-$('#basketForm')?.addEventListener('submit',event=>{event.preventDefault();if(basketHasUnavailable(basket,services)){showToast('Stok rental belum tersedia. Hapus layanan tersebut atau muat ulang katalog.');return;}if(basket.length)copyText(basketText(basket,services,$('#basketNote').value),'Ringkasan disalin. Tempelkan di tiket Discord.');});
+$('#basketForm')?.addEventListener('submit',event=>{event.preventDefault();if(basketHasUnavailable(basket,services)){showToast('Layanan belum tersedia. Hapus layanan tersebut atau muat ulang katalog.');return;}if(basket.length)copyText(basketText(basket,services,$('#basketNote').value),'Ringkasan disalin. Tempelkan di tiket Discord.');});
 renderBasket();updateFavorites();
 // Branch publishing fallback: prices and downloads work even without generated artifacts.
 const priceHost = $('#priceListStatic');
