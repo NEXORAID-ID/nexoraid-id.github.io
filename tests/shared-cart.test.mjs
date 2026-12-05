@@ -27,3 +27,18 @@ test('retired SKU draft can clear only after exact committed receipt',async()=>{
   const cleared=await call('a','POST',{action:'clear-confirmed',revision});assert.equal(cleared.status,200);assert.deepEqual((await cleared.json()).items,[]);
  }finally{sql.close();}
 });
+
+test('simultaneous device edits use a single winning revision; loser cannot overwrite',async()=>{
+ const {sql,call}=fixture();
+ try{
+  const initial=await (await call('a','POST',{action:'save',revision:null,items})).json();
+  const choices=[[{service_id:'optiwindows',quantity:2}],[{service_id:'optiwindows',quantity:3}]];
+  const replies=await Promise.all(choices.map(items=>call('a','POST',{action:'save',revision:initial.revision,items})));
+  assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
+  const winner=await replies.find(r=>r.status===200).json();
+  assert.notEqual(winner.revision,initial.revision);
+  assert.deepEqual(await (await call('a')).json(),winner);
+  assert.equal((await call('a','POST',{action:'save',revision:initial.revision,items})).status,409);
+  assert.equal((await (await call('b')).json()).revision,null);
+ }finally{sql.close();}
+});

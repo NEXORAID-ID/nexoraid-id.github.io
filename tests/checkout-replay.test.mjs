@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {checkoutRowsMatch} from '../v4/checkout-replay.mjs';
+const items=[{service_id:'optiwindows',quantity:2},{service_id:'gta-heist',quantity:1}];
+const rows=items.map((item,i)=>({id:'order-'+i,...item,invoice_amount:150500}));
+test('exact snapshot matches regardless of row order or finance fields',()=>{assert.equal(checkoutRowsMatch(items,rows),true);assert.equal(checkoutRowsMatch(items,[...rows].reverse()),true);assert.equal(checkoutRowsMatch(items,rows.map(r=>({...r,invoice_amount:null}))),true);});
+test('reject missing or extra rows, empty and malformed arrays',()=>{for(const r of [null,{},[],[rows[0]],[...rows,rows[0]]])assert.equal(checkoutRowsMatch(items,r),false);assert.equal(checkoutRowsMatch([],[]),false);});
+test('reject substituted SKU even with matching row count',()=>assert.equal(checkoutRowsMatch(items,[rows[0],{...rows[1],service_id:'unknown'}]),false));
+test('reject changed quantity or numeric string',()=>{for(const quantity of [0,2,'1',null])assert.equal(checkoutRowsMatch(items,[rows[0],{...rows[1],quantity}]),false);});
+test('reject duplicate SKU, duplicate order ID and blank ID',()=>{for(const r of [[rows[0],{...rows[0],id:'other'}],[rows[0],{...rows[1],id:rows[0].id}],[rows[0],{...rows[1],id:' '}],[rows[0],null]])assert.equal(checkoutRowsMatch(items,r),false);});
+test('reject duplicate or invalid canonical request lines',()=>{for(const i of [[items[0],items[0]],[items[0],{...items[1],quantity:100}],[items[0],null]])assert.equal(checkoutRowsMatch(i,rows),false);});

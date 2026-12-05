@@ -74,34 +74,34 @@ Candidate evidence locations (inspect before assigning individual status): v4/di
 
 | ID | Acceptance criterion | Status | Exact evidence |
 |---|---|---|---|
-| R-C01 | Add approved variant to cart | OPEN | — |
+| R-C01 | Add approved variant to cart | VERIFIED | `app.js`, `tests/browser.mjs` — exact variant selected and added, cart retains exact SKU and quantity (heist/rank and OptiWindows scenarios). See batch 02. |
 | R-C02 | Direct Buy Now creates correct checkout intent | OPEN | — |
-| R-C03 | Quantity change enforces valid bounds | OPEN | — |
+| R-C03 | Quantity change enforces valid bounds | VERIFIED | `catalog.js`, `tests/storefront-checkout.test.mjs`, `tests/v4.test.mjs` — source #64, #253, #273 reject fractional, zero, excessive and manipulated quantities; browser changes quantity and checks subtotal. See batch 02. |
 | R-C04 | Remove item recalculates cart total | OPEN | — |
-| R-C05 | Authenticated cart syncs server-side | OPEN | — |
-| R-C06 | Cart is shared across devices | OPEN | — |
-| R-C07 | Checkout uses authoritative catalog price | OPEN | — |
-| R-C08 | Checkout validates exact variant | OPEN | — |
-| R-C09 | Checkout checks quota and availability atomically | OPEN | — |
-| R-C10 | Checkout stores immutable price snapshot | OPEN | — |
+| R-C05 | Authenticated cart syncs server-side | VERIFIED | `v4/customer.mjs`, `v4/shared-cart.mjs`, `tests/shared-cart-route.test.mjs`, `tests/shared-cart.test.mjs` — source #245–248 exact origin/flag route, scoped read/write and revision conflicts; source #102–106 client synchronization logic. Isolated server acceptance; live device UAT remains separate. See batch 02. |
+| R-C06 | Cart is shared across devices | PARTIAL | Server revision/isolation and client reuse tests passed; new simultaneous edit regression submitted; full two-browser authenticated E2E/live acceptance not yet demonstrated. See batch 02. |
+| R-C07 | Checkout uses authoritative catalog price | VERIFIED | `v4/customer.mjs`, `tests/checkout-integrity.test.mjs` — source #96 price override evaluated inside batch; #273 server calculates exact price, not client amount. See batch 02. |
+| R-C08 | Checkout validates exact variant | VERIFIED | `v4/customer.mjs`, `tests/catalog-variants.test.mjs`, `tests/storefront-checkout.test.mjs` — source #45–46 stable distinct variant SKUs and parent deactivation, #252–253 exact IDs and reject untrusted data; browser variant estimates. See batch 02. |
+| R-C09 | Checkout checks quota and availability atomically | VERIFIED | `v4/customer.mjs`, `tests/checkout-integrity.test.mjs` — source #97 quota and disabled catalogue rollback all order/group/item/audit/outbox rows; repeated request is not charged a new quota. See batch 02. |
+| R-C10 | Checkout stores immutable price snapshot | VERIFIED | `v4/customer.mjs`, `v4/direct-checkout.mjs`, `tests/checkout-integrity.test.mjs`, `tests/direct-checkout.test.mjs` — source #96 original estimate preserved across price change and replay; #128 database rejects invoice amount mutation. See batch 02. |
 | R-C11 | Idempotency key prevents duplicate invoice | VERIFIED | `v4/direct-checkout.mjs`, `tests/checkout-integrity.test.mjs` — source #95 simultaneous cart/single retry yields one order and one outbox; isolated portal D1 replay passed. See batch 01. |
-| R-C12 | Reload preserves checkout intent | OPEN | — |
+| R-C12 | Reload preserves checkout intent | VERIFIED | `v4/portal.mjs`, `tests/checkout-recovery.test.mjs`, `tests/portal-backend-e2e.mjs` — source #99–101 and browser lost-response recovery preserves original key/payload after reload and locks changes. See batch 02. |
 | R-C13 | Lost response recovers existing order | VERIFIED | `tests/checkout-recovery.test.mjs`, `tests/portal-backend-e2e.mjs` — source #99–101 uncertain key and matching receipt; lost-response recovery with persisted original key and isolated D1 replay passed. See batch 01. |
 | R-C14 | Concurrent checkout cannot oversell configured inventory | OPEN | — |
 | R-C15 | Unavailable line prevents payment | OPEN | — |
-| R-C16 | One invoice records the configured Rp500 fee separately | OPEN | — |
+| R-C16 | One invoice records the configured Rp500 fee separately | VERIFIED | `v4/direct-checkout.mjs`, `tests/direct-checkout.test.mjs` — source #128 cart group exactly one persisted Rp500 charge, anchor immutable, separate service principal and fee ledger. See batch 02. |
 | R-C17 | Summary shows subtotal fee and payable total | OPEN | — |
 | R-C18 | Unique invoice number is generated | OPEN | — |
 | R-C19 | QRIS uses official Owner-configured static payment asset | OPEN | — |
 | R-C20 | Receipt upload validates format and size | OPEN | — |
 | R-C21 | Receipt storage is private | OPEN | — |
-| R-C22 | Customer sees payment pending after upload | OPEN | — |
-| R-C23 | Only Owner can verify payment | OPEN | — |
+| R-C22 | Customer sees payment pending after upload | VERIFIED | `tests/direct-checkout.test.mjs`, `tests/portal-backend-e2e.mjs` — source #128 screenshot claim remains quoted, zero verified receipts until Owner action; browser payment proof flow passed. See batch 02. |
+| R-C23 | Only Owner can verify payment | VERIFIED | `tests/direct-checkout.test.mjs`, `tests/direct-payment-correction-candidate.test.mjs` — source #128–129 customer/management/worker and revoked owner denied; authorized Owner verifies after proof. See batch 02. |
 | R-C24 | Only Owner can reject payment | OPEN | — |
-| R-C25 | Duplicate verification cannot credit funds twice | OPEN | — |
-| R-C26 | Partial payment records amount actually received | OPEN | — |
-| R-C27 | Short payment keeps unpaid balance | OPEN | — |
-| R-C28 | Excess payment records amount due for Owner decision | OPEN | — |
+| R-C25 | Duplicate verification cannot credit funds twice | VERIFIED | `tests/direct-payment-correction-candidate.test.mjs` — source #129 duplicate transfer reference rejected, stale claim verification rejected, replacement claim preserved; totals checked against actual verified receipts. See batch 02. |
+| R-C26 | Partial payment records amount actually received | VERIFIED | `tests/direct-payment-correction-candidate.test.mjs` — source #129 schema28 actual 149500 recorded on 150500 invoice; no dispatch before full payment. Isolated schema28, not current production. See batch 02. |
+| R-C27 | Short payment keeps unpaid balance | VERIFIED | `tests/direct-payment-correction-candidate.test.mjs` — source #129 outstanding 1000 claim after 149500 receipt, unpaid remains quoted and assignment blocked until full payment. Isolated schema28. See batch 02. |
+| R-C28 | Excess payment records amount due for Owner decision | VERIFIED | `tests/direct-payment-correction-candidate.test.mjs` — source #129 actual 150700 on 150500 invoice, rejects refund 201, accepts confirmed 200 and tracks excess_returned. Isolated schema28. See batch 02. |
 | R-C29 | Invoice print/export uses authorized snapshot | OPEN | — |
 | R-C30 | Payment history lists authorized events | OPEN | — |
 | R-C31 | Payment verification triggers authorized Discord notification | OPEN | — |
@@ -468,3 +468,9 @@ Candidate evidence locations (inspect before assigning individual status): tests
 ## Batch 01 — scoped acceptance, 2026-12-06 WIB
 
 13 individual criteria accepted for isolated implementation/testing; 10 were already implemented and individually verified, 3 include the new parser hardening. Not 13 new implementations and not production certification. 360 items remain OPEN. Exact baseline website `e6aae524e6fc50476a3a42351a8749305ff5f723`: [source/build/Chromium job](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47567810107/job/145823466266) SUCCESS, source suite 300/300; separate security job FAILED (npm audit endpoint unavailable). Previous corrected browser [deploy run](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47567582421) passed staging/security/browser but blocked financial migration backup evidence. Local hardened parser: Node 22.16.0, 15/15, source blob `c486f0c491d9f50c17b8f51aea05fde1a75c215f`, test blob `2b12df33bdd685fede13bff5ebe05a2c70064ae8`. Entire new-head CI and live production release are pending; revalidate affected items if implementation changes. No data/config/maintenance changes, no release gate waiver.
+
+## Batch 02 — checkout, invoice and payment, 2026-12-06 WIB
+
+15 additional scoped criteria individually verified from exact main `af1bc0ec2a517c61d2c31b5c547b89f13bea2bfc` [build/source/Chromium](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47568260593/job/145824909248) and [security](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47568260593/job/145824909133), both SUCCESS; 304/304 source tests and Pages deployment passed. Batch 01 parser is now fully CI-confirmed. Counts: 28 VERIFIED, 1 PARTIAL, 344 OPEN. These are implementation/isolated acceptance statuses, not production certification. Schema28 payment corrections are isolated; Cloudflare cutover still blocked by exact-binding financial backup evidence.
+
+New changes: fail closed when a persisted checkout replay has wrong SKU, quantity, duplicate or blank order ID, rather than only testing row count. Node 22.16.0 local helper tests 6/6 PASS; exact source blob `d97d1d0386df843891f6953f7adca240e3aa33a9`, test blob `69cf8f055ad6d5f4704669af67d4a982f5710f83`. Added API integration regression for a same-length mismatched checkout projection and a concurrent two-device cart revision conflict regression; full integrated CI on the new SHA pending. No business terms, fees, schema, environment, or maintenance changed. No deployment bypass.

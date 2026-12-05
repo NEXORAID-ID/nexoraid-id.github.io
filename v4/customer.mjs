@@ -1,3 +1,4 @@
+import {checkoutRowsMatch} from './checkout-replay.mjs';
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
@@ -49,7 +50,7 @@ export async function createCheckout({env,user,items,key,single=false}){
   if(g){
    if(g.signature!==signature)return err('ID permintaan sudah digunakan untuk order lain.',409);
    const rows=(await db.prepare("SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status,f.amount AS invoice_amount,f.state AS payment_state,EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout,"+serviceFeeSQL+" AS service_fee FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id JOIN checkout_items i ON i.order_id=o.id WHERE i.checkout_id=? AND o.customer_id=? ORDER BY o.service_id").bind(g.id,user.id).all()).results;
-   if(rows.length!==items.length)throw Error('checkout_integrity');
+   if(!checkoutRowsMatch(items,rows))throw Error('checkout_integrity');
    return response(g.id,rows,replayed);
   }
   // Existing single orders predate the shared registry. Preserve their ID and
