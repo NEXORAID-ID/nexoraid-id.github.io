@@ -1,4 +1,4 @@
-import {sellerOverview} from './seller-overview.mjs';
+import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
 import {handoffOrder} from './worker-handoff.mjs';
 import {explicitOwner,guildMembership,discordOwnerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
@@ -59,6 +59,15 @@ async function mutate(db,statement,actor,action,id,time,after=[]){
 export async function operations({p,m,url,user,env,readBody,r}){
  const db=env.DB;
  if(p==='/api/dashboard'&&m==='GET')return dashboardSummary(db,user,exclusiveDispatch(env));
+ if(p==='/api/seller/enrollment'&&m==='GET'){
+  const data=await sellerEnrollment(db,user);return data?json(data):err('Khusus pelanggan dan seller.',403);
+ }
+ if(p==='/api/team/seller-review'&&m==='GET'){
+  if(user.role!=='owner')return err('Khusus Owner.',403);
+  const after=url.searchParams.get('after')||'';
+  if(after&&!validId(after))return err('Cursor tidak valid.',400);
+  return json(await sellerReviewQueue(db,user,after));
+ }
  if(p==='/api/performance'&&m==='GET'){
   if(user.role!=='worker'&&!staff(user.role))return err('Akses tim diperlukan.',403);
   const mine=user.role==='worker',where=mine?'o.assigned_to=?':'o.assigned_to IS NOT NULL',args=mine?[user.id]:[],t=now();
