@@ -8,7 +8,7 @@ async function fixture(){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);
  for(const name of (await readdir(dir)).filter(n=>n.endsWith('.sql')).sort())db.exec(await readFile(new URL(name,dir),'utf8'));
- db.exec(await readFile(new URL('../v4/candidates/customer-cart-drafts.sql',import.meta.url),'utf8'));
+ // Migration 0026 already creates customer_cart_drafts; do not apply the historical candidate twice.
  for(const id of [customer,owner])db.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,1)').run(id,id);
  let beforeBatch;
  const DB={prepare(sql){return {args:[],bind(...args){this.args=args;return this;},async first(){return db.prepare(sql).get(...this.args)||null;},async all(){return {results:db.prepare(sql).all(...this.args)};},execute(){return {meta:{changes:Number(db.prepare(sql).run(...this.args).changes)}};}};},async batch(statements){if(beforeBatch){const f=beforeBatch;beforeBatch=null;f();}db.exec('BEGIN');try{const out=statements.map(s=>s.execute());db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}}};
