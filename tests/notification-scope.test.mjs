@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {business} from '../v4/business.mjs';
 test('exclusive notifications hide unassigned orders and overdue counts are scoped to responsible workers',async()=>{
  const sql=new DatabaseSync(':memory:');try{
- sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);");
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);");
  for(const row of [['one','c','w','processing'],['two','c','x','processing'],['three','c',null,'requested'],['four','w',null,'requested'],['five','c','w','completed']]){
  sql.prepare("INSERT INTO orders VALUES(?,?,?,?)").run(...row);
  sql.prepare("INSERT INTO order_plans VALUES(?,1)").run(row[0]);
@@ -21,10 +21,22 @@ test('exclusive notifications hide unassigned orders and overdue counts are scop
 
 test('internal escalation notification is visible to staff, not to the customer or worker',async()=>{
  const sql=new DatabaseSync(':memory:');try{
- sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);INSERT INTO support_cases VALUES('case','c');INSERT INTO audit_events VALUES(1,'support:open','case',1),(2,'support:escalate','case',2);");
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);INSERT INTO support_cases VALUES('case','c');INSERT INTO audit_events(id,action,target_id,created_at) VALUES(1,'support:open','case',1),(2,'support:escalate','case',2);");
  const DB={prepare(q){return {bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null}}}}}};
  const call=async(role,id)=>(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role,id},env:{DB}})).json();
  for(const role of ['owner','management']){const d=await call(role,'m');assert.equal(d.unread,2);assert.equal(d.items[0].action,'support:escalate');}
  for(const role of ['customer','worker','seller']){const d=await call(role,'c');assert.equal(d.unread,1);assert.deepEqual(d.items.map(x=>x.action),['support:open']);}
+ }finally{sql.close();}
+});
+
+test('former assignee gets only transfer notice and no later order or finance events',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT,last_id INTEGER);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);INSERT INTO orders VALUES('order','buyer','new','processing');INSERT INTO order_worker_handoffs VALUES('order','old','new','owner',2);INSERT INTO audit_events VALUES(1,'order:create','order',1,'buyer'),(2,'order:handoff','order',2,'owner'),(3,'work:evidence','order',3,'new'),(4,'finance:cost-basis','order',4,'owner'),(5,'order:handoff','order',4,'owner');");
+ const DB={prepare(q){return {bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null}}}}}};
+ const call=async(role,id)=>(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true'}})).json();
+ const former=await call('worker','old');assert.equal(former.unread,1);assert.deepEqual(former.items.map(x=>x.id),[2]);assert.equal(former.overdue,0);
+ const next=await call('worker','new');assert.ok(next.items.some(x=>x.id===2));assert.ok(next.items.some(x=>x.id===3));assert.ok(next.items.every(x=>x.id!==4));
+ assert.deepEqual((await call('worker','unrelated')).items,[]);
+ assert.deepEqual((await call('customer','old')).items,[]);
  }finally{sql.close();}
 });
