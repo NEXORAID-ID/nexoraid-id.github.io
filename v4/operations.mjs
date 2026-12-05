@@ -119,7 +119,9 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const evidence=over||assigned&&user.role==='worker'?await db.prepare('SELECT evidence,submitted_at FROM order_work WHERE order_id=?').bind(id).first():null;
   const accounting=user.role==='owner'?{seller_fee:await db.prepare('SELECT amount,reference FROM seller_order_fees WHERE order_id=?').bind(id).first(),cost_basis:await db.prepare('SELECT amount,reference,note FROM order_cost_basis WHERE order_id=?').bind(id).first()}:null;
   const policy=await db.prepare('SELECT warranty_days,warranty_terms,promo_percent,promo_terms,promo_start,promo_end,promo_min_quantity,legacy_promo,captured_at FROM order_policy_snapshots WHERE order_id=?').bind(id).first();
-  return json({order:visible,evidence,accounting,policy});
+  // The full assignment/commission history and prior evidence are Owner-only.
+  const handoffs=user.role==='owner'?(await db.prepare('SELECT id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at FROM order_worker_handoffs WHERE order_id=? ORDER BY id DESC LIMIT 51').bind(id).all()).results:[];
+  return json({order:visible,evidence,accounting,policy,...(user.role==='owner'?{handoff_history:handoffs.slice(0,50),handoff_history_truncated:handoffs.length>50}:{})});
  }
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
  const b=await readBody(r),t=now();if(!b)return err('Data tidak valid.',400);
