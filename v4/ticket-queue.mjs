@@ -68,7 +68,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    ORDER BY o.id LIMIT 101`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).all()).results;
   const validPlan=x=>(x.priority==null&&x.due_at==null)||(['normal','high','urgent'].includes(x.priority)&&Number.isSafeInteger(x.due_at)&&x.due_at>0&&x.due_at<=253402300799);
   if(rows.length>100||rows.some(x=>!validPlan(x)||!uuid(x.id)||!snow(x.message_id)||!['requested','claimed','confirmed','processing','completed','cancelled'].includes(x.status)||!Number.isSafeInteger(x.updated_at)||(x.assigned_to!=null&&!snow(x.assigned_to))||!['refund_recorded','verified','cancelled','reported','partial','awaiting','unquoted'].includes(x.payment_status)))return err('Pemetaan pesan memerlukan pemeriksaan.',409);
-  return json({ok:true,read_only:true,random_assignment_exclusive:exclusive,orders:rows.map(row=>({...row,priority:row.priority??null,due_at:row.due_at??null,ticket_completion_mode:ticketLifecycleMode}))});
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive,orders:rows.map(row=>({...row,priority:row.priority??null,due_at:row.due_at??null,ticket_completion_mode:ticketLifecycleMode}))});
  }
  if(maintenance)return err('Antrean dalam pemeliharaan.',503);
  if(['owner-ticket-commands','owner-ticket-claim','owner-ticket-result'].includes(b?.action))return machineOwnerCommands(db,b,t);
