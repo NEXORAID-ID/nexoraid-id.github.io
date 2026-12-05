@@ -142,7 +142,8 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const events=(await db.prepare("SELECT action,created_at FROM audit_events WHERE target_id=? AND (action LIKE 'status:%' OR action IN ('order:create','claim','order:assign','invoice:quote','payment:verified','work:evidence','order:customer_cancel','payment:claim','payment:claim_rejected','refund:record','refund:completed','ticket:link')) ORDER BY id DESC LIMIT 100").bind(id).all()).results;
   const receipt=owns||owner(user)?await db.prepare('SELECT amount,reference,submitted_at FROM payment_claims WHERE order_id=?').bind(id).first():null;
   const review=owns||staff(user)||assigned?await db.prepare('SELECT rating,note,created_at FROM order_reviews WHERE order_id=?').bind(id).first():null;
-  const refund=user.role==='management'&&!owns?null:await db.prepare('SELECT SUM(amount) AS amount,MAX(created_at) AS created_at FROM (SELECT amount,created_at FROM order_refunds WHERE order_id=? UNION ALL SELECT amount,created_at FROM completed_refunds WHERE order_id=?) HAVING COUNT(*)>0').bind(id,id).first();
+  // Financial amounts are private to the buyer and Owner; assigned workers see operational events only.
+  const refund=!owns&&!owner(user)?null:await db.prepare('SELECT SUM(amount) AS amount,MAX(created_at) AS created_at FROM (SELECT amount,created_at FROM order_refunds WHERE order_id=? UNION ALL SELECT amount,created_at FROM completed_refunds WHERE order_id=?) HAVING COUNT(*)>0').bind(id,id).first();
   const verified_receipts=owns||owner(user)?(await db.prepare('SELECT amount,reference,created_at FROM order_receipts WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[];
   const receipt_refunds=owns||owner(user)?(await db.prepare('SELECT kind,amount,reference,created_at FROM receipt_refunds WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[];
   return json({events,receipt,review,refund,verified_receipts,receipt_refunds});
