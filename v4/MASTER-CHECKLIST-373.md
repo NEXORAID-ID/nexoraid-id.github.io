@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 144 T, 39 B, 190 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 147 T, 39 B, 187 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -55,7 +55,7 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 | B17 | Pencarian katalog | U | — |
 | B18 | Filter dan sorting | U | — |
 | B19 | Detail produk | U | — |
-| B20 | Pengelolaan gambar produk | B | Complete product-image management workflow not established. |
+| B20 | Pengelolaan gambar produk | B | Source-managed approved raster asset workflow; 8322fef / CI 47550178717 adds structure/dimension/containment checks. Dashboard upload and removal workflow remains open. |
 | B21 | Pengelolaan produk dan status aktif | U | — |
 | B22 | Harga jual dan promo | U | — |
 | B23 | Stok dan kuota produk | T | `v4/catalog-inventory.mjs`; 35589c8 / CI 47548010770: finite catalog stock candidate reserves, prevents oversell, consumes on completion and releases on cancellation. Isolated scope only. |
@@ -90,8 +90,8 @@ Source navigation: web: v4/customer.mjs, v4/shared-cart.mjs, v4/operations.mjs, 
 | C21 | Penyimpanan bukti privat | U | — |
 | C22 | Validasi nominal pembayaran | U | — |
 | C23 | Owner verifikasi pembayaran | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment. Isolated scope only. |
-| C24 | Owner tolak bukti | U | — |
-| C25 | Revisi bukti saat review | U | — |
+| C24 | Owner tolak bukti | T | web v4/workspace.mjs; bot src/services/webOwnerOrderControls.js, 7e5a723 / CI 47549979357: owner modal exact revision rejection. |
+| C25 | Revisi bukti saat review | T | web v4/ticket-queue.mjs, e709acf / CI 47550027842: canonical revision rejection and resubmission; bot 7e5a723 / CI 47549979357: stale modal denied. |
 | C26 | Cicilan dan pembayaran sebagian | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: receipt cap protects installments and malformed refund history. Isolated scope only. |
 | C27 | Kekurangan pembayaran wajib lunas | U | — |
 | C28 | Kelebihan bayar dicatat | U | — |
@@ -184,7 +184,7 @@ Source navigation: web: v4/ticket-queue.mjs, v4/ticket-lifecycle.mjs, v4/ticket-
 | E33 | Notifikasi assignment | U | — |
 | E34 | Notifikasi pengalihan | T | `src/services/workerAssignmentNotice.js`; a855955 / CI 47547917225: handoff during active work notifies new assignee once; terminal orders never notify. Isolated scope only. |
 | E35 | Notifikasi tenggat | T | `src/services/workerAssignmentNotice.js`; a855955 / CI 47547917225: deadline reminder is once per paid active order, assignee and deadline, including ambiguous send. Isolated scope only. |
-| E36 | Owner tombol verifikasi pembayaran | U | — |
+| E36 | Owner tombol verifikasi pembayaran | T | bot src/services/webTicketMessageSync.js and webOwnerOrderControls.js, 7e5a723 / CI 47549979357: exact revision controls and mutation payload. Live UAT pending. |
 | E37 | Owner tombol verifikasi penyelesaian | U | — |
 | E38 | Owner close ticket | T | `src/services/webTicketClosure.js`; a855955 / CI 47547917225: verified owner close deletes only after archive and reports settlement only on acknowledgement. Isolated scope only. |
 | E39 | Owner reopen ticket | U | — |
