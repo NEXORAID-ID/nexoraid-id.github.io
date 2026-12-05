@@ -120,3 +120,31 @@ test('historical retired SKU can replay but cannot create a new checkout',async(
  corrupt=true;await assert.rejects(call(key),/checkout_integrity/);
  assert.equal(batches,0);
 });
+
+test('price confirmation is evaluated atomically with order creation; replay ignores later prices',async()=>{
+ const f=await fixture();try{
+ const prices=[{service_id:'optiwindows',unit_amount:100000}];
+ f.db.prepare('INSERT INTO catalog_overrides VALUES(?,?,?,?,?,?)').run('optiwindows',100000,1,0,owner,1);
+ f.hook(()=>f.db.exec("UPDATE catalog_overrides SET amount=120000 WHERE service_id='optiwindows'"));
+ const stale=await f.call('price-guard-request-0001',{expectedPrices:prices});
+ assert.equal(stale.status,409);assert.match((await stale.json()).error,/Harga atau katalog berubah/);
+ for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,0);
+ const valid=[{service_id:'optiwindows',unit_amount:120000}];
+ const r=await f.call('price-guard-request-0001',{expectedPrices:valid});assert.equal(r.status,201);const a=await r.json();assert.equal(a.orders[0].estimate,240000);
+ f.db.exec("UPDATE catalog_overrides SET amount=130000 WHERE service_id='optiwindows'");
+ const replay=await f.call('price-guard-request-0001',{expectedPrices:prices});assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].id,a.orders[0].id);
+ for(const invalid of [[],[{service_id:'wrong',unit_amount:120000}],[{service_id:'optiwindows',unit_amount:-1}],[{service_id:'optiwindows',unit_amount:'120000'}]])assert.equal((await f.call('price-guard-request-0002',{expectedPrices:invalid})).status,400);
+ }finally{f.db.close();}
+});
+test('recovery-only returns matching committed receipt but can never create new orders',async()=>{
+ const f=await fixture();try{
+ const key='recovery-only-request-01';const missing=await f.call(key,{recoveryOnly:true});assert.equal(missing.status,404);
+ for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,0);
+ assert.equal((await f.call(key,{recoveryOnly:'true'})).status,400);
+ assert.equal((await f.call(key,{recoveryOnly:true,single:true})).status,400);
+ const created=await f.call(key);assert.equal(created.status,201);const a=await created.json();
+ const replay=await f.call(key,{recoveryOnly:true});assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].id,a.orders[0].id);
+ assert.equal((await f.call(key,{recoveryOnly:true,items:[{service_id:'optiwindows',quantity:1}]})).status,409);
+ assert.equal(f.db.prepare('SELECT count(*) n FROM orders').get().n,1);
+ }finally{f.db.close();}
+});
