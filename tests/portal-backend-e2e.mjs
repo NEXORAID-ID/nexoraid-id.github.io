@@ -81,7 +81,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
   const p=await context.newPage();pages[role]=p;p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
   for(const [name,body] of Object.entries(portalFiles))await p.route('**/'+name,r=>r.fulfill({contentType:name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'text/javascript',body}));
   await p.route('**/api/**',async route=>{const req=route.request(),u=new URL(req.url()),method=req.method(),body=req.postDataBuffer();
-   const response=await worker.fetch(new Request(origin+u.pathname+u.search,{method,headers:{cookie:session,origin,'content-type':req.headers()['content-type']||'application/json'},...(body?{body}:{})}),{...env,DISCORD_MEMBERSHIP_FETCH:async url=>Response.json({user:{id:url.split('/').at(-1)},roles:url.endsWith(ids.worker)?['1511392414516903966']:url.endsWith(ids.management)?['1503411734885568653']:url.endsWith(ids.seller)?['1553279763223814204']:[]})});
+   const response=await worker.fetch(new Request(origin+u.pathname+u.search,{method,headers:{cookie:session,origin,'content-type':req.headers()['content-type']||'application/json',...Object.fromEntries(Object.entries(req.headers()).filter(([k])=>['x-catalog-image-revision','x-catalog-image-approved'].includes(k)))},...(body?{body}:{})}),{...env,DISCORD_MEMBERSHIP_FETCH:async url=>Response.json({user:{id:url.split('/').at(-1)},roles:url.endsWith(ids.worker)?['1511392414516903966']:url.endsWith(ids.management)?['1503411734885568653']:url.endsWith(ids.seller)?['1553279763223814204']:[]})});
    await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
   });
   await p.goto(url+'portal.html');await p.waitForFunction(()=>document.querySelector('#status')?.textContent==='Terhubung.');
@@ -89,6 +89,35 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
   assert.equal(await p.locator('[data-view="team"]').isVisible(),role==='owner');
   assert.equal(await p.locator('[data-view="finance"]').isVisible(),['owner','worker'].includes(role));
  }
+ // Enable the isolated candidate explicitly for real browser upload and removal.
+ db.exec(await readFile(new URL('../v4/candidates/catalog-product-images.sql',import.meta.url),'utf8'));
+ env.CATALOG_IMAGES_ENABLED='true';
+ {
+  const op=pages.owner,sku='optiwindows',png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
+  await op.locator('[data-view="business"]').click();
+  const selector=op.getByRole('combobox',{name:'Produk gambar',exact:true});
+  await selector.waitFor();await selector.selectOption(sku);
+  const file=op.getByLabel('File PNG/JPEG',{exact:true}),approve=op.getByRole('checkbox',{name:'Saya mengizinkan gambar ini dipublikasikan dan memiliki hak penggunaannya.'});
+  const publish=op.getByRole('button',{name:'Publikasikan / ganti',exact:true});
+  await file.setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});
+  await publish.click();await op.getByText('Pilih PNG/JPEG maksimal 512 KiB dan konfirmasi hak publikasi.',{exact:true}).waitFor();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM catalog_product_images').get().n,0);
+  await approve.check();await publish.click();
+  await op.waitForFunction(()=>document.querySelector('img[src*="/api/catalog/images/optiwindows?rev="]')?.naturalWidth===1);
+  const first=db.prepare('SELECT revision,bytes FROM catalog_product_images WHERE service_id=?').get(sku);assert.ok(first?.revision);assert.deepEqual(Buffer.from(first.bytes),png);
+  assert.equal(await op.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'catalog image manager mobile overflow');
+  await file.setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:png});await approve.check();await publish.click();
+  await op.waitForFunction(rev=>{const img=document.querySelector('img[src*="/api/catalog/images/optiwindows?rev="]');return img?.naturalWidth===1&&!img.src.endsWith(rev);},first.revision);
+  const latest=db.prepare('SELECT revision FROM catalog_product_images WHERE service_id=?').get(sku);assert.notEqual(latest.revision,first.revision);
+  await op.getByRole('button',{name:'Hapus gambar dinamis',exact:true}).click();
+  await op.getByText('Belum ada gambar dinamis; gunakan gambar sumber atau ikon kategori.',{exact:true}).waitFor();
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM catalog_product_images').get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE target_id=? AND action IN ('catalog:image_published','catalog:image_removed')").get(sku).n,3);
+  assert.equal(await pages.customer.getByRole('combobox',{name:'Produk gambar',exact:true}).count(),0);
+  await op.locator('[data-view="orders"]').click();
+  console.log('Catalog image browser acceptance passed: explicit rights, upload, preview, replace, remove and mobile layout; isolated data only.');
+ }
+ delete env.CATALOG_IMAGES_ENABLED;
  const api=(role,path,data)=>worker.fetch(new Request(origin+path,{headers:{cookie:cookies[role],origin,'content-type':'application/json'},...(data===undefined?{}:{method:'POST',body:JSON.stringify(data)})}),env);
  // Independent customer session: no access to another buyer's order or history.
  const secondCustomer='999999999999999999';let secondOauth=0;
