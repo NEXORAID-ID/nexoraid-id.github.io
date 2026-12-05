@@ -71,3 +71,27 @@ test('concurrent close replay cannot resurrect a closure ID after another reques
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_settlements').get().n,0);
  }finally{sql.close();}
 });
+
+test('unfenced cancellation burns the original UUID in both close protocols without settling orders',async()=>{
+ const {sql,db,identity,call,pay}=await fixture();try{
+ const cancel=(extra={})=>closureFence(db,{...identity,action:'closure-cancel-unfenced',...extra},guild,10);
+ assert.equal((await cancel()).body.state,'unfenced_cancelled');assert.equal((await cancel()).body.state,'unfenced_cancelled');
+ assert.equal((await cancel({channel_id:transcript})).status,409);
+ pay();
+ assert.equal((await call('ticket-lifecycle-close')).status,409);
+ assert.equal((await closureFence(db,{...identity,action:'closure-begin'},guild,10)).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM ticket_closure_fences').get().n,0);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_settlements').get().n,0);
+ const nextId='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ assert.equal((await call('ticket-lifecycle-close',{closure_id:nextId})).body.state,'closed_pending_delete');
+ assert.equal((await cancel({closure_id:nextId})).status,409);
+ }finally{sql.close();}
+});
+test('verified-delete fence wins against attempted unfenced cancellation',async()=>{
+ const {sql,db,identity,call,pay}=await fixture();try{
+ pay();assert.equal((await call('ticket-lifecycle-close')).body.state,'closed_pending_delete');
+ assert.equal((await closureFence(db,{...identity,action:'closure-cancel-unfenced'},guild,10)).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM ticket_closure_fences').get().n,1);
+ assert.equal(sql.prepare('SELECT status FROM orders').get().status,'claimed');
+ }finally{sql.close();}
+});
