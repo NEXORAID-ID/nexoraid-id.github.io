@@ -165,6 +165,35 @@ export default {async fetch(request,bindings){
   eq(replayed.status,200,'committed recovery-only receipt');
   eq((await replayed.json()).orders[0].id,created.orders[0].id,'same canonical order recovered');
   eq(await count('orders'),beforeOrders+1,'recovery creates no duplicate');
+  // Opt-in catalog image candidate: actual workerd BLOB storage and concurrent CAS.
+  const imageEnv={...stockEnv,CATALOG_IMAGES_ENABLED:'true'};
+  const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),x=>x.charCodeAt(0));
+  const imagePath='/api/business/catalog-images/'+stockSku;
+  const imageWrite=(tok,revision='none',remove=false,extra={})=>worker.fetch(new Request(origin+imagePath+(remove?'/remove':''),{method:'POST',headers:{origin,cookie:'nexo_session='+tok,'content-type':'image/png','x-catalog-image-revision':revision,'x-catalog-image-approved':'yes'},...(remove?{}:{body:png})}),{...imageEnv,...extra});
+  const imageRead=revision=>worker.fetch(new Request(origin+'/api/catalog/images/'+stockSku+'?rev='+revision),imageEnv);
+  const imageOrders=await count('orders');
+  eq((await imageWrite(tokenOther)).status,403,'catalog upload denied to buyer');
+  eq((await imageWrite(ownerToken,'none',false,{MAINTENANCE_MODE:'true'})).status,503,'catalog upload maintenance fence');
+  const writes=await Promise.all([imageWrite(ownerToken),imageWrite(ownerToken)]);
+  eq(writes.map(r=>r.status).sort().join(','),'200,409','concurrent image creation CAS');
+  const firstRevision=(await writes.find(r=>r.status===200).json()).revision;
+  const image=await imageRead(firstRevision);
+  eq(image.status,200,'public exact revision image');
+  eq(image.headers.get('content-type'),'image/png','image MIME');
+  eq(Array.from(new Uint8Array(await image.arrayBuffer())).join(','),Array.from(png).join(','),'D1 BLOB roundtrip');
+  eq((await (await worker.fetch(new Request(origin+'/api/catalog'),imageEnv)).json()).services.find(s=>s.id===stockSku).image_revision,firstRevision,'public image revision metadata');
+  const replacement=await imageWrite(ownerToken,firstRevision);
+  eq(replacement.status,200,'owner replaces current image');
+  const secondRevision=(await replacement.json()).revision;
+  eq((await imageRead(firstRevision)).status,404,'old revision not served');
+  eq((await imageWrite(ownerToken,firstRevision,true)).status,409,'stale image removal rejected');
+  await db.prepare('UPDATE catalog_overrides SET enabled=0 WHERE service_id=?').bind(stockSku).run();
+  eq((await imageRead(secondRevision)).status,404,'disabled SKU image not public');
+  await db.prepare('UPDATE catalog_overrides SET enabled=1 WHERE service_id=?').bind(stockSku).run();
+  eq((await imageWrite(ownerToken,secondRevision,true)).status,200,'exact revision removal');
+  eq((await imageRead(secondRevision)).status,404,'removed image not public');
+  eq((await db.prepare("SELECT COUNT(*) n FROM audit_events WHERE target_id=? AND action IN ('catalog:image_published','catalog:image_removed')").bind(stockSku).first()).n,3,'only committed image mutations audited');
+  eq(await count('orders'),imageOrders,'image management does not mutate orders');
   return Response.json({ok:true,checks});
  }catch(e){return Response.json({ok:false,checks,error:String(e.message).slice(0,400)},{status:500});}
 }};
