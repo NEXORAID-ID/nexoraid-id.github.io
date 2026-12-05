@@ -64,7 +64,7 @@ export function imageMime(bytes){
  if(bytes[0]===255&&bytes[1]===216)return validJpeg(bytes)?'image/jpeg':null;
  return null;
 }
-async function boundedImage(r){
+export async function boundedImage(r){
  const mime=r.headers.get('content-type')?.toLowerCase();
  if(!['image/png','image/jpeg'].includes(mime))return null;
  const reader=r.body?.getReader();if(!reader)return null;let size=0;const chunks=[];
