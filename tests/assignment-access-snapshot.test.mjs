@@ -45,3 +45,11 @@ test('permission snapshot rejects incomplete active, foreign mapping, undelivere
  }
  const empty=fixture();try{assert.equal((await empty.call()).status,409);}finally{empty.sql.close();}
 });
+
+test('scoped capability reports actual maintenance and exclusive dispatch without database writes',async()=>{
+ for(const maintenance of [true,false])for(const exclusive of [true,false]){
+  const r=await ticketQueue({db:null,m:'POST',readBody:async()=>({action:'assignment-access-capability'}),maintenance,exclusive});
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),{ok:true,read_only:true,mode:'scoped_v1',maintenance,random_assignment_exclusive:exclusive});
+ }
+});
