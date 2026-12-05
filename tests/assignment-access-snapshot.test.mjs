@@ -38,7 +38,9 @@ test('permission snapshot rejects foreign mapping, undelivered, fenced or duplic
   ({add})=>add(2,{assignee:customer}),
   ({sql})=>sql.prepare('INSERT INTO ticket_closure_fences VALUES(?,?,?,?,NULL)').run(guild,customer,channel,ticket),
   ({sql})=>sql.exec('INSERT INTO order_ticket_links SELECT * FROM order_ticket_links'),
-  ({sql})=>sql.exec('UPDATE web_ticket_outbox SET channel_id=NULL')
+  ({sql})=>sql.exec('UPDATE web_ticket_outbox SET channel_id=NULL'),
+  ({sql})=>sql.exec("UPDATE order_ticket_links SET guild_id='999999999999999999'"),
+  ({add,sql})=>{add(2,{linked:false});sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?)').run(id(2),'999999999999999999',customer,'666666666666666666','1002');}
  ]){
   const f=fixture();try{f.add(1);mutate(f);assert.equal((await f.call()).status,409);}finally{f.sql.close();}
  }
