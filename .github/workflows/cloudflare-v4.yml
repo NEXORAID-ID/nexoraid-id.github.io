@@ -1,7 +1,7 @@
 name: Deploy NEXORAID V4
 on:
   push:
-    branches: [main]
+    branches: [main, release/final-stable-candidate]
     paths:
       - 'v4/**'
       - 'tests/**'
@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cloudflare-v4-production
+  group: cloudflare-v4-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   security:
