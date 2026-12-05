@@ -59,8 +59,16 @@ export function mayTransition(role,assigned,actor,from,to){
 async function session(r,env){
  const token=getCookie(r,'nexo_session');
  if(!/^[a-f0-9-]{72}$/.test(token))return null;
- const user=await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(await hash(token),now()).first();
- return user?{...user,role:await resolveActorRole(user,env)}:null;
+ const digest=await hash(token);
+ const read=()=>env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(digest,now()).first();
+ const user=await read();
+ if(!user)return null;
+ if(explicitOwner(user.id,env))return {...user,role:'owner'};
+ const role=await resolveActorRole(user,env);
+ // Recheck revocation, expiry, suspension and D1 grants after upstream lookup.
+ const current=await read();
+ if(!current||current.id!==user.id||current.role!==user.role)return null;
+ return {...current,role};
 }
 export function oauthFailure(status,value){
  const known=['invalid_client','invalid_grant','invalid_request','unauthorized_client','unsupported_grant_type','invalid_scope'];

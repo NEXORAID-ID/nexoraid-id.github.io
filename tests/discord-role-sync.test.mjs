@@ -71,3 +71,22 @@ test('runtime membership diagnostic requires exact owner and actor key; no arbit
  config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({private:'never expose'},{status:401});
  const fail=await call(owner);assert.equal(fail.status,503);assert.deepEqual(await fail.json(),{ok:false,reason:'UNAUTHORIZED',upstream_status:401});
 });
+
+test('session authorization rechecks revocation and role change after asynchronous Discord lookup',async()=>{
+ const {createHash}=await import('node:crypto');
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec("CREATE TABLE users(id TEXT PRIMARY KEY,display_name TEXT,role TEXT);CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at INTEGER);CREATE TABLE management_grants(user_id TEXT);CREATE TABLE account_suspensions(user_id TEXT);CREATE TABLE all_order_settlements(order_id TEXT,worker_id TEXT);");
+  const token='a'.repeat(72),digest=createHash('sha256').update(token).digest('hex');
+  const DB={prepare(q){return {bind(...args){return {async first(){return db.prepare(q).get(...args)||null;}};}};}};
+  for(const change of ["DELETE FROM sessions","UPDATE sessions SET expires_at=0","INSERT INTO account_suspensions VALUES('"+id+"')","UPDATE users SET role='customer'","INSERT INTO management_grants VALUES('"+id+"')",null]){
+   db.exec("DELETE FROM sessions;DELETE FROM users;DELETE FROM management_grants;DELETE FROM account_suspensions;");
+   db.prepare("INSERT INTO users VALUES(?,?,'worker')").run(id,'Fixture');
+   db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(digest,id,Math.floor(Date.now()/1000)+900);
+   const config={...env,DB,OWNER_DISCORD_ID:'999999999999999999',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async()=>{if(change)db.exec(change);return Response.json({user:{id},roles:[role]});}};
+   const res=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:'nexo_session='+token}}),config);
+   assert.equal(res.status,change?401:200,String(change));
+   if(!change)assert.equal((await res.json()).user.role,'worker');
+  }
+ }finally{db.close();}
+});
