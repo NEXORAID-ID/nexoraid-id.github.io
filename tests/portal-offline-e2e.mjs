@@ -21,7 +21,7 @@ export async function runPortalOfflineE2E(browser){
   await page.locator('#login').waitFor();
   await page.evaluate(async()=>{await navigator.serviceWorker.register('/portal-sw.js',{scope:'/portal.html'});await navigator.serviceWorker.ready;});
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
-  const cache=await page.evaluate(async()=>{const c=await caches.open('nexo-portal-offline-v2');return (await c.keys()).map(r=>new URL(r.url).pathname);});
+  const cache=await page.evaluate(async()=>{const c=await caches.open('nexo-portal-offline-v3');return (await c.keys()).map(r=>new URL(r.url).pathname);});
   assert.deepEqual(cache,['/portal-offline.html']);
   networkAvailable=false;await page.goto(origin+'/portal.html?offline-check=1');await page.getByRole('heading',{name:'Koneksi terputus'}).waitFor({timeout:10000});assert.equal(await page.locator('#account').count(),0);
   assert.equal(await page.evaluate(async()=>{try{await fetch('/api/me');return false;}catch{return true;}}),true);
