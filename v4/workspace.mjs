@@ -1,3 +1,4 @@
+import {financialReport} from './financial-report.mjs';
 import {activePresence,PRESENCE_TTL,persistentPresenceSQL,workerCapacitySQL} from './worker-dispatch.mjs';
 // Workspace records are manual attestations; no bank transfer or payment gateway is called.
 const staff=u=>['owner','management'].includes(u.role),owner=u=>u.role==='owner';
@@ -78,20 +79,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const assignments=(await db.prepare("SELECT actor_id,COUNT(DISTINCT target_id) AS n FROM audit_events WHERE action='order:auto_assign' AND created_at>=? AND created_at<? GROUP BY actor_id").bind(start,end).all()).results;
   const active=(await db.prepare("SELECT assigned_to,COUNT(*) AS n FROM orders WHERE status IN ('claimed','confirmed','processing') AND assigned_to IS NOT NULL GROUP BY assigned_to").all()).results;
   const result={month,...(annual?{period:'year',year:month}:period.kind?{period:period.kind,start,end}:{}),counts,workers:workers.map(w=>({...w,attendance_seconds:attendance.find(a=>a.actor_id===w.id)?.seconds??0,auto_assigned:assignments.find(a=>a.actor_id===w.id)?.n??0,active:active.find(a=>a.assigned_to===w.id)?.n??0}))};
-  if(owner(user)){
-   const completed=await db.prepare('SELECT COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<?').bind(start,end).first();
-   const cost=await db.prepare('SELECT COALESCE(SUM(amount),0) AS expenses FROM operating_expenses WHERE created_at>=? AND created_at<?').bind(start,end).first();
-   const cash=await db.prepare("SELECT COALESCE(SUM(delta),0) AS received FROM cash_order_movements WHERE kind='payment' AND event_at>=? AND event_at<?").bind(start,end).first();
-   const refunds=await db.prepare("SELECT COALESCE(SUM(-delta),0) AS refunded FROM cash_order_movements WHERE kind='refund' AND event_at>=? AND event_at<?").bind(start,end).first();
-   const completedRefunds=await db.prepare('SELECT COALESCE(SUM(amount),0) AS completed_refund_cost FROM completed_refunds WHERE created_at>=? AND created_at<?').bind(start,end).first();
-   const payouts=await db.prepare("SELECT COALESCE(SUM(amount),0) AS paid_out FROM payout_requests WHERE state='paid' AND reviewed_at>=? AND reviewed_at<?").bind(start,end).first();
-   const daily=(await db.prepare("SELECT "+(annual?"strftime('%Y-%m',created_at,'unixepoch','+7 hours')":"date(created_at,'unixepoch','+7 hours')")+" AS day,SUM(gross) AS gross,SUM(owner_share) AS owner_share FROM all_order_settlements WHERE created_at>=? AND created_at<? GROUP BY day ORDER BY day").bind(start,end).all()).results;
-   const attribution=await db.prepare("SELECT COALESCE(SUM(c.amount),0) AS cost_basis_total,COUNT(CASE WHEN c.order_id IS NULL THEN 1 END) AS cost_basis_missing,COALESCE(SUM(CASE WHEN c.order_id IS NOT NULL THEN s.owner_share-c.amount ELSE 0 END),0) AS known_contribution_margin FROM all_order_settlements s LEFT JOIN order_cost_basis c ON c.order_id=s.order_id WHERE s.created_at>=? AND s.created_at<?").bind(start,end).first();
-   // Actual consolidated cash flow, independent of settlement/accrual totals. All days use WIB.
-   const cash_daily=(await db.prepare("SELECT "+(annual?"strftime('%Y-%m',event_at,'unixepoch','+7 hours')":"date(event_at,'unixepoch','+7 hours')")+" AS day,SUM(CASE WHEN delta>0 THEN delta ELSE 0 END) AS incoming,SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END) AS outgoing,SUM(delta) AS net,COUNT(*) AS movement_count FROM cash_movements WHERE event_at>=? AND event_at<? GROUP BY day ORDER BY day").bind(start,end).all()).results;
-   const cash_month=cash_daily.reduce((a,d)=>({incoming:a.incoming+d.incoming,outgoing:a.outgoing+d.outgoing,net:a.net+d.net,movement_count:a.movement_count+d.movement_count}),{incoming:0,outgoing:0,net:0,movement_count:0});
-   result.finance={...attribution,...completed,...cost,...cash,...refunds,...payouts,...completedRefunds,recorded_margin:completed.owner_share-cost.expenses-completedRefunds.completed_refund_cost,daily,cash_daily,cash_month};
-  }
+  if(owner(user))result.finance=await financialReport(db,period);
   return json(result);
  }
  if(p==='/api/workspace/presence'&&(get||post)){
