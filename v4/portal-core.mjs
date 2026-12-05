@@ -93,8 +93,8 @@ export function sharedCheckoutAction(cart,known,live){
 const checkoutUuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 export function checkoutDraftMode(key,mode,items,snapshot,prices){
  const validPrices=Array.isArray(prices)&&prices.length===items.length&&new Set(prices.map(p=>p?.service_id)).size===items.length&&prices.every(p=>p&&Object.keys(p).length===2&&items.some(i=>i.service_id===p.service_id)&&(p.unit_amount===null||Number.isSafeInteger(p.unit_amount)&&p.unit_amount>0&&p.unit_amount<=999999999));
- if(mode==='shared'&&checkoutUuid(key)&&snapshot?.revision===key&&sameStorefrontCart(items,snapshot.items)&&validPrices)return {cart_revision:key,expected_prices:prices};
- if(mode==='local'&&validPrices)return {expected_prices:prices};
+ if(mode==='shared'&&checkoutUuid(key)&&snapshot?.revision===key&&Array.isArray(snapshot.items)&&sameStorefrontCart(items,snapshot.items)&&validPrices)return {cart_revision:key,expected_prices:prices};
+ if(mode==='local'&&snapshot?.revision!==key&&validPrices)return {expected_prices:prices};
  // Old, damaged or incomplete pending drafts must not silently become new writes.
  return {recovery_only:true};
 }
