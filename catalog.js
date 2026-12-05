@@ -37,7 +37,8 @@ export const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({
 
 // Source-controlled, approved raster image only. No remote URL or SVG from product data.
 export function productImagePath(s){const value=s?.product_image,id=s?.id;if(typeof id!=='string'||!/^[a-z0-9-]{1,100}$/.test(id)||typeof value!=='string')return null;return ['png','jpg','webp'].some(ext=>value==='assets/product-'+id+'.'+ext)?value:null;}
-export function productImageHTML(s){const src=productImagePath(s);return src?'<img class="product-image" src="'+escapeHTML(src)+'" alt="'+escapeHTML(s.name)+'" width="640" height="360" loading="lazy" decoding="async">':'';}
+export function catalogImageRevision(value){return typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value)?value:null;}
+export function productImageHTML(s){const revision=catalogImageRevision(s?.image_revision),src=revision&&typeof s?.id==='string'&&/^[a-z0-9-]{1,100}$/.test(s.id)?MARKETPLACE_ORIGIN+'/api/catalog/images/'+s.id+'?rev='+revision:productImagePath(s);return src?'<img class="product-image" src="'+escapeHTML(src)+'" alt="'+escapeHTML(s.name)+'" width="640" height="360" loading="lazy" decoding="async">':'';}
 
 export function priceValue(price) {
   const match = price.match(/Rp\s*([\d.]+)\s*(K|JT)?/i);
