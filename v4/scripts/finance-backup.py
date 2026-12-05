@@ -89,7 +89,40 @@ def source_snapshot():
                 raise ValueError("Attachment changed")
             digest.update(chunk)
         attachments[identifier]=digest.hexdigest()
-    return {"counts":counts,"totals":totals,"attachments":attachments}
+    result={"counts":counts,"totals":totals,"attachments":attachments}
+    if "catalog_product_images" in existing:
+        images={}
+        rows=query("SELECT service_id,revision,mime,actor_id,updated_at,length(bytes) AS size FROM catalog_product_images ORDER BY service_id")
+        if len(rows)!=counts["catalog_product_images"]:
+            raise ValueError("Catalog image inventory changed")
+        for row in rows:
+            identifier=row["service_id"]
+            if not isinstance(identifier,str) or identifier in images:
+                raise ValueError("Invalid catalog image identity")
+            size=row["size"]
+            if not isinstance(size,int) or not 16<=size<=524288:
+                raise ValueError("Catalog image size invalid")
+            literal="'"+identifier.replace("'","''")+"'"
+            revision="'"+row["revision"].replace("'","''")+"'"
+            digest=hashlib.sha256()
+            for offset in range(1,size+1,65536):
+                chunks=query(f"SELECT hex(substr(bytes,{offset},65536)) AS data FROM catalog_product_images WHERE service_id={literal} AND revision={revision}")
+                if len(chunks)!=1:
+                    raise ValueError("Catalog image changed")
+                chunk=bytes.fromhex(chunks[0]["data"])
+                if len(chunk)!=min(65536,size-offset+1):
+                    raise ValueError("Catalog image bytes changed")
+                digest.update(chunk)
+            images[identifier]={k:row[k] for k in ("revision","mime","actor_id","updated_at","size")}
+            images[identifier]["sha256"]=digest.hexdigest()
+        result["catalog_images"]=images
+    if "catalog_inventory" in existing:
+        rows=query("SELECT service_id,on_hand,reference,actor_id,updated_at FROM catalog_inventory ORDER BY service_id")
+        stock={r["service_id"]:{k:r[k] for k in ("on_hand","reference","actor_id","updated_at")} for r in rows}
+        if len(stock)!=len(rows) or len(rows)!=counts["catalog_inventory"]:
+            raise ValueError("Catalog stock inventory changed")
+        result["catalog_stock"]=stock
+    return result
 
 def pending_digest(ref,applied,*,allow_empty=False):
     commit=run(["git","rev-parse","--verify",ref+"^{commit}"]).decode().strip()
