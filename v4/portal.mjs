@@ -57,6 +57,17 @@ const {button,fields}=createControls({onError:e=>status(e.message,true),onAction
 const title=o=>(catalogById.get(o.service_id)?.name||o.service_id)+' × '+o.quantity;
 let kanban=false;
 const customerMode=()=>['customer','seller'].includes(user?.role);
+function buyerHistory(history){
+ const timeline=node('section','','timeline');timeline.append(hn('Riwayat pesanan & transaksi'));
+ const dated=t=>new Date(t*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+ for(const e of history.events||[])timeline.append(pn(eventLabel(e.action)+' · '+dated(e.created_at)));
+ if(!(history.events||[]).length)timeline.append(pn('Belum ada riwayat yang tercatat.','empty'));
+ if(history.receipt)timeline.append(pn('Laporan pembayaran: '+money(history.receipt.amount)+' · '+dated(history.receipt.submitted_at)+' (belum merupakan verifikasi dana)'));
+ for(const x of history.verified_receipts||[])timeline.append(pn('Pembayaran terverifikasi: '+money(x.amount)+' · '+dated(x.created_at)));
+ for(const x of history.receipt_refunds||[])timeline.append(pn((x.kind==='overpayment'?'Pengembalian kelebihan bayar: ':'Pengembalian pembayaran sebagian: ')+money(x.amount)+' · '+dated(x.created_at)));
+ if(history.refund)timeline.append(pn('Total refund invoice tercatat: '+money(history.refund.amount)+' · '+dated(history.refund.created_at)));
+ return timeline;
+}
 function customerOrderFingerprint(o){return JSON.stringify([o.status,o.payment_state,o.invoice_amount,o.outstanding_amount,o.payment_claimed,o.assigned_to,o.refunded_amount]);}
 let customerPollBusy=false;
 async function pollCustomerOrder(){if(customerPollBusy||sessionInvalid||document.hidden||navigator.onLine===false||!$('orderDialog').open||!detailId)return;const id=detailId,banner=$('orderDetail').querySelector('.customer-step'),renderSerial=detailSerial;if(!banner||banner.dataset.orderId!==id)return;customerPollBusy=true;try{const {order}=await api('orders/'+id);if(detailId!==id||renderSerial!==detailSerial||!banner.isConnected||sessionInvalid)return;const live=banner.querySelector('.customer-live-status');if(banner.classList.contains('owner-order-summary')){if(customerOrderFingerprint(order)===banner.dataset.orderSnapshot){if(live)live.textContent='';return;}if(!$('orderDetail').querySelector('details[open],form[aria-busy=true],form:focus-within'))await detail(id);else live.textContent=ownerNext(order)[0];return;}if(customerOrderFingerprint(order)!==banner.dataset.orderSnapshot){const host=$('orderDetail');if(order.direct_checkout&&host.dataset.orderMode==='buyer'&&!host.querySelector('form[aria-busy=true]')&&!host.querySelector('.customer-order-extra[open]')&&![...host.querySelectorAll('input[type=file]')].some(input=>input.files?.length)&&!host.contains(document.activeElement)){await detail(id);return;}live.textContent='Status terbaru: '+customerOrderStep(order).label+'. Tekan Perbarui status untuk melihat tindakan terbaru.';const panel=banner.parentElement.querySelector('.qris-payment');if(panel)panel.hidden=true;const report=banner.parentElement.querySelector('.customer-order-primary form:has(input[name=reference])');if(report){report.querySelector('button[type=submit]').disabled=true;if(!report.querySelector('.stale-payment-notice'))report.append(pn('Status tagihan berubah. Perbarui status sebelum melanjutkan.','action-error stale-payment-notice'));}}else if(!banner.parentElement.querySelector('.stale-payment-notice'))live.textContent='';}catch{}finally{customerPollBusy=false;}}
@@ -136,6 +147,7 @@ const extra=node('details','','customer-order-extra');extra.open=keepExtra;extra
 if(o.status==='requested'&&!o.payment_claimed&&o.payment_state!=='paid'&&!o.received_amount)button(extra,'Batalkan permintaan',()=>{if(confirm('Batalkan pesanan yang belum dibayar?'))return change(id,'cancel',{});});
 let history;try{history=await api('workspace/orders/'+id+'/timeline');}catch{extra.append(pn('Riwayat belum dapat diperiksa. Muat ulang untuk membuka bantuan.','action-error'));button(extra,'Muat ulang riwayat',()=>detail(id));}
 if(history){
+extra.append(buyerHistory(history));
 fields(extra,'Ajukan bantuan',[{key:'kind',label:'Jenis bantuan',options:[['question','Pertanyaan'],['complaint','Komplain'],['refund','Pengembalian dana']],value:'question'},{key:'message',label:'Jelaskan kebutuhan (tanpa kredensial)',type:'textarea',max:500}],b=>workspaceChange(id,'support',b));
 if(o.status==='completed'&&!history.review){button(banner,'Beri ulasan',()=>{extra.open=true;extra.querySelector('[name=rating]').focus();});fields(extra,'Beri ulasan',[{key:'rating',label:'Penilaian 1–5',type:'number',min:1,upper:5,value:5},{key:'note',label:'Catatan singkat',max:300,required:false,value:''}],b=>workspaceChange(id,'review',b));}
 if(history.review)extra.append(pn('Penilaian: '+history.review.rating+'/5 · '+history.review.note));
