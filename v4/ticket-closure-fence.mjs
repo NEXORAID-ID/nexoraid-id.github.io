@@ -13,6 +13,19 @@ export async function closureFence(db,b,guild,t){
  if(b.action==='closure-state'){
   const row=await read();return row?result({...state(row).body,read_only:true,transcript_channel_id:row.transcript_channel_id??null,transcript_message_id:row.transcript_message_id??null}):conflict();
  }
+ if(b.action==='closure-cancel-unfenced'){
+  // Atomically burn the UUID before releasing a local intent. A delayed
+  // close cannot acquire a fence after the tombstone commits.
+  const tag='ticket:unfenced-cancel:'+guild+':'+b.customer_id+':'+b.channel_id+':'+b.ticket_id;
+  const proof=()=>db.prepare("SELECT 1 AS yes FROM audit_events WHERE actor_id='system:ticket-closure' AND action=? AND target_id=?").bind(tag,b.closure_id).first();
+  await db.prepare(`WITH i(cid,customer,guild,channel,ticket,stamp) AS (VALUES(?,?,?,?,?,?))
+   INSERT INTO audit_events(actor_id,action,target_id,created_at)
+   SELECT 'system:ticket-closure',?,cid,stamp FROM i
+   WHERE EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=l.order_id WHERE l.customer_id=i.customer AND o.customer_id=i.customer AND l.guild_id=i.guild AND l.channel_id=i.channel AND l.ticket_id=i.ticket)
+   AND NOT EXISTS(SELECT 1 FROM ticket_closure_fences f WHERE f.closure_id=i.cid OR f.guild_id=i.guild AND f.closed_at IS NULL AND (f.customer_id=i.customer OR f.channel_id=i.channel OR f.ticket_id=i.ticket))
+   AND NOT EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=i.cid AND (a.actor_id='system:ticket-lifecycle' OR a.actor_id='system:ticket-closure' AND a.action LIKE 'ticket:unfenced-cancel:%'))`).bind(...args,t,tag).run();
+  return await proof()?result({ok:true,state:'unfenced_cancelled',closure_id:b.closure_id}):conflict();
+ }
  if(b.action==='closure-begin'){
   const prior=await read();if(prior)return state(prior);
   // All eligibility conditions and the insert run in a single SQLite write statement.
@@ -24,6 +37,7 @@ export async function closureFence(db,b,guild,t){
  AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=i.customer AND (o.status IS NULL OR o.status NOT IN ('completed','cancelled')))
  AND NOT EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=l.order_id LEFT JOIN web_ticket_outbox q ON q.order_id=l.order_id WHERE l.guild_id=i.guild AND l.customer_id=i.customer AND l.channel_id=i.channel AND l.ticket_id=i.ticket AND (q.delivered_at IS NULL OR q.channel_id IS NULL OR q.channel_id<>l.channel_id OR q.message_id IS NULL OR o.customer_id<>l.customer_id))
  AND NOT EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=l.order_id WHERE l.guild_id=i.guild AND (l.channel_id=i.channel OR l.ticket_id=i.ticket) AND (l.customer_id<>i.customer OR o.customer_id<>i.customer OR l.channel_id<>i.channel OR l.ticket_id<>i.ticket))
+ AND NOT EXISTS(SELECT 1 FROM audit_events a WHERE a.actor_id='system:ticket-closure' AND a.target_id=i.closure_id AND a.action LIKE 'ticket:unfenced-cancel:%')
  ON CONFLICT DO NOTHING RETURNING closed_at`).bind(...args,t).first();
   if(row)return state(row);const replay=await read();return replay?state(replay):conflict();
  }
