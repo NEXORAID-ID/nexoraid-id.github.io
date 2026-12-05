@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {sellerOverview,sellerEnrollment,sellerReviewQueue} from '../v4/seller-overview.mjs';
+import {sellerOverview,sellerEnrollment,sellerReviewQueue,approveSellerEnrollment} from '../v4/seller-overview.mjs';
 function fixture(){
  const sql=new DatabaseSync(':memory:');
  sql.exec('CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,service_id TEXT,status TEXT,created_at INTEGER); CREATE TABLE order_finance(order_id TEXT PRIMARY KEY,state TEXT,amount INTEGER);');
@@ -39,5 +39,24 @@ test('Join Seller review is scoped to Owner, reports latest order per account an
   const page=await sellerReviewQueue(db2,owner);assert.equal(page.items.length,50);assert.equal(page.next,page.items[49].user_id);
   const rest=await sellerReviewQueue(db2,owner,page.next);assert.equal(rest.items.length,3);assert.equal(rest.next,null);
   assert.equal(new Set([...page.items,...rest.items].map(x=>x.user_id)).size,53);
+ }finally{sql.close();}
+});
+
+test('seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT);CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,service_id TEXT,status TEXT,created_at INTEGER,assigned_to TEXT);CREATE TABLE order_finance(order_id TEXT PRIMARY KEY,state TEXT);CREATE TABLE management_grants(user_id TEXT);CREATE TABLE account_suspensions(user_id TEXT);CREATE TABLE completed_refunds(order_id TEXT);CREATE TABLE order_refunds(order_id TEXT);CREATE TABLE receipt_refunds(order_id TEXT,kind TEXT);CREATE TABLE audit_events(actor_id TEXT,action TEXT,target_id TEXT,created_at INTEGER);CREATE TABLE sessions(user_id TEXT);INSERT INTO users VALUES('seller','customer'),('other','customer');INSERT INTO orders VALUES('old','seller','seller','completed',1,NULL),('latest','seller','seller','completed',2,NULL),('foreign','other','seller','completed',3,NULL);INSERT INTO order_finance VALUES('old','paid'),('latest','paid'),('foreign','paid');INSERT INTO sessions VALUES('seller'),('other');");
+ const db={prepare(q){return {bind(...args){return {run:()=>sql.prepare(q).run(...args)}}}},async batch(stmts){sql.exec('BEGIN');try{const out=stmts.map(s=>({meta:{changes:Number(s.run().changes)}}));sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const owner={id:'owner',role:'owner'},approve=(order='latest',actor=owner)=>approveSellerEnrollment(db,actor,'seller',order,10);
+ assert.equal(await approve('latest',{id:'other',role:'management'}),false);
+ assert.equal(await approve('old'),false);assert.equal(await approve('foreign'),false);
+ sql.exec("UPDATE order_finance SET state='quoted' WHERE order_id='latest'");assert.equal(await approve(),false);sql.exec("UPDATE order_finance SET state='paid' WHERE order_id='latest'");
+ for(const table of ['management_grants','account_suspensions']){sql.exec("INSERT INTO "+table+" VALUES('seller')");assert.equal(await approve(),false);sql.exec('DELETE FROM '+table);}
+ for(const table of ['completed_refunds','order_refunds']){sql.exec("INSERT INTO "+table+" VALUES('latest')");assert.equal(await approve(),false);sql.exec('DELETE FROM '+table);}
+ sql.exec("INSERT INTO receipt_refunds VALUES('latest','partial_cancel')");assert.equal(await approve(),false);sql.exec("DELETE FROM receipt_refunds");
+ sql.exec("INSERT INTO orders VALUES('job','other','gta','processing',4,'seller')");assert.equal(await approve(),false);sql.exec("DELETE FROM orders WHERE id='job'");
+ assert.equal(sql.prepare('SELECT count(*) n FROM audit_events').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM sessions').get().n,2);
+ assert.equal(await approve(),true);assert.equal(await approve(),false);
+ assert.equal(sql.prepare("SELECT role FROM users WHERE id='seller'").get().role,'seller');assert.deepEqual(sql.prepare('SELECT user_id FROM sessions').all().map(r=>r.user_id),['other']);
+ assert.deepEqual(sql.prepare('SELECT action,target_id FROM audit_events ORDER BY rowid').all().map(r=>[r.action,r.target_id]),[['role:customer->seller','seller'],['seller:enrollment_approved','latest']]);
  }finally{sql.close();}
 });
