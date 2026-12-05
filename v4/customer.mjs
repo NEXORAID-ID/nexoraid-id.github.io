@@ -18,11 +18,12 @@ async function legacyOrderId(customerId,key){
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(customerId+':'+key))),n=>n.toString(16).padStart(2,'0')).join('');
  return [digest.slice(0,8),digest.slice(8,12),'4'+digest.slice(13,16),'8'+digest.slice(17,20),digest.slice(20,32)].join('-');
 }
-export async function createCheckout({env,user,items,key,single=false,cartRevision}){
+export async function createCheckout({env,user,items,key,single=false,cartRevision,recoveryOnly=false,expectedPrices}){
  const db=env.DB;
  items=canonicalCartItems(items);
  if(!items||typeof key!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(key)||single&&items.length!==1)return err('Layanan, jumlah atau ID permintaan tidak valid.');
  if(cartRevision!==undefined&&(single||typeof cartRevision!=='string'||cartRevision!==key||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(cartRevision)))return err('Revisi keranjang tidak valid.');
+ if(typeof recoveryOnly!=='boolean'||recoveryOnly&&single)return err('Mode pemulihan tidak valid.');
  const signature=JSON.stringify(items),legacyId=await legacyOrderId(user.id,key);
  // Candidate-only preview. Never expose this as a payable invoice.
  const preview=env.CHECKOUT_FEE_PREVIEW==='true';
@@ -61,6 +62,8 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
  };
  // Previously committed orders remain recoverable after catalogue retirement.
  const old=await replay();if(old)return old;
+ if(recoveryOnly)return err('Pesanan belum ditemukan. Tidak ada pesanan baru yang dibuat melalui pemulihan.',404);
+ if(expectedPrices!==undefined&&(!Array.isArray(expectedPrices)||expectedPrices.length!==items.length||expectedPrices.some(p=>!p||Object.keys(p).length!==2||!Object.hasOwn(p,'unit_amount')||!items.some(i=>i.service_id===p.service_id)||!(p.unit_amount===null||Number.isSafeInteger(p.unit_amount)&&p.unit_amount>0&&p.unit_amount<=999999999))||new Set(expectedPrices.map(p=>p.service_id)).size!==items.length))return err('Snapshot harga tidak valid.');
  if(!normalizeCart(items))return err('Layanan atau jumlah tidak valid.');
  if(cartRevision!==undefined&&!sharedCartEnabled(env))return err('Keranjang akun belum tersedia.',503);
  if(inventoryEnabled(env)&&!await inventoryReady(db))return err('Inventory belum siap.',503);
@@ -80,8 +83,9 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
    FROM (SELECT CASE WHEN COALESCE(c.amount,base.amount) IS NULL THEN NULL
     ELSE MAX(1,COALESCE(c.amount,base.amount)*(100-CASE WHEN p.service_id IS NULL THEN COALESCE(c.promo_percent,0) WHEN p.promo_start<=base.at AND base.at<p.promo_end AND base.quantity>=p.promo_min_quantity THEN p.promo_percent ELSE 0 END)/100) END AS unit
     FROM (SELECT ? AS amount,? AS at,? AS quantity,? AS service_id) base LEFT JOIN catalog_overrides c ON c.service_id=base.service_id LEFT JOIN service_policies p ON p.service_id=base.service_id)
-   WHERE NOT EXISTS(SELECT 1 FROM catalog_overrides parent WHERE parent.service_id=? AND parent.enabled=0)`)
-   .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id,catalogParentId(service)),
+   WHERE NOT EXISTS(SELECT 1 FROM catalog_overrides parent WHERE parent.service_id=? AND parent.enabled=0)
+   AND (?=0 OR unit IS ?)`)
+   .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id,catalogParentId(service),expectedPrices===undefined?0:1,expectedPrices?.find(p=>p.service_id===item.service_id)?.unit_amount??null),
    db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),
    db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));
   orderIds.push(orderId);
@@ -100,6 +104,7 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
   if(reason.includes('catalog_stock_unavailable'))return err('Stok produk tidak tersedia. Muat ulang katalog.',409);
   if(reason.includes('catalog_disabled'))return err('Layanan sedang tidak tersedia.',409);
   // A guarded insert can omit the order; checkout_items' mandatory FK then rolls back the whole batch.
+  if(reason.includes('FOREIGN KEY constraint failed')&&expectedPrices!==undefined)return err('Harga atau katalog berubah. Muat ulang katalog sebelum checkout.',409);
   if(reason.includes('FOREIGN KEY constraint failed')&&items.some(item=>catalogParentId(services.find(s=>s.id===item.service_id))))return err('Katalog berubah atau layanan sedang tidak tersedia. Muat ulang katalog.',409);
   throw e;
  }
@@ -133,5 +138,5 @@ export async function customer({p,m,user,env,r,readBody,sessionHash}){
  if(p==='/api/customer/sessions/revoke'&&m==='POST'){const b=await readBody(r);if(typeof b?.id!=='string'||!/^[a-f0-9-]{32,36}$/i.test(b.id))return err('Sesi tidak valid.');const row=await db.prepare('SELECT s.token_hash FROM sessions s JOIN session_metadata m ON m.token_hash=s.token_hash WHERE m.public_id=? AND s.user_id=?').bind(b.id,user.id).first();if(!row)return err('Sesi tidak ditemukan.',404);if(row.token_hash===sessionHash)return err('Gunakan tombol keluar untuk sesi aktif.',409);await db.prepare('DELETE FROM sessions WHERE token_hash=? AND user_id=?').bind(row.token_hash,user.id).run();return json({ok:true});}
  if(p!=='/api/customer/checkout'||m!=='POST')return null;
  const b=await readBody(r);
- return createCheckout({env,user,items:b?.items,key:b?.request_id,cartRevision:b?.cart_revision});
+ return createCheckout({env,user,items:b?.items,key:b?.request_id,cartRevision:b?.cart_revision,recoveryOnly:b?.recovery_only===undefined?false:b.recovery_only,expectedPrices:b?.expected_prices});
 }
