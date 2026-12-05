@@ -1,4 +1,4 @@
-import {accessChanged,createNavigator,createPortalApi,latestRequest,shouldClearPendingCheckout,validateCheckoutReceipt,checkoutPricingPreview,parseStorefrontCart,storefrontView,sameStorefrontCart,confirmedBasketRemoval,customerOrderStep} from './portal-core.mjs';
+import {accessChanged,createNavigator,createPortalApi,latestRequest,shouldClearPendingCheckout,validateCheckoutReceipt,checkoutPricingPreview,parseStorefrontCart,storefrontView,sameStorefrontCart,sharedCheckoutAction,confirmedBasketRemoval,customerOrderStep} from './portal-core.mjs';
 import {exportRows,exportXlsx,searchKey,searchCatalog,deadlineLabel,createToast,loading,finishLoading,showLoadError,createViewData,node,createControls,supportKindLabel,expenseCategoryLabel} from './portal-ui.mjs';
 const $=id=>document.getElementById(id);
 const pn=(text,cls)=>node('p',text,cls),sn=(text,cls)=>node('strong',text,cls),hn=(text,cls)=>node('h3',text,cls),smn=(text,cls)=>node('small',text,cls),an=()=>node('article','');
@@ -358,14 +358,15 @@ return true;
 const pendingMessage='Hasil pesanan sebelumnya belum pasti. Ulangi pengiriman yang sama sebelum membuat pesanan baru.';
 function updateCustomerRequestPane(){if(!customerMode())return;$('requestPane').hidden=!requestKey;$('orderLayout').classList.toggle('customer-order-layout',!requestKey);}
 function assertNoPendingCart(){if(cartKey||requestKey||checkoutBusy)throw Error(pendingMessage);}
-function saveCheckoutDraft(){try{localStorage.setItem(orderDraftKey(),JSON.stringify({cart,cartKey,requestKey,basketSource}));}catch{throw Error('Penyimpanan draft tidak tersedia. Pesanan belum dikirim. Aktifkan penyimpanan browser.');}}
+function saveCheckoutDraft(){try{localStorage.setItem(orderDraftKey(),JSON.stringify({cart,cartKey,requestKey,basketSource,sharedSnapshot}));}catch{throw Error('Penyimpanan draft tidak tersedia. Pesanan belum dikirim. Aktifkan penyimpanan browser.');}}
 function orderDraftKey(){return 'nexo-order-draft-v1:'+user.id;}
-function persistDraft(){try{localStorage.setItem(orderDraftKey(),JSON.stringify({cart,cartKey,requestKey,basketSource}));}catch{}}
+function persistDraft(){try{localStorage.setItem(orderDraftKey(),JSON.stringify({cart,cartKey,requestKey,basketSource,sharedSnapshot}));}catch{}}
 function restoreDraft(){
 try{
 const d=JSON.parse(localStorage.getItem(orderDraftKey())||'null');if(!d)return;
 if(Array.isArray(d.cart)&&d.cart.length<=5&&d.cart.every(x=>typeof x?.service_id==='string'&&Number.isInteger(x.quantity)&&x.quantity>=1&&x.quantity<=99)&&new Set(d.cart.map(x=>x.service_id)).size===d.cart.length)cart=d.cart;
 basketSource=d.basketSource===true&&cart.length>0;
+if(d.sharedSnapshot)try{sharedSnapshot=sharedState(d.sharedSnapshot);}catch{}
 if(cart.length&&typeof d.cartKey==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(d.cartKey))cartKey=d.cartKey;
 if(typeof d.requestKey?.signature==='string'&&typeof d.requestKey?.id==='string'&&/^[a-zA-Z0-9_-]{16,80}$/.test(d.requestKey.id))requestKey=d.requestKey;
 }catch{}
@@ -407,7 +408,7 @@ if(sessionInvalid||cartKey||requestKey||before!==JSON.stringify(cart))throw Erro
 if(!sharedSnapshot&&snapshot.items.length&&!sameStorefrontCart(cart,snapshot.items)&&!confirm('Ganti keranjang akun yang tersimpan dengan pilihan perangkat ini?'))return;
 const saved=sharedState(await api('customer/cart',{action:'save',revision:snapshot.revision,items:JSON.parse(before)}));
 if(sessionInvalid)return;
-sharedSnapshot=saved;status('Keranjang akun tersimpan.');
+sharedSnapshot=saved;persistDraft();status('Keranjang akun tersimpan.');
 }finally{checkoutBusy=false;}
 await shopView();
 }
@@ -423,7 +424,7 @@ if(cart.length)button(section,cartKey?'Ulangi pengiriman pesanan':'Buat pesanan'
 if(requestKey||checkoutBusy)throw Error(pendingMessage);
 if(cartKey&&!confirm('Ulangi pengiriman keranjang yang sama?'))return;
 const retry=Boolean(cartKey);checkoutBusy=true;let sent=false;
-try{if(!cartKey&&sharedCartEnabled&&sharedSnapshot?.revision&&sameStorefrontCart(cart,sharedSnapshot.items)){const live=sharedState(await api('customer/cart'));if(live.revision!==sharedSnapshot.revision)throw Error('Keranjang akun berubah. Muat ulang sebelum checkout.');cartKey=live.revision;}cartKey??=crypto.randomUUID();}catch(e){checkoutBusy=false;throw e;}
+try{if(!cartKey&&sharedCartEnabled){const live=sharedState(await api('customer/cart')),action=sharedCheckoutAction(cart,sharedSnapshot,live);if(action==='confirm'&&!confirm('Ganti keranjang akun dengan pilihan ini?')){checkoutBusy=false;return;}sharedSnapshot=action==='reuse'?live:sharedState(await api('customer/cart',{action:'save',revision:live.revision,items:cart}));cartKey=sharedSnapshot.revision;}cartKey??=crypto.randomUUID();}catch(e){checkoutBusy=false;throw e;}
 const submitting=cartKey;
 try{saveCheckoutDraft();sent=true;const result=validateCheckoutReceipt(await api('customer/checkout',{request_id:submitting,items:cart}),cart);clearConfirmedPublicBasket(cart);if(sharedCartEnabled){try{const live=sharedState(await api('customer/cart'));if(live.revision===submitting)sharedSnapshot=sharedState(await api('customer/cart',{action:'clear-confirmed',revision:submitting}));}catch{status('Pesanan tercatat. Keranjang akun belum dapat diperbarui.',true);}}cart=[];cartKey=null;basketSource=false;persistDraft();await view('orders');checkoutReceipt(result);if(result.orders.length===1)await detail(result.orders[0].id).catch(()=>status('Pesanan sudah tercatat. Buka detail untuk melanjutkan.',true));status(result.orders.length+' pesanan berhasil tercatat. Buka detail untuk melihat status dan tagihan.'+checkoutPricingPreview(result.checkout_pricing));await load().catch(()=>{status('Pesanan berhasil tercatat. Daftar belum dapat dimuat; gunakan ringkasan atau muat ulang.',true);});}
 catch(e){if(shouldClearPendingCheckout({sent,retry,error:e})){cartKey=null;persistDraft();}else if(cartKey)throw Error(e.message+' '+pendingMessage);throw e;}

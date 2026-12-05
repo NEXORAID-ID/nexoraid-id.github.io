@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldClearPendingCheckout,validateCheckoutReceipt} from '../v4/portal-core.mjs';
+import {shouldClearPendingCheckout,validateCheckoutReceipt,sharedCheckoutAction} from '../v4/portal-core.mjs';
 test('uncertain checkout key survives a retry that fails before sending or is rejected',()=>{
  const storage=Error('storage unavailable'),rejected=Object.assign(Error('Gabung server Discord'),{status:403,validError:true});
  for(const error of [storage,rejected])for(const sent of [false,true])assert.equal(shouldClearPendingCheckout({sent,retry:true,error}),false);
@@ -28,3 +28,10 @@ test('receipt validation rejects blank IDs, malformed quantities and duplicated 
   [{checkout_id:'group',orders:[]},[],{}],
  ])assert.throws(()=>validateCheckoutReceipt(receipt,items,options),/belum dapat dipastikan/);
 });
+
+const cart=[{service_id:'a',quantity:1}], other=[{service_id:'a',quantity:2}], empty={revision:null,items:[]}, live={revision:'rev-1',items:cart};
+test('new empty account cart is saved first',()=>assert.equal(sharedCheckoutAction(cart,null,empty),'save'));
+test('same cart from another device or reload reuses revision',()=>assert.equal(sharedCheckoutAction(cart,null,live),'reuse'));
+test('edited synchronized cart saves against same revision',()=>assert.equal(sharedCheckoutAction(other,live,live),'save'));
+test('stale known revision cannot create a new order after clear or edit',()=>{for(const next of [empty,{revision:'rev-2',items:[]},{revision:'rev-2',items:cart}])assert.throws(()=>sharedCheckoutAction(cart,live,next),/Muat ulang/);});
+test('different unknown account cart requires explicit consent',()=>assert.equal(sharedCheckoutAction(other,null,live),'confirm'));

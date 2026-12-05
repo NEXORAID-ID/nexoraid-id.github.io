@@ -83,3 +83,9 @@ export function customerOrderStep(o){
  if(o.payment_state==='quoted'&&Number.isSafeInteger(o.invoice_amount)&&o.invoice_amount>0&&(o.outstanding_amount??o.invoice_amount)>0&&(['claimed','confirmed'].includes(o.status)||o.direct_checkout&&o.status==='requested'))return {step:2,label:'Bayar tagihan',hint:o.received_amount>0?'Dana belum lunas. Bayar hanya kekurangan yang tercatat, bukan ulang total tagihan.':'Scan QRIS dan laporkan pembayaran penuh.'};
  return {step:1,label:'Menunggu tagihan',hint:'Tunggu tagihan resmi dari sistem atau Owner. Jangan transfer dulu.'};
 }
+
+export function sharedCheckoutAction(cart,known,live){
+ if(known&&known.revision!==live.revision)throw Error('Keranjang akun berubah. Muat ulang sebelum checkout.');
+ if(live.revision&&sameStorefrontCart(cart,live.items))return 'reuse';
+ return !known&&live.items.length?'confirm':'save';
+}

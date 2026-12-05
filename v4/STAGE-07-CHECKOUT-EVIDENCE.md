@@ -1,0 +1,5 @@
+# Stage 07 — marketplace checkout evidence (2026-12-05 WIB)
+
+Baseline: 7a7f091e71bab33419c556abac67de641df2c669. Existing checkout, direct invoices, atomic price calculation, fee allocation, proof upload, outbox and shared draft schema remain unchanged. Portal now persists the account cart revision across reloads, reconciles before a new checkout, saves a new draft using compare-and-swap, and reuses the matching revision as the request key. A stale known revision fails closed; replacing an unknown different account cart requires confirmation. An already pending request retains its original key and skips new draft reconciliation.
+
+Five focused Node 22 tests passed on an isolated copy of the decision helper. Integrated Node/browser/D1 and concurrency acceptance at the new head remain pending; local GitHub DNS prevents full repository checkout. This is partial evidence, not a release approval. Remaining: continuous sync outside checkout, explicit changed-price acceptance, mobile/live QRIS and Discord ticket UAT, and isolated concurrent runtime tests. No schema, Fresh Start resource, maintenance, or business policy changes. Master plan group C remains open.
