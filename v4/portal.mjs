@@ -253,7 +253,7 @@ if(!$('orderDialog').open)$('orderDialog').showModal();if(!same)$('orderDialog')
 async function team(append=false){
 const host=$('members');
 const r=await viewData(host,()=>api('team'+(append&&teamCursor?'?after='+encodeURIComponent(teamCursor):'')),()=>team(),append);
-if(!append){const review=node('details','','timeline');review.append(node('summary','Review pendaftaran Join Seller'));const list=node('div','');review.append(list);let reviewBusy=false;const readReview=async(after='')=>{if(reviewBusy)return;reviewBusy=true;try{const data=await api('team/seller-review'+(after?'?after='+encodeURIComponent(after):''));if(sessionInvalid)return;if(!after)list.replaceChildren();if(!data.items.length&&!after)list.append(pn('Belum ada pendaftaran tercatat.'));for(const item of data.items){const a=an();a.append(sn(item.display_name),pn((statuses[item.status]||item.status)+' · '+(item.payment_state==='paid'?'Lunas':'Belum lunas')+' · '+(roles[item.role]||item.role)+(item.suspended?' · Ditangguhkan':'')),smn('ID: '+item.user_id));button(a,'Periksa order',()=>detail(item.order_id,'staff'));button(a,'Tinjau role',()=>{$('member').value=item.user_id;$('role').value=item.role;$('member').focus();}).disabled=Boolean(item.suspended);list.append(a);}if(data.next)button(list,'Halaman berikutnya',()=>readReview(data.next));}finally{reviewBusy=false;}};button(review,'Muat pendaftaran',()=>readReview());host.append(review);}
+if(!append)(await import('./portal-seller-review.mjs')).renderSellerReview({host,node,api,button,an,sn,pn,smn,statuses,roles,detail,team,sessionInvalid:()=>sessionInvalid});
 if(!append&&!r.members.length)host.append(pn('Belum ada anggota.','empty'));
 for(const m of r.members){
 const a=node('div','','member'),suspended=Boolean(m.suspended);
