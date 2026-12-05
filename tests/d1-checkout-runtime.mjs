@@ -124,6 +124,32 @@ export default {async fetch(request,bindings){
   eq(cleared.revision!==saved.revision,true,'clearing advances revision');
   eq((await draft(tokenB,{action:'save',revision:saved.revision,items:[item]})).status,409,'stale session cannot resurrect purchased items');
   eq((await (await draft(tokenB)).json()).items.length,0,'second session sees cleared cart');
+  // Candidate finite inventory: exercise actual workerd/D1, never remote.
+  const stockEnv={...dispatchEnv,CATALOG_INVENTORY_ENABLED:'true'};
+  const stockCall=(tok,path,body)=>worker.fetch(new Request(origin+path,{method:body===undefined?'GET':'POST',headers:{cookie:'nexo_session='+tok,origin,'content-type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})}),stockEnv);
+  const stockSku='optiwindows',ownerToken='8'.repeat(72);
+  await db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await hash(ownerToken),owner,Math.floor(Date.now()/1000)+600).run();
+  const stockPath='/api/business/catalog-inventory';
+  const publicStock=async()=>((await (await worker.fetch(new Request(origin+'/api/catalog'),stockEnv)).json()).services.find(s=>s.id===stockSku));
+  const reserved=(await db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM orders WHERE service_id=? AND status IN ('requested','claimed','confirmed','processing')").bind(stockSku).first()).n;
+  const config={service_id:stockSku,on_hand:reserved+1,expected_on_hand:null,reference:'Synthetic CI inventory',confirmed:true};
+  eq((await stockCall(tokenOther,stockPath)).status,403,'private inventory denied to customer');
+  eq((await stockCall(ownerToken,stockPath,config)).status,200,'owner configures actual counted pool');
+  eq((await stockCall(ownerToken,stockPath,config)).status,409,'stale stock creation rejected');
+  eq((await publicStock()).availability,'available','finite stock public availability');
+  eq((await publicStock()).on_hand,undefined,'public stock count remains private');
+  const initialOrders=await count('orders'),initialOutbox=await count('web_ticket_outbox'),initialGroups=await count('checkout_groups');
+  const finite=await Promise.all([stockCall(tokenOther,'/api/orders',{request_id:'finite-stock-single-01',...item}),stockCall(tokenA,'/api/customer/checkout',{request_id:'finite-stock-basket-01',items:[item]})]);
+  eq(finite.map(x=>x.status).sort().join(','),'201,409','concurrent finite stock cannot oversell');
+  eq(await count('orders'),initialOrders+1,'one finite order');
+  eq(await count('web_ticket_outbox'),initialOutbox+1,'one finite order outbox');
+  eq(await count('checkout_groups'),initialGroups+1,'failed finite checkout rolls back group');
+  eq((await publicStock()).availability,'sold_out','finite stock sold out');
+  const finiteReceipt=await finite.find(x=>x.status===201).json(),finiteId=(finiteReceipt.order||finiteReceipt.orders[0]).id;
+  await db.prepare("UPDATE orders SET status='cancelled' WHERE id=?").bind(finiteId).run();
+  eq((await publicStock()).availability,'available','finite cancellation releases stock');
+  const pool=(await (await stockCall(ownerToken,stockPath)).json()).items.find(x=>x.service_id===stockSku);
+  eq(pool.available,1,'owner reconciles remaining finite stock');
   return Response.json({ok:true,checks});
  }catch(e){return Response.json({ok:false,checks,error:String(e.message).slice(0,400)},{status:500});}
 }};
