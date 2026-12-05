@@ -275,40 +275,40 @@ Candidate evidence locations (inspect before assigning individual status): v4/ca
 | ID | Acceptance criterion | Status | Exact evidence |
 |---|---|---|---|
 | R-H01 | Record gross verified receipts once | OPEN | — |
-| R-H02 | Record operational expense with authorized actor | OPEN | — |
-| R-H03 | Cash ledger lists incoming and outgoing entries | OPEN | — |
-| R-H04 | Opening balance requires Owner reconciliation | OPEN | — |
+| R-H02 | Record operational expense with authorized actor | VERIFIED | `v4/workspace.mjs`, `tests/v4.test.mjs` — full schema four-role API test #297 denies worker expense write, accepts Owner and persists actor via SQL/audit batch. See batch 03. |
+| R-H03 | Cash ledger lists incoming and outgoing entries | VERIFIED | `v4/cash-ledger.mjs`, `tests/cash-ledger.test.mjs` — source #18, #20 verifies incoming 5000, outgoing 30000, excludes noncash usage; 100-row preview does not truncate totals. See batch 03. |
+| R-H04 | Opening balance requires Owner reconciliation | VERIFIED | `v4/cash-ledger.mjs`, `tests/cash-ledger.test.mjs` — source #18 rejects non-Owner, requires explicit confirmed opening, duplicate opening conflicts, DB immutability. See batch 03. |
 | R-H05 | Gross turnover totals use verified records | OPEN | — |
 | R-H06 | Net profit uses approved recognized costs | OPEN | — |
-| R-H07 | Owner income reflects approved allocation | OPEN | — |
-| R-H08 | Worker earnings reflect approved allocation | OPEN | — |
+| R-H07 | Owner income reflects approved allocation | VERIFIED | `v4/migrations/0027_worker_handoffs.sql`, `tests/v4.test.mjs`, `tests/worker-handoff.test.mjs` — #297 Owner 6000 on 15000 principal, #311 transfer owner 60500 on 100500 including fee. See batch 03. |
+| R-H08 | Worker earnings reflect approved allocation | VERIFIED | `v4/workspace.mjs`, `tests/v4.test.mjs`, `tests/worker-handoff.test.mjs` — #297 personal settlement 9000 and hides Owner share; #311 recipient worker 40000, retained fee not allocated to worker. See batch 03. |
 | R-H09 | Seller income reflects approved policy | OPEN | — |
 | R-H10 | Product unit cost has controlled edit access | OPEN | — |
 | R-H11 | Margin uses recorded approved cost | OPEN | — |
-| R-H12 | Normal worker allocation is 60 percent | OPEN | — |
-| R-H13 | Normal Owner allocation is 40 percent | OPEN | — |
-| R-H14 | Fadly to Rizki transfer allocates 40 percent to recipient | OPEN | — |
-| R-H15 | Fadly to Rizki transfer allocates 60 percent to Owner | OPEN | — |
-| R-H16 | Rizki to Fadly transfer allocates 40 percent to recipient | OPEN | — |
-| R-H17 | Rizki to Fadly transfer allocates 60 percent to Owner | OPEN | — |
-| R-H18 | Other transfer cases require approved policy rather than guessed splits | OPEN | — |
-| R-H19 | Non-joki fee is capped at approved Rp10000 | OPEN | — |
+| R-H12 | Normal worker allocation is 60 percent | VERIFIED | `v4/migrations/0027_worker_handoffs.sql`, `tests/v4.test.mjs` — #295 14999 gross -> 8999 worker (integer floor), full schema #297 15000 -> 9000. See batch 03. |
+| R-H13 | Normal Owner allocation is 40 percent | VERIFIED | `v4/migrations/0027_worker_handoffs.sql`, `tests/v4.test.mjs` — #295 14999 -> 6000 Owner residual, full schema #297 15000 -> 6000. See batch 03. |
+| R-H14 | Fadly to Rizki transfer allocates 40 percent to recipient | VERIFIED | `v4/worker-handoff.mjs`, `tests/worker-handoff.test.mjs` — #311 Fadly-to-Rizki fixture actual API handoff and full migration settlement recipient 40000 on 100000 principal. See batch 03. |
+| R-H15 | Fadly to Rizki transfer allocates 60 percent to Owner | VERIFIED | `v4/worker-handoff.mjs`, `tests/worker-handoff.test.mjs` — #311 Fadly-to-Rizki actual DB Owner receives 60500 on 100500 gross, including separate 500 fee. See batch 03. |
+| R-H16 | Rizki to Fadly transfer allocates 40 percent to recipient | VERIFIED | `v4/worker-handoff.mjs`, `tests/worker-handoff.test.mjs` — #311 reverse Rizki-to-Fadly API handoff then completed DB settlement recipient 40000 on 100000. See batch 03. |
+| R-H17 | Rizki to Fadly transfer allocates 60 percent to Owner | VERIFIED | `v4/worker-handoff.mjs`, `tests/worker-handoff.test.mjs` — #311 reverse transfer actual DB Owner 60000 on 100000. See batch 03. |
+| R-H18 | Other transfer cases require approved policy rather than guessed splits | BLOCKED | Current handoff engine applies 40% to other joki pairs too (full schema #311). Verify whether Owner approval explicitly covers all pairs; do not invent or change policy or historical settlements. See batch 03. |
+| R-H19 | Non-joki fee is capped at approved Rp10000 | VERIFIED | `v4/migrations/0027_worker_handoffs.sql`, `tests/direct-checkout.test.mjs` — full-schema direct checkout #135/136 (named direct checkout test) asserts non-joki settlement 10000 worker on 150500 invoice; SQL MIN(10000,base_amount). See batch 03. |
 | R-H20 | Join Seller fee uses explicit Owner setting | OPEN | — |
-| R-H21 | Rp500 invoice fee is recorded separately | OPEN | — |
+| R-H21 | Rp500 invoice fee is recorded separately | VERIFIED | `v4/direct-checkout.mjs`, `tests/direct-checkout.test.mjs` — named direct checkout test checks one Rp500 charge per group and actual separate ledger fee_received=500, base=150000, fee_refunded=0. See batch 03. |
 | R-H22 | Commission basis requires verified policy | OPEN | — |
-| R-H23 | Commission rounding preserves total | OPEN | — |
+| R-H23 | Commission rounding preserves total | VERIFIED | `v4/migrations/0003_operations.sql`, `v4/migrations/0027_worker_handoffs.sql`, `tests/v4.test.mjs` — #295 14999=8999+6000, #297 current schema normal share balances; #311 transfer 100500=40000+60500. See batch 03. |
 | R-H24 | Commission snapshot is immutable after settlement | OPEN | — |
-| R-H25 | Duplicate commission is blocked | OPEN | — |
+| R-H25 | Duplicate commission is blocked | VERIFIED | `tests/v4.test.mjs`, `tests/commission-ledger-guards.test.mjs` — #295 repeated completed transition leaves exactly one settlement; #114 duplicate settlement primary key rejected. No claim of candidate immutability activation. See batch 03. |
 | R-H26 | Transfer records reason and assignment history | OPEN | — |
 | R-H27 | Transfer notifies affected authorized actors | OPEN | — |
 | R-H28 | Transfer updates Discord access consistently | OPEN | — |
-| R-H29 | Payout request can be submitted within available balance | OPEN | — |
+| R-H29 | Payout request can be submitted within available balance | VERIFIED | `v4/workspace.mjs`, `tests/v4.test.mjs` — #297 rejects request 9001 against earnings 9000; accepts 8000; rejects additional 1001 while pending; paid leaves available 1000. See batch 03. |
 | R-H30 | Owner approves or rejects payout | OPEN | — |
-| R-H31 | Duplicate payout is blocked | OPEN | — |
-| R-H32 | Payout history is scoped and auditable | OPEN | — |
-| R-H33 | Refund requires Owner decision and recorded amount | OPEN | — |
+| R-H31 | Duplicate payout is blocked | VERIFIED | `v4/workspace.mjs`, `tests/v4.test.mjs` — #297 rejects repeated approval, payment before approval, repeated paid transition and keeps available balance 1000. See batch 03. |
+| R-H32 | Payout history is scoped and auditable | PARTIAL | Scoped payout history and balances now use one statement; local SQLite module 6/6 passed. Exact-head integration and complete audit-history evidence pending. See batch 03. |
+| R-H33 | Refund requires Owner decision and recorded amount | VERIFIED | `tests/v4.test.mjs`, `tests/direct-payment-correction-candidate.test.mjs` — full schema role test denies management refund, Owner writes 20000 refund; direct correction accepts explicit confirmed overpayment refund. See batch 03. |
 | R-H34 | Partial refund preserves original receipt | OPEN | — |
-| R-H35 | Full refund cannot exceed eligible verified amount | OPEN | — |
+| R-H35 | Full refund cannot exceed eligible verified amount | VERIFIED | `tests/v4.test.mjs` — #297 repeated refund denied, completed refund beyond remaining balance rejected; original verified receipt amount and cancellation/refund totals asserted. See batch 03. |
 | R-H36 | Installment records actual partial payments | OPEN | — |
 | R-H37 | Underpayment remains due until settled | OPEN | — |
 | R-H38 | Overpayment is recorded for Owner resolution | OPEN | — |
@@ -317,10 +317,10 @@ Candidate evidence locations (inspect before assigning individual status): v4/ca
 | R-H41 | Approved investor distribution uses 70/25/5 only on verified basis | OPEN | — |
 | R-H42 | Return-of-capital stops when approved principal is repaid | OPEN | — |
 | R-H43 | Historic finance is preserved across Fresh Start | OPEN | — |
-| R-H44 | Reconciliation detects duplicate/missing references | OPEN | — |
-| R-H45 | Daily financial report uses ledger data | OPEN | — |
-| R-H46 | Monthly financial report uses ledger data | OPEN | — |
-| R-H47 | Annual financial report uses ledger data | OPEN | — |
+| R-H44 | Reconciliation detects duplicate/missing references | VERIFIED | `v4/cash-ledger.mjs`, `tests/cash-ledger.test.mjs` — #19 duplicate historical references block close; #20 reports missing reference and normalized duplicate references without truncating totals. Missing-reference count applies after opening. See batch 03. |
+| R-H45 | Daily financial report uses ledger data | VERIFIED | `v4/workspace.mjs`, `tests/annual-report.test.mjs` — #3 daily WIB report reads actual persisted expense 2000, #4 invalid dates rejected. See batch 03. |
+| R-H46 | Monthly financial report uses ledger data | VERIFIED | `v4/workspace.mjs`, `tests/annual-report.test.mjs` — #2 WIB month boundaries, #3 real schema monthly actual expenses and cash dates. See batch 03. |
+| R-H47 | Annual financial report uses ledger data | VERIFIED | `v4/workspace.mjs`, `tests/annual-report.test.mjs` — #3 real schema annual counts/expenses, year boundary exclusion, Owner-only finance, no mutation. See batch 03. |
 | R-H48 | CSV/XLSX/PDF export respects finance scope | OPEN | — |
 | R-H49 | Finance audit trail preserves actor action and timestamp | OPEN | — |
 
@@ -474,3 +474,9 @@ Candidate evidence locations (inspect before assigning individual status): tests
 15 additional scoped criteria individually verified from exact main `af1bc0ec2a517c61d2c31b5c547b89f13bea2bfc` [build/source/Chromium](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47568260593/job/145824909248) and [security](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47568260593/job/145824909133), both SUCCESS; 304/304 source tests and Pages deployment passed. Batch 01 parser is now fully CI-confirmed. Counts: 28 VERIFIED, 1 PARTIAL, 344 OPEN. These are implementation/isolated acceptance statuses, not production certification. Schema28 payment corrections are isolated; Cloudflare cutover still blocked by exact-binding financial backup evidence.
 
 New changes: fail closed when a persisted checkout replay has wrong SKU, quantity, duplicate or blank order ID, rather than only testing row count. Node 22.16.0 local helper tests 6/6 PASS; exact source blob `d97d1d0386df843891f6953f7adca240e3aa33a9`, test blob `69cf8f055ad6d5f4704669af67d4a982f5710f83`. Added API integration regression for a same-length mismatched checkout projection and a concurrent two-device cart revision conflict regression; full integrated CI on the new SHA pending. No business terms, fees, schema, environment, or maintenance changed. No deployment bypass.
+
+## Batch 03 — finance and payout, 2026-12-06 WIB
+
+23 additional isolated criteria accepted using exact baseline `6b3082fbe37da9c68f1320f87127d9d63f94556c` [source/build/Chromium SUCCESS](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47568717516/job/145826349130), [security SUCCESS](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47568717516/job/145826349389), 312/312 source tests. Counts: 51 VERIFIED, 2 PARTIAL, 1 BLOCKED, 319 OPEN. These are evidence reviews of existing implementation, not new feature implementations or production certification. H18 policy scope requires Owner confirmation; existing broader handoff behavior not modified. Schema28 acceptance remains isolated.
+
+New implementation: payout history and balance now read from one SQLite statement rather than three sequential reads; preserves authorization, response shape, cursor and 50-item pagination, includes approved pending reservations, excludes rejected payouts, does not conceal negative historical balances or private references. Node 22.16.0 local isolated SQLite module suite 6/6 PASS. Tested source blob `99620baf1a3162e9570e655aabaf637d0355c492`, test blob `0bf1c77efca75944b24e9266ce5448dc0637631b`. Integration with workspace awaits exact new-head CI. No schema, financial data, business terms, production settings or maintenance changed. Previous Cloudflare gate remains blocked by binding-matched financial backup evidence.
