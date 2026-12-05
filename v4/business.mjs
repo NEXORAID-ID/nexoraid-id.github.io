@@ -56,15 +56,20 @@ export async function rateLimit(db,id,t=now()){
  if(t%60<3)await db.prepare('DELETE FROM api_rate_limits WHERE bucket<?').bind(bucket-120).run();
  return Boolean(x.meta.changes);
 }
-export async function business({p,m,url,user,env,readBody,r}){
- const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
- if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled),...(owner?{inventory_enabled:enabled}:{})});}
- if(p==='/api/business/notifications'&&get){
-  const roleScope=staff?"(a.target_id IN (SELECT id FROM orders) OR a.target_id IN (SELECT id FROM support_cases))":user.role==='worker'?"(a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true'?"":" OR status='requested'")+") OR a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))":"(a.target_id IN (SELECT id FROM orders WHERE customer_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))";
+function notificationScope(user,exclusive){
+ const staff=['owner','management'].includes(user.role),owner=user.role==='owner';
+  const roleScope=staff?"(a.target_id IN (SELECT id FROM orders) OR a.target_id IN (SELECT id FROM support_cases))":user.role==='worker'?"(a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(exclusive?"":" OR status='requested'")+") OR a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))":"(a.target_id IN (SELECT id FROM orders WHERE customer_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))";
   // A former assignee receives only the handoff event, not subsequent order activity.
   const outgoing=user.role==='worker'?" OR (a.action='order:handoff' AND EXISTS(SELECT 1 FROM order_worker_handoffs h WHERE h.order_id=a.target_id AND h.created_at=a.created_at AND h.actor_id=a.actor_id AND h.from_worker=?))":"";
   const scope='('+roleScope+outgoing+')'+(staff?'':" AND a.action<>'support:escalate'")+(owner?'':" AND a.action NOT LIKE 'payment:proof_consumed:%' AND a.action NOT LIKE 'finance:%'");
   const args=staff?[]:user.role==='worker'?[user.id,user.id,user.id,user.id,user.id]:[user.id,user.id];
+ return {scope,args};
+}
+export async function business({p,m,url,user,env,readBody,r}){
+ const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
+ if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled),...(owner?{inventory_enabled:enabled}:{})});}
+ if(p==='/api/business/notifications'&&get){
+  const {scope,args}=notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true');
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
   const seen=last?.last_id??0;
   const rows=(await db.prepare('SELECT a.id,a.action,a.target_id,a.created_at FROM audit_events a WHERE '+scope+' ORDER BY a.id DESC LIMIT 50').bind(...args).all()).results;
@@ -74,8 +79,10 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');
-  const latest=(await db.prepare('SELECT COALESCE(MAX(id),0) AS n FROM audit_events').first()).n;
-  await db.prepare('INSERT INTO notification_reads VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id)').bind(user.id,Math.min(latest,b.last_id)).run();return json({ok:true});
+  const {scope,args}=notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true');
+  // Advance only through an actually visible event at or below the submitted
+  // cursor. The company-wide audit sequence is never a buyer's read boundary.
+  await db.prepare('INSERT INTO notification_reads(user_id,last_id) SELECT ?,COALESCE(MAX(a.id),0) FROM audit_events a WHERE '+scope+' AND a.id<=? ON CONFLICT(user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id)').bind(user.id,...args,b.last_id).run();return json({ok:true});
  }
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
