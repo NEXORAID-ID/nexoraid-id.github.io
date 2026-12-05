@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 182 T, 37 B, 0 C, 154 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 221 T, 37 B, 0 C, 115 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -13,22 +13,22 @@ Source navigation: web: v4/worker-dispatch.mjs, v4/worker-handoff.mjs, v4/worksp
 | A01 | Absensi ON dashboard | U | — |
 | A02 | Absensi OFF dashboard | U | — |
 | A03 | Panel absensi Discord | U | — |
-| A04 | Tombol ON Discord | U | — |
-| A05 | Tombol OFF Discord | U | — |
+| A04 | Tombol ON Discord | T | tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: worker confirms ON through authenticated bot actor API (Discord panel interaction not live). |
+| A05 | Tombol OFF Discord | T | tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: worker confirms OFF through authenticated bot actor API (Discord panel interaction not live). |
 | A06 | Sinkronisasi status web–Discord | U | — |
 | A07 | Validasi role penjoki | T | `v4/membership.mjs`; 35589c8 / CI 47548010770: membership failure and wrong role fail closed without granting worker. Isolated scope only. |
 | A08 | Pengecualian akun suspended | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: assignable workers are staff-scoped and exclude suspended, management and self. Isolated scope only. |
-| A09 | Deteksi available | U | — |
+| A09 | Deteksi available | T | tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: worker default OFF, ON required for dispatch and canonical ON. |
 | A10 | Deteksi busy per tiket | U | — |
 | A11 | Kapasitas per penjoki | U | — |
 | A12 | Random assignment eligible | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment. Isolated scope only. |
 | A13 | Load balancing | U | — |
-| A14 | Antrean order lunas | U | — |
+| A14 | Antrean order lunas | T | v4/operations.mjs; website CI 47552637881 (330/330): counts active claims, paid queue and overdue only, not historical orders. Isolated scope. |
 | A15 | Dispatch ketika kembali ON | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: OFF leaves backlog, new ON worker receives next ticket without stealing assigned work. Isolated scope only. |
 | A16 | Atomic assignment dan pencegahan duplikat | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: SQLite dispatch skips twenty self-assignment-only orders and rejects conflicting ticket identity. Isolated scope only. |
 | A17 | OFF tidak membatalkan assignment | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: OFF leaves backlog, new ON worker receives next ticket without stealing assigned work. Isolated scope only. |
 | A18 | Recovery assignment restart | U | — |
-| A19 | Riwayat distribusi dan audit | U | — |
+| A19 | Riwayat distribusi dan audit | T | v4/worker-dispatch.mjs; website CI 47552637881 (330/330): dispatch bounds live membership checks across queued orders and rechecks presence time at write. Isolated scope. tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: one automatic invoice audit and concurrent dispatch exactly once. |
 
 ## B — Website, akun dan katalog (24)
 
@@ -40,7 +40,7 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 | B02 | Navbar dan footer | U | — |
 | B03 | Login Discord OAuth PKCE | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public OAuth entry requires the exact trusted redirect, PKCE and both scopes. Isolated scope only. |
 | B04 | Login nonmember | T | `tests/portal-backend-e2e.mjs`; 35589c8 / CI 47548010770: Portal backend E2E passed: nonmember OAuth fixture, checkout before joining, persistent D1/outbox, replay, invite, synthetic join and machine lease/ACK. Isolated only. |
-| B05 | Redirect beranda setelah login | U | — |
+| B05 | Redirect beranda setelah login | T | tests/portal-backend-e2e.mjs; website CI 47552637881: each role OAuth callback returns to storefront /. Synthetic Discord/payment only. |
 | B06 | Session persisten | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: refresh HTTP route extends a live verified session and updates secure cookie. Isolated scope only. |
 | B07 | Logout aman | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: logout is idempotent during maintenance, even with an expired token. Isolated scope only. |
 | B08 | Profil pengguna | U | — |
@@ -48,14 +48,14 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 | B10 | Registrasi dan approval Seller | T | `v4/seller-overview.mjs; v4/worker.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions. Related isolated evidence only; live/full item acceptance remains pending. |
 | B11 | Katalog GTA Legacy | U | — |
 | B12 | Katalog GTA Enhanced | U | — |
-| B13 | Katalog layanan nonjoki | U | — |
+| B13 | Katalog layanan nonjoki | T | catalog.js; website CI 47552637881 (330/330): new digital catalog preserves fixed variant pricing and blocks unverified products. Isolated scope. |
 | B14 | Kategori produk | U | — |
 | B15 | Subkategori produk | T | `src/integrations/liveCatalog.js`; efd2fb2 / CI 47552434297: subcategory search and multi-term query preserve canonical direct catalog URL. Related isolated evidence only; live/full item acceptance remains pending. |
 | B16 | Varian SKU | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: reject malformed cart identities and duplicate SKUs. Isolated scope only. |
 | B17 | Pencarian katalog | T | `catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): search matches detail content, multi-word queries, and category together. Related isolated evidence only; live/full item acceptance remains pending. |
 | B18 | Filter dan sorting | T | `catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): pagination clamps malformed and out-of-range pages without dropping records. Related isolated evidence only; live/full item acceptance remains pending. |
 | B19 | Detail produk | T | `catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): catalog records have unique stable routes and complete order information. Related isolated evidence only; live/full item acceptance remains pending. |
-| B20 | Pengelolaan gambar produk | T | Candidate schema v4/candidates/catalog-product-images.sql; v4/catalog-product-images.mjs and portal-catalog-images.mjs; 1f68665 / CI 47551473342 passes actual isolated Worker upload, authorization, replacement/removal, public read and quota. Dashboard lazy module implemented; live browser upload and rollout/backup approval remain pending. |
+| B20 | Pengelolaan gambar produk | T | v4/catalog-product-images.mjs, portal-catalog-images.mjs and candidate SQL; real local D1 CI 47566237892: 15 image checks (concurrent CAS, byte integrity, revision, privacy, maintenance); website 47566429950: flag-on Owner browser upload, preview, replace, remove and mobile layout. Actual approved rollout and production backup remain pending. |
 | B21 | Pengelolaan produk dan status aktif | T | `live-catalog.js`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): Live catalogue merges authoritative prices, excludes disabled items and removes stale monetary details. Related isolated evidence only; live/full item acceptance remains pending. |
 | B22 | Harga jual dan promo | T | `v4/business.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): public promo listing requires fresh scheduled valid active policies. Related isolated evidence only; live/full item acceptance remains pending. |
 | B23 | Stok dan kuota produk | T | `v4/catalog-inventory.mjs`; 35589c8 / CI 47548010770: finite catalog stock candidate reserves, prevents oversell, consumes on completion and releases on cancellation. Isolated scope only. |
@@ -67,9 +67,9 @@ Source navigation: web: v4/customer.mjs, v4/shared-cart.mjs, v4/operations.mjs, 
 
 | ID | Requirement | State | Exact evidence / blocker |
 |---|---|---|---|
-| C01 | Add to cart | U | — |
+| C01 | Add to cart | T | tests/portal-backend-e2e.mjs; website CI 47552637881: customer addCart and checkout using real isolated Worker. Synthetic Discord/payment only. |
 | C02 | Buy Now | U | — |
-| C03 | Edit kuantitas | U | — |
+| C03 | Edit kuantitas | T | v4/portal-core.mjs; website CI 47552637881 (330/330): edited synchronized cart saves against same revision. Isolated scope. |
 | C04 | Hapus item | U | — |
 | C05 | Keranjang lintas perangkat | T | `v4/shared-cart.mjs`; 35589c8 / CI 47548010770: same cart from another device or reload reuses revision. Isolated scope only. |
 | C06 | Revision keranjang server | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: shared cart checkout rejects a concurrent revision edit before creating any records. Isolated scope only. |
@@ -86,15 +86,15 @@ Source navigation: web: v4/customer.mjs, v4/shared-cart.mjs, v4/operations.mjs, 
 | C17 | Invoice otomatis | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment. Isolated scope only. |
 | C18 | Nomor invoice unik | U | — |
 | C19 | QRIS static resmi | B | Verify actual official QRIS and transfer UAT; no real transfer performed. |
-| C20 | Upload bukti pembayaran | U | — |
-| C21 | Penyimpanan bukti privat | U | — |
-| C22 | Validasi nominal pembayaran | U | — |
+| C20 | Upload bukti pembayaran | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy. Synthetic Discord/payment only. |
+| C21 | Penyimpanan bukti privat | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy. Synthetic Discord/payment only. |
+| C22 | Validasi nominal pembayaran | T | v4/operations.mjs; website CI 47552637881 (330/330): receipt cap protects installments and malformed refund history. Isolated scope. |
 | C23 | Owner verifikasi pembayaran | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment. Isolated scope only. |
 | C24 | Owner tolak bukti | T | web v4/workspace.mjs; bot src/services/webOwnerOrderControls.js, 7e5a723 / CI 47549979357: owner modal exact revision rejection. |
 | C25 | Revisi bukti saat review | T | web v4/ticket-queue.mjs, e709acf / CI 47550027842: canonical revision rejection and resubmission; bot 7e5a723 / CI 47549979357: stale modal denied. |
 | C26 | Cicilan dan pembayaran sebagian | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: receipt cap protects installments and malformed refund history. Isolated scope only. |
-| C27 | Kekurangan pembayaran wajib lunas | U | — |
-| C28 | Kelebihan bayar dicatat | U | — |
+| C27 | Kekurangan pembayaran wajib lunas | T | v4/operations.mjs; website CI 47552637881 (330/330): finance integration denies cancellation after a partial receipt arrives; fee trial actual installments. Isolated scope. |
+| C28 | Kelebihan bayar dicatat | T | v4/workspace.mjs; website CI 47552637881 (330/330): fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Isolated scope. |
 | C29 | Status order pending hingga terminal | U | — |
 | C30 | Riwayat status | U | — |
 | C31 | Pembatalan sesuai kebijakan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: finance integration denies cancellation after a partial receipt arrives. Isolated scope only. |
@@ -114,7 +114,7 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D05 | Owner pengelolaan pengguna | U | — |
 | D06 | Owner pengelolaan penjoki dan seller | T | `v4/seller-overview.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions. Related isolated evidence only; live/full item acceptance remains pending. |
 | D07 | Owner pengaturan operasional | U | — |
-| D08 | Management monitoring pesanan | U | — |
+| D08 | Management monitoring pesanan | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Five-role browser backend E2E: management quote and role-scoped order lifecycle. Synthetic Discord/payment only. |
 | D09 | Management monitoring absensi | U | — |
 | D10 | Management statistik pekerjaan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: dashboard activity separates worker jobs and private purchases and scopes buyer counters. Isolated scope only. |
 | D11 | Management monitoring tiket | U | — |
@@ -125,21 +125,21 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D16 | Penjoki penghasilan dan payout | T | `v4/payout-overview.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
 | D17 | Penjoki pelaporan kendala | U | — |
 | D18 | Seller profil dan status | T | `v4/seller-overview.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller sees only own invoices, verified totals and latest enrollment. Related isolated evidence only; live/full item acceptance remains pending. |
-| D19 | Seller katalog layanan | U | — |
+| D19 | Seller katalog layanan | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Seller authenticated shop navigation and checkout; not resale attribution. Synthetic Discord/payment only. |
 | D20 | Seller riwayat transaksi | T | `v4/seller-overview.mjs`; 35589c8 / CI 47548010770: seller sees only own invoices, verified totals and latest enrollment. Isolated scope only. |
 | D21 | Seller statistik penjualan | B | Resale attribution policy and actual sales ledger missing. |
 | D22 | Seller komisi dan payout sesuai policy | B | Seller earnings/payout policy not approved. |
 | D23 | Customer profil | U | — |
-| D24 | Customer order aktif dan riwayat | U | — |
-| D25 | Customer tracking dan invoice | U | — |
+| D24 | Customer order aktif dan riwayat | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Independent customer isolation: order list, dashboard, detail, finance, ticket, timeline, collaboration, cancellation and CSV. Synthetic Discord/payment only. |
+| D25 | Customer tracking dan invoice | T | tests/portal-backend-e2e.mjs; website CI 47552637881: customer request and receipt, personal Discord ticket link after synthetic join. Synthetic Discord/payment only. |
 | D26 | Customer upload bukti dan refund history | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): order timeline exposes refund amounts and payment references only to buyer and Owner. Related isolated evidence only; live/full item acceptance remains pending. |
-| D27 | Customer bantuan dan link tiket | U | — |
+| D27 | Customer bantuan dan link tiket | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Support and review acceptance passed: browser forms, role privacy, duplicate prevention and persisted resolution; personal ticket link verified. Synthetic Discord/payment only. |
 | D28 | Global search sesuai role | T | `v4/portal-core.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): portal search normalizes accents and finds multiword catalog entries. Related isolated evidence only; live/full item acceptance remains pending. |
 | D29 | Filter dan pagination | U | — |
-| D30 | Kalender jadwal operasional | U | — |
+| D30 | Kalender jadwal operasional | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Calendar acceptance passed: actual plan create/update, WIB, five-role scope and search, forbidden edits. Synthetic Discord/payment only. |
 | D31 | Loading empty error state | U | — |
 | D32 | Toast dan dialog konfirmasi | U | — |
-| D33 | Responsive mobile tablet desktop | U | — |
+| D33 | Responsive mobile tablet desktop | T | tests/browser.mjs; website CI 47552637881 (330/330): Chromium responsive role menu checks at 320, 390, 768, 1024 and 1440 px. Isolated scope. |
 | D34 | Dark mode dan aksesibilitas | U | — |
 | D35 | PWA installable dan fallback offline | U | — |
 
@@ -149,8 +149,8 @@ Source navigation: web: v4/ticket-queue.mjs, v4/ticket-lifecycle.mjs, v4/ticket-
 
 | ID | Requirement | State | Exact evidence / blocker |
 |---|---|---|---|
-| E01 | Auto-ticket dari checkout | U | — |
-| E02 | Tiket setelah join terverifikasi | U | — |
+| E01 | Auto-ticket dari checkout | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Portal backend E2E passed: persistent D1/outbox, synthetic join and machine lease/ACK. Synthetic Discord/payment only. |
+| E02 | Tiket setelah join terverifikasi | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Portal backend E2E passed: nonmember checkout before joining, invite, synthetic join and machine lease/ACK. Synthetic Discord/payment only. |
 | E03 | Satu customer satu tiket aktif | U | — |
 | E04 | Beberapa order satu tiket | U | — |
 | E05 | Satu embed per order | U | — |
@@ -270,10 +270,10 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H01 | Buku kas pemasukan | T | `v4/cash-ledger.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): cash reconciliation reads a single snapshot; preview limits never truncate totals. Related isolated evidence only; live/full item acceptance remains pending. |
 | H02 | Buku kas pengeluaran | T | `v4/cash-ledger.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): cash reconciliation reads a single snapshot; preview limits never truncate totals. Related isolated evidence only; live/full item acceptance remains pending. |
 | H03 | Opening cash | T | `v4/cash-ledger.mjs`; 35589c8 / CI 47548010770: cash ledger excludes noncash supplier usage and protects opening balance. Isolated scope only. |
-| H04 | Omzet kotor | U | — |
+| H04 | Omzet kotor | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Report acceptance passed: real isolated settlement totals, owner-only finance and XLSX/PDF export. Synthetic Discord/payment only. |
 | H05 | Laba bersih dengan biaya lengkap | B | Actual costs and reconciled net profit missing. |
-| H06 | Pendapatan Owner | U | — |
-| H07 | Pendapatan penjoki | U | — |
+| H06 | Pendapatan Owner | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Report acceptance passed: real isolated settlement totals and Owner-only finance. Synthetic Discord/payment only. |
+| H07 | Pendapatan penjoki | T | v4/payout-overview.mjs; website CI 47552637881 (330/330): payout balance and paginated requests are one consistent, role-scoped read. Isolated scope. |
 | H08 | Pendapatan Seller resale | B | Official resale attribution and earned revenue rules missing. |
 | H09 | Harga modal produk | U | — |
 | H10 | Harga modal per order | U | — |
@@ -330,13 +330,13 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/operations.mjs; bot
 | I05 | Management batas finansial | T | Cross-repo finance UAT 47549078047 enforces Management denial at 1263a23. |
 | I06 | Penjoki data assignment sendiri | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: A74 denies cross-worker status updates and stale roles. Isolated scope only. |
 | I07 | Seller isolasi akun | T | `v4/seller-overview.mjs`; 35589c8 / CI 47548010770: seller sees only own invoices, verified totals and latest enrollment. Isolated scope only. |
-| I08 | Customer isolasi order | U | — |
+| I08 | Customer isolasi order | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Independent customer isolation: order list, dashboard, detail, finance, ticket, timeline, collaboration, cancellation and CSV. Synthetic Discord/payment only. |
 | I09 | Exact guild role verification | T | `v4/membership.mjs`; 35589c8 / CI 47548010770: stage 05 every verified staff role requires its exact Discord role without elevating an ungranted customer. Isolated scope only. |
 | I10 | Pencegahan spoof role | T | `src/utils/ownerPolicy.js`; a855955 / CI 47547917225: canonical Owner role and both explicit IDs are recognized without elevating similarly named roles. Isolated scope only. |
 | I11 | Account suspension | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: A65 owner suspends account; old sessions and OAuth/bot access denied until reactivation. Isolated scope only. |
 | I12 | Session revocation | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: session authorization rechecks revocation and role change after asynchronous Discord lookup. Isolated scope only. |
 | I13 | Session refresh role check | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: refresh HTTP route refuses unavailable or revoked Discord role without prolonging expiry. Isolated scope only. |
-| I14 | CSRF Origin validation | U | — |
+| I14 | CSRF Origin validation | T | v4/worker.mjs; website CI 47552637881 (330/330): cross-origin logout cannot revoke token; refresh HTTP route respects origin and maintenance before Discord or database writes. Isolated scope. |
 | I15 | OAuth PKCE dan state | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public OAuth entry requires the exact trusted redirect, PKCE and both scopes. Isolated scope only. |
 | I16 | Machine key terpisah actor key | T | `src/integrations/webTicketApi.js`; a855955 / CI 47547917225: machine queue uses separate key, fixed origin and no actor. Isolated scope only. |
 | I17 | Credential rotation | B | Actual Owner-controlled key rotation unverified. |
@@ -345,10 +345,10 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/operations.mjs; bot
 | I20 | Secret history scan | U | — |
 | I21 | Public rate limit | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public edge limit denies excessive catalog and OAuth before DB or upstream. Isolated scope only. |
 | I22 | OAuth rate limit | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public edge limit denies excessive catalog and OAuth before DB or upstream. Isolated scope only. |
-| I23 | Bounded JSON parsing | U | — |
-| I24 | Attachment MIME struktur dan ukuran | U | — |
-| I25 | Attachment access control | U | — |
-| I26 | Content Security Policy | U | — |
+| I23 | Bounded JSON parsing | T | v4/worker.mjs; website CI 47552637881 (330/330): accept exact 4096-byte body; reject 4097 bytes. Isolated scope. |
+| I24 | Attachment MIME struktur dan ukuran | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy. Synthetic Discord/payment only. |
+| I25 | Attachment access control | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy. Synthetic Discord/payment only. |
+| I26 | Content Security Policy | T | v4/worker.mjs; website CI 47552637881 (330/330): HTML responses deny embedding and preserve existing CSP and cache policy. Isolated scope. |
 | I27 | Cache offline tanpa finansial | T | `v4/portal-sw.js`; 35589c8 / CI 47548010770: service worker only caches static offline shell and never intercepts API. Isolated scope only. |
 | I28 | Retention review | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: retention report counts old records without deleting or exposing contents. Isolated scope only. |
 | I29 | Audit before/after | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: role mutation is owner-only, revokes affected sessions and records before/after. Isolated scope only. |
@@ -376,7 +376,7 @@ Source navigation: web: .github/workflows/cloudflare-v4.yml, v4/scripts/fresh-st
 | J14 | Preservasi histori lama | U | — |
 | J15 | Encrypted external website backup | B | Production-derived encrypted external backup evidence required. |
 | J16 | Encrypted external bot backup | B | External bot backup receipt and key custody require verification. |
-| J17 | Attachment backup integrity | U | — |
+| J17 | Attachment backup integrity | T | v4/scripts/restore-check.py, finance-backup.py and tests/restore-check.test.py; D1 CI 47566429948: 17 restore tests passed incl independently compared image bytes, metadata, stock and same-size drift; production-derived restore remains separate blocker. |
 | J18 | Transcript backup integrity | U | — |
 | J19 | Independent backup readback | B | Source-derived independent backup verification missing. |
 | J20 | Isolated restore drill | T | `src/tests`; a855955 / CI 47547917225: restore drill validates real snapshot readback, preserves active data and removes scratch. Isolated scope only. |
@@ -417,21 +417,21 @@ Source navigation: web: tests/browser.mjs, tests/portal-backend-e2e.mjs, tests/d
 | K08 | Native dependency smoke | T | Bot mandatory release gate 47547917225 succeeded. |
 | K09 | Public link and asset checks | U | — |
 | K10 | Portal raw shell budget | T | `tests/browser.mjs`; 35589c8 / CI 47548010770: Portal raw shell bytes: 153343. Isolated only. |
-| K11 | Responsive 320px | U | — |
-| K12 | Responsive mobile | U | — |
-| K13 | Responsive tablet | U | — |
-| K14 | Responsive desktop | U | — |
+| K11 | Responsive 320px | T | tests/browser.mjs; website CI 47552637881 (330/330): actual responsive role dashboard checks at 320px. Isolated scope. |
+| K12 | Responsive mobile | T | tests/browser.mjs; website CI 47552637881 (330/330): actual responsive role dashboard checks at 390px. Isolated scope. |
+| K13 | Responsive tablet | T | tests/browser.mjs; website CI 47552637881 (330/330): actual responsive role dashboard checks at 768px. Isolated scope. |
+| K14 | Responsive desktop | T | tests/browser.mjs; website CI 47552637881 (330/330): actual responsive role dashboard checks at 1440px. Isolated scope. |
 | K15 | Five-role browser E2E | T | `tests/portal-backend-e2e.mjs`; 35589c8 / CI 47548010770: Five-role browser backend E2E passed. Isolated only. |
 | K16 | Revoked-session browser E2E | T | `tests/portal-backend-e2e.mjs`; 35589c8 / CI 47548010770: Revoked session browser E2E passed. Isolated only. |
 | K17 | Offline browser E2E | U | — |
 | K18 | Checkout replay E2E | T | `tests/portal-backend-e2e.mjs`; 35589c8 / CI 47548010770: Portal backend E2E passed: nonmember OAuth fixture, checkout before joining, persistent D1/outbox, replay. Isolated only. |
 | K19 | Concurrent inventory E2E | T | `v4/catalog-inventory.mjs`; 35589c8 / CI 47548010770: finite catalog stock candidate reserves, prevents oversell, consumes on completion and releases on cancellation. Isolated scope only. |
-| K20 | Payment correction E2E | U | — |
+| K20 | Payment correction E2E | T | tests/direct-payment-correction-candidate.test.mjs; website CI 47552637881 (330/330): schema 28 actual wrong transfers fixture and stale proof revision; isolated only. Isolated scope. |
 | K21 | Dispatch concurrency E2E | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: SQLite dispatch skips twenty self-assignment-only orders and rejects conflicting ticket identity. Isolated scope only. |
 | K22 | Permission snapshot contract | T | `v4/assignment-access-snapshot.mjs`; 35589c8 / CI 47548010770: permission snapshot includes all acknowledged orders, is scoped and read-only. Isolated scope only. |
 | K23 | Closure fence E2E | T | `tests/portal-backend-e2e.mjs`; 35589c8 / CI 47548010770: Closure fence E2E passed. Isolated only. |
 | K24 | Closure tombstone contract | T | `src/services/webTicketClosure.js`; a855955 / CI 47547917225: restart cancels only canonically tombstoned unfenced closure, without Discord effects. Isolated scope only. |
-| K25 | Worker handoff contract | U | — |
+| K25 | Worker handoff contract | T | tests/worker-handoff.test.mjs; website CI 47552637881 (330/330): owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker. Isolated scope. |
 | K26 | Payout and report regression | T | `v4/payout-overview.mjs and v4/financial-report.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
 | K27 | Cross-repo finance contract | T | Bot cross-repo finance UAT 47549078047 succeeded at 1263a23, website 35589c8. |
 | K28 | Cross-repo ticket contract | T | Bot cross-repo ticket UAT 47549078047 succeeded at 1263a23, website 35589c8. |
