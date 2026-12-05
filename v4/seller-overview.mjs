@@ -24,3 +24,16 @@ export async function sellerReviewQueue(db,user,after=''){
  WHERE u.id>? ORDER BY u.id LIMIT 51`).bind(after).all()).results;
  return {items:rows.slice(0,50),next:rows.length>50?rows[49].user_id:null};
 }
+
+// Enrollment approval is distinct from an Owner's general role administration.
+// The latest completed and paid enrollment must still match at commit time.
+export async function approveSellerEnrollment(db,actor,target,order,time){
+ if(actor.role!=='owner')return false;
+ const result=await db.batch([
+  db.prepare("UPDATE users SET role='seller' WHERE id=? AND role='customer' AND NOT EXISTS(SELECT 1 FROM management_grants WHERE user_id=users.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=users.id) AND NOT EXISTS(SELECT 1 FROM orders WHERE assigned_to=users.id AND status IN ('claimed','confirmed','processing')) AND EXISTS(SELECT 1 FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE o.id=? AND o.customer_id=users.id AND o.service_id='seller' AND o.status='completed' AND f.state='paid' AND o.id=(SELECT j.id FROM orders j WHERE j.customer_id=users.id AND j.service_id='seller' ORDER BY j.created_at DESC,j.id DESC LIMIT 1) AND NOT EXISTS(SELECT 1 FROM completed_refunds WHERE order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_refunds WHERE order_id=o.id) AND NOT EXISTS(SELECT 1 FROM receipt_refunds WHERE order_id=o.id AND kind='partial_cancel'))").bind(target,order),
+  db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'role:customer->seller',?,? WHERE changes()=1").bind(actor.id,target,time),
+  db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'seller:enrollment_approved',?,? WHERE changes()=1").bind(actor.id,order,time),
+  db.prepare('DELETE FROM sessions WHERE user_id=? AND changes()=1').bind(target)
+ ]);
+ return result[0].meta.changes===1;
+}
