@@ -1,3 +1,4 @@
+import {canonicalCartItems,matchesCartSnapshot} from './cart-shape.mjs';
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
@@ -9,10 +10,8 @@ import {inventoryEnabled,inventoryReady} from './catalog-inventory.mjs';
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(error,s=400)=>json({error},s);
 export function normalizeCart(items){
- if(!Array.isArray(items)||items.length<1||items.length>5)return null;
- const seen=new Set(),out=[];
- for(const x of items){if(!x||Object.keys(x).some(k=>!['service_id','quantity'].includes(k))||!services.some(s=>s.id===x.service_id&&s.orderable!==false)||seen.has(x.service_id)||!Number.isInteger(x.quantity)||x.quantity<1||x.quantity>99)return null;seen.add(x.service_id);out.push({service_id:x.service_id,quantity:x.quantity});}
- return out.sort((a,b)=>a.service_id.localeCompare(b.service_id));
+ const normalized=canonicalCartItems(items);
+ return normalized&&normalized.every(x=>services.some(s=>s.id===x.service_id&&s.orderable!==false))?normalized:null;
 }
 // All D1 order entry points share the same per-customer request namespace.
 async function legacyOrderId(customerId,key){
@@ -21,7 +20,7 @@ async function legacyOrderId(customerId,key){
 }
 export async function createCheckout({env,user,items,key,single=false,cartRevision}){
  const db=env.DB;
- items=normalizeCart(items);
+ items=canonicalCartItems(items);
  if(!items||typeof key!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(key)||single&&items.length!==1)return err('Layanan, jumlah atau ID permintaan tidak valid.');
  if(cartRevision!==undefined&&(single||typeof cartRevision!=='string'||cartRevision!==key||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(cartRevision)))return err('Revisi keranjang tidak valid.');
  const signature=JSON.stringify(items),legacyId=await legacyOrderId(user.id,key);
@@ -50,7 +49,7 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
   if(g){
    if(g.signature!==signature)return err('ID permintaan sudah digunakan untuk order lain.',409);
    const rows=(await db.prepare("SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.estimate,o.status,f.amount AS invoice_amount,f.state AS payment_state,EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AS direct_checkout,"+serviceFeeSQL+" AS service_fee FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id JOIN checkout_items i ON i.order_id=o.id WHERE i.checkout_id=? AND o.customer_id=? ORDER BY o.service_id").bind(g.id,user.id).all()).results;
-   if(rows.length!==items.length)throw Error('checkout_integrity');
+   if(!matchesCartSnapshot(rows,signature))throw Error('checkout_integrity');
    return response(g.id,rows,replayed);
   }
   // Existing single orders predate the shared registry. Preserve their ID and
@@ -60,7 +59,9 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
   if(items.length!==1||old.service_id!==items[0].service_id||old.quantity!==items[0].quantity)return err('ID permintaan sudah digunakan untuk order lain.',409);
   return response(old.id,[old],true,true);
  };
+ // Previously committed orders remain recoverable after catalogue retirement.
  const old=await replay();if(old)return old;
+ if(!normalizeCart(items))return err('Layanan atau jumlah tidak valid.');
  if(cartRevision!==undefined&&!sharedCartEnabled(env))return err('Keranjang akun belum tersedia.',503);
  if(inventoryEnabled(env)&&!await inventoryReady(db))return err('Inventory belum siap.',503);
  // Owner policy 2026-12-01: authenticated customers can order without guild membership.
