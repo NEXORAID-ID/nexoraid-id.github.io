@@ -274,7 +274,7 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='supplier:withdrawal'").get().n,1);
   // Archive only: use a new synthetic unpaid cancelled row and preserve its history.
   const archivedId=crypto.randomUUID();
-  db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,?,1,'Rp100.000',100000,'cancelled',?,?)").run(archivedId,ids.customer,at,at);
+  db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,?,1,'Rp100.000',100000,'cancelled',?,?)").run(archivedId,ids.customer,'gta-heist',at,at);
   assert.equal((await call('management','orders/'+archivedId+'/archive',{})).status,403);
   assert.equal((await call('customer','orders/'+archivedId+'/archive',{})).status,403);
   assert.equal((await call('owner','orders/'+archivedId+'/archive',{delete:true})).status,400);
