@@ -217,15 +217,18 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/business/distributions'&&post){
   if(await investorDistributionCandidateHold(db,env))return err('Distribusi ditahan: ledger Seller kandidat bukan dasar laba aktual yang disetujui.',409);
-  const b=await readBody(r),ref=str(b?.reference,4,80);
-  if(!uuid.test(b?.capital_id||'')||!integer(b?.profit)||!ref||!/^\d{4}-(0[1-9]|1[0-2])$/.test(b?.period||''))return err('Data distribusi tidak valid.');
-  const c=await db.prepare('SELECT c.amount-COALESCE(SUM(d.principal_return),0) AS remaining FROM investor_capital c LEFT JOIN investor_distributions d ON d.capital_id=c.id WHERE c.id=? AND EXISTS(SELECT 1 FROM investor_attestations a WHERE a.capital_id=c.id) GROUP BY c.id').bind(b.capital_id).first();
+  const b=await readBody(r),ref=str(b?.reference,4,80),period=reconciliationPeriod(b?.period);
+  if(!uuid.test(b?.capital_id||'')||!integer(b?.profit)||!ref||!period)return err('Data distribusi tidak valid.');
+  if(t<period.end)return err('Periode laba WIB belum berakhir.',409);
+  // Match the reconciliation preview: an unverified or mid-period capital
+  // receipt cannot be used to distribute an entire earlier month of profit.
+  const c=await db.prepare('SELECT c.amount-COALESCE(SUM(d.principal_return),0) AS remaining FROM investor_capital c LEFT JOIN investor_distributions d ON d.capital_id=c.id WHERE c.id=? AND c.created_at<=? AND EXISTS(SELECT 1 FROM investor_attestations a WHERE a.capital_id=c.id AND a.confirmed_at<?) GROUP BY c.id').bind(b.capital_id,period.start,period.end).first();
   const policy=c?.remaining===0?await db.prepare('SELECT investor_percent FROM investor_post_policies WHERE capital_id=?').bind(b.capital_id).first():null;
   const postShare=policy?.investor_percent>0?Math.floor(b.profit*policy.investor_percent/100):null;
   const split=c?.remaining===0&&postShare!==null?{owner_share:b.profit-postShare,investor_share:postShare,principal_return:0}:c&&splitInvestor(b.profit,c.remaining);if(!split)return err('Modal tidak aktif, belum diverifikasi perjanjiannya, atau sudah lunas.',409);
   const id=crypto.randomUUID();
   // A manually approved realized distributable profit, not an automatic claim on gross sales.
-  return record(db,db.prepare('INSERT INTO investor_distributions SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name IN (\'seller_earning_entries\',\'seller_payout_transfers\',\'seller_payout_receipts\')) AND NOT EXISTS(SELECT 1 FROM investor_distributions WHERE period=? OR reference=?) AND ?=(SELECT amount FROM investor_capital WHERE id=?)-(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=?)').bind(id,b.capital_id,b.period,b.profit,split.owner_share,split.investor_share,split.principal_return,ref,t,user.id,b.period,ref,c.remaining,b.capital_id,b.capital_id),user,'investor:distribution',id,t);
+  return record(db,db.prepare('INSERT INTO investor_distributions SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name IN (\'seller_earning_entries\',\'seller_payout_transfers\',\'seller_payout_receipts\')) AND NOT EXISTS(SELECT 1 FROM investor_distributions WHERE period>=? OR reference=?) AND EXISTS(SELECT 1 FROM investor_capital c JOIN investor_attestations a ON a.capital_id=c.id WHERE c.id=? AND c.created_at<=? AND a.confirmed_at<?) AND ?=(SELECT amount FROM investor_capital WHERE id=?)-(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=?)').bind(id,b.capital_id,b.period,b.profit,split.owner_share,split.investor_share,split.principal_return,ref,t,user.id,b.period,ref,b.capital_id,period.start,period.end,c.remaining,b.capital_id,b.capital_id),user,'investor:distribution',id,t);
  }
  return null;
 }

@@ -218,8 +218,22 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await call('owner','business/suppliers/'+supplier,{kind:'usage',amount:100000,reference:'use-02',note:'Purchase'})).status,200);
   assert.equal((await (await call('owner','business/suppliers')).json()).suppliers[0].balance,400000);
   assert.equal((await call('owner','business/investors',{name:'Test investor',amount:10000000,reference:'capital-01'})).status,400);
-  const cap=(await (await call('owner','business/investors',{name:'Test investor',amount:10000000,reference:'capital-01',agreement_reference:'signed-test-agreement',received_confirmed:true})).json()).id;
-  assert.equal((await call('owner','business/distributions',{capital_id:cap,period:'2026-11',profit:1000000,reference:'distribution-01'})).status,200);
+  // Model a real completed month for the historical synthetic investor, not
+  // a freshly received capital record falsely allocated to a prior month.
+  const realNow=Date.now, wib=new Date(realNow()+25200000);
+  const lastMonth=new Date(Date.UTC(wib.getUTCFullYear(),wib.getUTCMonth()-1,1)),month=lastMonth.toISOString().slice(0,7);
+  const beforeMonth=new Date(Date.UTC(lastMonth.getUTCFullYear(),lastMonth.getUTCMonth()-1,1)).toISOString().slice(0,7);
+  const currentMonth=wib.toISOString().slice(0,7);
+  const capitalStart=lastMonth.getTime()-25200000;
+  let cap;
+  try{
+   Date.now=()=>capitalStart-60000;
+   const received=await call('owner','business/investors',{name:'Test investor',amount:10000000,reference:'capital-01',agreement_reference:'signed-test-agreement',received_confirmed:true});
+   assert.equal(received.status,200);cap=(await received.json()).id;
+  }finally{Date.now=realNow;}
+  for(const invalidMonth of [beforeMonth,currentMonth])assert.equal((await call('owner','business/distributions',{capital_id:cap,period:invalidMonth,profit:1000000,reference:'distribution-invalid-'+invalidMonth})).status,409);
+  assert.equal((await call('owner','business/distributions',{capital_id:cap,period:month,profit:1000000,reference:'distribution-01'})).status,200);
+  assert.equal((await call('owner','business/distributions',{capital_id:cap,period:month,profit:1000000,reference:'distribution-repeat'})).status,409);
   const inv=await (await call('owner','business/investors')).json();assert.equal(inv.capital[0].returned,50000);assert.equal(inv.distributions[0].investor_share,250000);
   assert.equal((await call('customer','business/investors')).status,403);
   assert.equal((await call('owner','business/investors/post-policy',{capital_id:cap,investor_percent:0,agreement_reference:'signed-after-repayment',confirmed:true})).status,409);
