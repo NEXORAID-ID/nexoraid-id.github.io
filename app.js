@@ -523,7 +523,7 @@ function updateBasketSummary(){
  $('#basketSubtotal').textContent=money(sums.total);$('#basketFee').textContent=money(fee);
  $('#basketGrand').textContent=sums.needsQuote?'Menunggu penawaran':money(sums.total+fee);
  const all=$('#basketSelectAll');all.checked=eligible.length>0&&selected.length===eligible.length;all.indeterminate=selected.length>0&&selected.length<eligible.length;all.disabled=!eligible.length;
- $('#basketCopy').disabled=!selected.length;$('#basketClear').disabled=!basket.some(row=>!basketExcluded.has(row.id));const checkout=$('#basketCheckout');
+ $('#basketCopy').disabled=!selected.length;$('#basketClear').disabled=!selected.length;const checkout=$('#basketCheckout');
  checkout.disabled=!catalogue.live||!selected.length||selected.length>5;checkout.textContent='Checkout ('+selected.length+')';
  const reason=$('#basketCheckoutReason');reason.textContent=!catalogue.live?'Katalog belum terhubung. Muat ulang.':selected.length>5?'Pilih maksimal 5 layanan.':!selected.length?'Pilih layanan untuk checkout.':sums.needsQuote?'Termasuk layanan yang memerlukan penawaran.':'Siap checkout.';
 }
@@ -537,18 +537,18 @@ function renderBasket(){
  updateBasketSummary();
 }
 function persistBasket(){saveStore('nexoraid-basket',basket);updateBasketNav();renderBasket();}
-function setBasketQuantity(id,value){
+function setBasketQuantity(id,value,step){
  const row=basket.find(r=>r.id===id);if(!row)return;
  row.quantity=Number.isInteger(value)?Math.max(1,Math.min(99,value)):1;persistBasket();
  // Restore focus after replacing controls for keyboard and assistive technology.
- const field=$('[data-quantity="'+CSS.escape(id)+'"]');field?.focus({preventScroll:true});
+ if(step){const control=$('[data-step-id="'+CSS.escape(id)+'"][data-basket-step="'+step+'"]');if(control&&!control.disabled)control.focus({preventScroll:true});else $('[data-quantity="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});}
 }
 document.addEventListener('click',event=>{
  const fav=event.target.closest('[data-favorite]'),add=event.target.closest('[data-basket]'),rem=event.target.closest('[data-remove-basket]'),step=event.target.closest('[data-basket-step]');
  if(fav){const id=fav.dataset.favorite;if(!services.some(s=>s.id===id))return;favorites=favorites.includes(id)?favorites.filter(x=>x!==id):safeSelection([...favorites,id],services);const stored=saveStore('nexoraid-favorites',favorites);updateFavorites();if(!stored)showToast('Favorit hanya tersimpan pada halaman ini.');document.dispatchEvent(new Event('nexoraid-favorites'));}
  if(add)addBasket(add.dataset.basket,Number(add.dataset.quantity||1));
  if(rem){const id=rem.dataset.removeBasket;basket=basket.filter(r=>r.id!==id);basketExcluded.delete(id);persistBasket();}
- if(step){const id=step.dataset.stepId,row=basket.find(r=>r.id===id);if(row)setBasketQuantity(id,row.quantity+Number(step.dataset.basketStep));}
+ if(step){const id=step.dataset.stepId,row=basket.find(r=>r.id===id);if(row)setBasketQuantity(id,row.quantity+Number(step.dataset.basketStep),step.dataset.basketStep);}
 });
 $('#basketItems')?.addEventListener('change',event=>{
  const input=event.target,id=input.dataset.basketSelect;
@@ -557,7 +557,7 @@ $('#basketItems')?.addEventListener('change',event=>{
 });
 $('#basketSelectAll')?.addEventListener('change',event=>{for(const row of basket){if(basketHasUnavailable([row],services))continue;if(event.target.checked)basketExcluded.delete(row.id);else basketExcluded.add(row.id);}renderBasket();$('#basketSelectAll').focus({preventScroll:true});});
 $('#basketCheckout')?.addEventListener('click',()=>openMarketplaceCheckout(selectedBasket(),{fromBasket:true}));
-$('#basketClear')?.addEventListener('click',()=>{const ids=new Set(basket.filter(r=>!basketExcluded.has(r.id)).map(r=>r.id));if(!ids.size||!confirm('Hapus '+ids.size+' layanan dari keranjang?'))return;basket=basket.filter(r=>!ids.has(r.id));ids.forEach(id=>basketExcluded.delete(id));persistBasket();});
+$('#basketClear')?.addEventListener('click',()=>{const ids=new Set(selectedBasket().map(r=>r.id));if(!ids.size||!confirm('Hapus '+ids.size+' layanan dari keranjang?'))return;basket=basket.filter(r=>!ids.has(r.id));ids.forEach(id=>basketExcluded.delete(id));persistBasket();});
 $('#favoritesClear')?.addEventListener('click',()=>{favorites=[];saveStore('nexoraid-favorites',favorites);updateFavorites();showToast('Favorit dihapus.');});
 $('#basketForm')?.addEventListener('submit',event=>{event.preventDefault();const rows=selectedBasket();if(rows.length)copyText(basketText(rows,services,$('#basketNote').value),'Ringkasan pilihan disalin.');});
 renderBasket();updateFavorites();
