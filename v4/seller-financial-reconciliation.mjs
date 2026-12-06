@@ -44,9 +44,12 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  (SELECT COUNT(*) FROM cash_period WHERE reference IS NULL OR length(trim(reference))<4) AS missing_cash_reference_count,
  (SELECT COUNT(*) FROM (SELECT trim(reference) FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1)) AS duplicate_cash_reference_groups,
  (SELECT COUNT(*) FROM seller_commission_review_source v JOIN settlements s ON s.order_id=v.order_id LEFT JOIN seller_earning_entries e ON e.order_id=v.order_id WHERE e.order_id IS NULL) AS attributed_settlements_without_journal,
- (SELECT COALESCE(SUM(amount),0) FROM seller_earning_status WHERE held=1) AS current_held_journal,
+ (SELECT COALESCE(SUM(net_commission),0) FROM seller_payout_balance WHERE facts_valid=0 AND consumed=0) AS current_held_journal,
+ (SELECT COUNT(*) FROM seller_payout_balance WHERE facts_valid=0 AND consumed=0) AS current_invalid_unpaid_count,
+ (SELECT COALESCE(SUM(payable_amount),0) FROM seller_payout_balance WHERE current_reserved=1) AS current_reserved_payable,
+ (SELECT COALESCE(SUM(payable_amount),0) FROM seller_payout_balance WHERE current_reserved=0) AS current_available_payable,
  (SELECT COALESCE(SUM(overpaid_amount),0) FROM ${history} WHERE reconciliation_required=1) AS current_transfer_reconciliation_exposure,
- (SELECT COALESCE(SUM(e.amount),0) FROM seller_earning_status e WHERE e.held=0 AND NOT EXISTS(SELECT 1 FROM ${history} t WHERE t.order_id=e.order_id)) AS current_unpaid_eligible_journal,
+ (SELECT COALESCE(SUM(payable_amount),0) FROM seller_payout_balance) AS current_unpaid_eligible_journal,
  EXISTS(SELECT 1 FROM cash_opening WHERE id=1) AS cash_opening_recorded,
  (SELECT effective_at FROM cash_opening WHERE id=1) AS cash_opening_effective_at,
  (SELECT COUNT(*) FROM cash_movements WHERE event_at IS NULL OR typeof(event_at)<>'integer' OR event_at<0) AS invalid_cash_date_count
@@ -55,7 +58,7 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  // not an additional expense. Refund reductions recognize their event-date adjustment.
  const margin=data.owner_share_before_resale-data.recorded_cost_basis-data.operating_expenses-data.completed_refund_cost-data.seller_commission_recorded+data.seller_commission_refund_reduction;
  const reasons=[];
- for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['duplicate_settlement_orders','duplicate_settlement_order'],['late_cost_count','cost_recorded_after_period'],['late_seller_journal_count','seller_commission_recorded_after_period'],['invalid_cash_date_count','invalid_cash_event_date'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_held_journal','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
+ for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['duplicate_settlement_orders','duplicate_settlement_order'],['late_cost_count','cost_recorded_after_period'],['late_seller_journal_count','seller_commission_recorded_after_period'],['invalid_cash_date_count','invalid_cash_event_date'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_invalid_unpaid_count','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
  if(!data.cash_opening_recorded)reasons.push('cash_opening_missing');
  else if(data.cash_opening_effective_at>=start)reasons.push('cash_opening_not_before_period');
  // Even if internally reconciled, a synthetic calculation cannot establish

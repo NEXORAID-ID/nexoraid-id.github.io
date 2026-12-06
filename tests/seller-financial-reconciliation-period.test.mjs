@@ -10,6 +10,7 @@ function fixture(){
  CREATE TABLE order_cost_basis(order_id TEXT,amount INTEGER,created_at INTEGER);
  CREATE TABLE seller_earning_entries(order_id TEXT,amount INTEGER,created_at INTEGER);
  CREATE VIEW seller_earning_status AS SELECT *,0 AS held FROM seller_earning_entries;
+ CREATE TABLE seller_payout_balance(order_id TEXT,net_commission INTEGER,facts_valid INTEGER,consumed INTEGER,payable_amount INTEGER,current_reserved INTEGER);
  CREATE TABLE seller_payout_transfer_history(order_id TEXT,amount INTEGER,created_at INTEGER,reconciliation_required INTEGER,overpaid_amount INTEGER);
  CREATE TABLE seller_manual_payout_history(order_id TEXT,amount INTEGER,transferred_at INTEGER,recorded_at INTEGER,reconciliation_required INTEGER,overpaid_amount INTEGER);
  CREATE TABLE seller_refund_adjustments(reduction INTEGER,created_at INTEGER,recognized_at INTEGER);
@@ -84,5 +85,15 @@ test('manual payout is cash on transfer date and never a second expense or simul
   sqlite.prepare("INSERT INTO cash_movements VALUES(-5000,'manual-reference',?)").run(dec.end-1);
   const d=await sellerFinancialReconciliation(db,dec,'manual'),j=await sellerFinancialReconciliation(db,jan,'manual');
   assert.equal(d.seller_payout_external,5000);assert.equal(d.seller_payout_simulated,0);assert.equal(d.cash_net,-5000);assert.equal(d.known_margin_before_unrecorded_costs,-5000);assert.equal(d.simulation_only,false);assert.equal(d.investor_distribution_authorized,false);assert.equal(j.seller_payout_external,0);assert.equal(j.known_margin_before_unrecorded_costs,0);
+ }finally{sqlite.close()}
+});
+
+test('current liabilities use net payable rather than historical held flags or consumed gross',async()=>{
+ const {sqlite,db}=fixture();try{
+ sqlite.exec("INSERT INTO seller_payout_balance VALUES('reduced',4500,1,0,4500,0),('reserved',3000,1,0,3000,1),('paid',4950,1,1,0,0),('invalid',800,0,0,0,0)");
+ const d=await sellerFinancialReconciliation(db,reconciliationPeriod('2026-12'),'manual');
+ assert.equal(d.current_unpaid_eligible_journal,7500);assert.equal(d.current_available_payable,4500);assert.equal(d.current_reserved_payable,3000);assert.equal(d.current_held_journal,800);assert.equal(d.current_invalid_unpaid_count,1);
+ sqlite.exec("DELETE FROM seller_payout_balance WHERE order_id='invalid'");
+ const clean=await sellerFinancialReconciliation(db,reconciliationPeriod('2026-12'),'manual');assert.ok(!clean.reconciliation_flags.includes('held_seller_commission'));
  }finally{sqlite.close()}
 });

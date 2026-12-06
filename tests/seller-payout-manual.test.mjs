@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {sellerFinancialReconciliation} from '../v4/seller-financial-reconciliation.mjs';
+import {sellerLedger} from '../v4/seller-ledger.mjs';
 import {sellerManualPayout,sellerManualPayoutReady} from '../v4/seller-payout-manual.mjs';
 const owner='111111111111111111',seller='222222222222222222',buyer='333333333333333333',worker='444444444444444444';
 const id='11111111-1111-4111-8111-111111111111',intent='22222222-2222-4222-8222-222222222222';
@@ -53,13 +54,15 @@ test('manual external payout requires Owner attestation, exact amount, approval 
   f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,21)").run(id,owner);
   assert.equal(f.s.prepare('SELECT overpaid_amount FROM seller_manual_payout_history').get().overpaid_amount,50);
   assert.equal(f.s.prepare('SELECT payable_amount FROM seller_payout_balance').get().payable_amount,0);
-  const report=await sellerFinancialReconciliation(f.db,{start:0,end:100},'manual');assert.equal(report.seller_payout_external,5000);assert.equal(report.seller_payout_simulated,0);assert.equal(report.current_transfer_reconciliation_exposure,50);assert.equal(report.investor_distribution_authorized,false);
+  const report=await sellerFinancialReconciliation(f.db,{start:0,end:100},'manual');assert.equal(report.seller_payout_external,5000);assert.equal(report.seller_payout_simulated,0);assert.equal(report.current_transfer_reconciliation_exposure,50);assert.equal(report.current_held_journal,0);assert.equal(report.current_unpaid_eligible_journal,0);
+  const ledger=await sellerLedger({p:'/api/team/seller-ledger',m:'GET',url:new URL('https://fixture.invalid/api/team/seller-ledger?seller_id='+seller),user:{id:owner,role:'owner'},env:f.env});assert.equal(ledger.status,200);const view=await ledger.json();assert.equal(view.ledger.held_unpaid,0);assert.equal(view.ledger.net_payable,0);assert.equal(view.ledger.net_consumed_entitlement,4950);assert.equal(view.ledger.simulated_paid_held,0);assert.equal(view.ledger.consumed_journal_held,5000);assert.equal(report.investor_distribution_authorized,false);
  }finally{f.s.close()}
 });
 test('refund before external recording invalidates stale approved amount; simulated mode cannot mix',async()=>{
  const f=fixture();try{
   f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,11)").run(id,owner);
   assert.equal((await f.call()).status,409);
+  const report=await sellerFinancialReconciliation(f.db,{start:0,end:100},'manual');assert.equal(report.current_unpaid_eligible_journal,4950);assert.equal(report.current_available_payable,4950);assert.equal(report.current_held_journal,0);
   assert.equal(f.s.prepare('SELECT COUNT(*) n FROM seller_payout_receipts').get().n,0);
   f.s.exec("CREATE TABLE seller_payout_transfers(dummy INTEGER)");
   assert.equal(await sellerManualPayoutReady(f.db),false);
