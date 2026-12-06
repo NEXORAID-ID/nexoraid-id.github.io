@@ -113,6 +113,29 @@ class OwnerBackupTests(unittest.TestCase):
         cls.helper = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.helper)
 
+    def test_backup_target_binding_and_config_pin(self):
+        from copy import deepcopy
+        target={"binding":"DB","database_name":"nexoraid-v4","database_id":"12345678-1234-1234-1234-123456789abc"}
+        other={"binding":"OTHER","database_name":"unrelated","database_id":"abcdef12-1234-1234-1234-123456789abc"}
+        config={"name":"nexoraid-v4","vars":{"PUBLIC_ORIGIN":"https://nexoraid-v4.nexoraid.workers.dev"},"d1_databases":[other,target]}
+        self.assertEqual(self.helper.validate_target(config),target)
+        for bindings in ([other],[target,target],[other,{**target,"database_id":"-"*36}],[target,{**other,"database_name":target["database_name"]}],[target,{**other,"database_id":target["database_id"].upper()}]):
+            with self.assertRaises(ValueError):
+                self.helper.validate_target({**config,"d1_databases":bindings})
+        with self.assertRaises(ValueError):
+            self.helper.validate_target({**config,"vars":{"PUBLIC_ORIGIN":"https://other.invalid"}})
+        with tempfile.TemporaryDirectory() as tmp:
+            path=pathlib.Path(tmp)/"wrangler.json"
+            path.write_text(json.dumps(config))
+            with patch.object(self.helper,"CONFIG",path),patch.object(self.helper,"_pinned_config_digest",None):
+                self.assertEqual(self.helper.pin_target(),target)
+                self.assertEqual(self.helper.database_name(),target["database_name"])
+                changed=deepcopy(config)
+                changed["d1_databases"][1]["database_id"]="87654321-1234-1234-1234-123456789abc"
+                path.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError,"configuration changed"):
+                    self.helper.database_name()
+
     def test_owner_backup_requires_live_maintenance(self):
         import io
         import json

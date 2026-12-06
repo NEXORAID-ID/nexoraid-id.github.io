@@ -33,12 +33,46 @@ query_count = 0
 def progress(message):
     print(message, flush=True)
 
+def validate_target(config):
+    if not isinstance(config,dict) or config.get("name")!="nexoraid-v4":
+        raise ValueError("Invalid target")
+    bindings=config.get("d1_databases")
+    if not isinstance(bindings,list) or not all(isinstance(d,dict) for d in bindings):
+        raise ValueError("Invalid database bindings")
+    dbs=[d for d in bindings if d.get("binding")=="DB"]
+    if len(dbs)!=1:
+        raise ValueError("Expected exactly one DB binding")
+    target=dbs[0]
+    name=target.get("database_name")
+    identifier=target.get("database_id")
+    if not isinstance(name,str) or not re.fullmatch(r'nexoraid-v4(?:-fresh-[0-9]{8}(?:-[a-z0-9]{1,12})?)?',name):
+        raise ValueError("Unknown database name")
+    if not isinstance(identifier,str) or not re.fullmatch(r"[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",identifier):
+        raise ValueError("Invalid database identifier")
+    if not isinstance(config.get("vars"),dict) or config["vars"].get("PUBLIC_ORIGIN")!="https://nexoraid-v4.nexoraid.workers.dev":
+        raise ValueError("Unexpected origin")
+    if any(d is not target and (d.get("database_name")==name or str(d.get("database_id","")).lower()==identifier.lower()) for d in bindings):
+        raise ValueError("Ambiguous target alias")
+    return target
+
+# Pin the configuration bytes for the entire owner-operated backup. A changed
+# file is not silently accepted between source checks, export and evidence.
+_pinned_config_digest=None
+def read_target():
+    raw=CONFIG.read_bytes()
+    if _pinned_config_digest is not None and hashlib.sha256(raw).hexdigest()!=_pinned_config_digest:
+        raise ValueError("Backup configuration changed")
+    return validate_target(json.loads(raw))
+
 def database_name():
-    config=json.loads(CONFIG.read_text())
-    name=config['d1_databases'][0]['database_name']
-    if not re.fullmatch(r'nexoraid-v4(?:-fresh-[0-9]{8}(?:-[a-z0-9]{1,12})?)?',name):
-        raise ValueError('Unknown database name')
-    return name
+    return read_target()["database_name"]
+
+def pin_target():
+    global _pinned_config_digest
+    raw=CONFIG.read_bytes()
+    target=validate_target(json.loads(raw))
+    _pinned_config_digest=hashlib.sha256(raw).hexdigest()
+    return target
 
 def query(sql):
     global query_count
@@ -208,12 +242,7 @@ def main():
         progress(phase)
         if not args.confirm_write_freeze:
             raise ValueError("Write freeze required")
-        config=json.loads(CONFIG.read_text())
-        dbs=[d for d in config.get("d1_databases",[]) if d.get("binding")=="DB" and d.get("database_name")==database_name()]
-        if config.get("name")!="nexoraid-v4" or len(dbs)!=1 or not re.fullmatch("[a-fA-F0-9-]{36}",dbs[0]["database_id"]):
-            raise ValueError("Invalid target")
-        if config.get("vars",{}).get("PUBLIC_ORIGIN")!="https://nexoraid-v4.nexoraid.workers.dev":
-            raise ValueError("Unexpected origin")
+        target_db=pin_target()
         # Do not silently create or rotate a key. Its private bytes never leave this terminal.
         identity=args.identity.expanduser().resolve(strict=True)
         if os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true":
@@ -310,7 +339,8 @@ def main():
                 private_backup_repo(args.private_backup_repo)
             phase = "Write verified evidence"
             progress(phase)
-            evidence={"database_id":dbs[0]["database_id"],"migration_digest":digest,
+            read_target()
+            evidence={"database_id":target_db["database_id"],"migration_digest":digest,
                       "pending_migrations":pending,"backup_sha256":checksum_value,
                       "verified_at":datetime.now(timezone.utc).isoformat(),
                       "external_encrypted_copy":True,"isolated_restore_verified":True,
@@ -338,6 +368,10 @@ def main():
             detail = f"; subprocess exit {exc.returncode}"
         print(f"Backup gate failed during: {phase} ({kind}{detail}). No migration attempted.", file=sys.stderr, flush=True)
         return 1
+    finally:
+        # Do not retain a stale pin if this helper is called again in-process.
+        global _pinned_config_digest
+        _pinned_config_digest=None
 
 if __name__=="__main__":
     sys.exit(main())
