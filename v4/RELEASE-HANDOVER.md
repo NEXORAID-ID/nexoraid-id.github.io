@@ -69,3 +69,40 @@ Candidate cc6b790b8b4630cc2cc392899977698caf5c16f5 adjusts manual/simulation pay
 Bot 9ad1042 actual archive capture plus Bot CI 47646844415 and cross-repo 47646844407 passed. Bot candidate 7a41a5c333cd993b6b14005bb13aad317c3fa22b adds offline --review-existing mode to scripts/owner-discord-archive-batch.js for existing encrypted ciphertext and receipts, private per-channel discrepancy/candidate/missing-record report, and src/tests/ownerDiscordArchiveBatch.test.js negative-path tests. No recapture, remote recheck, publication, deletion or activation. CI and actual offline review pending.
 
 No state promotion: 333 T, 10 L, 30 B. Do not rerun archive publication or opening balance. Before protected rollout, verify new CI, privately review unresolved archive scope, and schedule one coordinated Owner acceptance session for actual web/bot/finance gates. No new automation, PR, force push or production mutation.
+
+
+## Coordinated remaining acceptance — 2026-12-06 WIB (19:08 session)
+
+Verified exact website a2f915490ab8cdbbfd3c01766783388b8c603d77 security job 146075820431 (run 47647445957): 393/393 source tests, secret history scan and release-tool audit passed; Pages run 47647445963 succeeded; local D1 stage still pending when checked. Bot 7a41a5c333cd993b6b14005bb13aad317c3fa22b CI 47647399238 job 146075375562 passed 478/478 including offline archive review. The previous cross-repo run passed 60 tests but pinned web d71e0372, 43 commits behind the current candidate. Updated the existing workflow (not a new automation) at bot f9922e5a2c3ae9f0c08e011c4d5773b765ac7398 to pin a2f9154 and include four existing seller suites; run 47647853875 job 146076829541 passed 85/85, including manual payout and reconciliation. New bot CI 47647853883 pending at inspection. Website main deploy 47570087651 failed the financial migration evidence guard; no migration or deploy performed by that failed job. Railway production nexoraid-bot last reported successful deployment 2026-12-05 08:13 UTC, not verified candidate parity. No changes to either production environment.
+
+Keep 333 T, 10 L, 30 B. A prior CI result is not evidence of actual financial operations. The manual payout candidate requires the alternate schema, exact flags and no simulation coexistence; do not activate it by merely enabling flags. Seller reconciliation explicitly does not certify net profit or authorize investor distribution. Review six finance gates together with current real costs, seller grants, eligible receipts, refund reductions, payouts and investor agreement/basis; if no actual qualifying transaction exists, record not exercised rather than inventing one. Original accepted policy remains unchanged. Source pointer/test/run hints are discovery only; K02/K03 require actual item-level mapping and validation, including distinguishing manual procedures from automated tests.
+
+### One coordinated Owner UAT packet — no repeat backups, fresh target or archive publication
+
+**A. Private archive safety (K36/K37).** In the existing bot Codespace, use the already accepted private checkpoint, not a new capture. Bot offline review code passed CI at 7a41a5c; ensure the intended reviewed ref is current and CI is green. Run:
+
+```bash
+cd /workspaces/nexoraid-bot
+git fetch origin release/final-stable-candidate &&
+git switch --detach origin/release/final-stable-candidate &&
+DIR="$HOME/.local/state/nexoraid-bot-backup" &&
+node scripts/owner-discord-archive-batch.js \
+  "$DIR/DISCORD-CHANNEL-REVIEW-52bd5e95-df4d-40b1-9438-f38a2173c4ce.json" \
+  "$DIR/owner-rsa.pem" "$DIR" --review-existing
+```
+
+Review output privately: 37 original attachment-size discrepancies, one mention_games discrepancy, four name-only candidates, five missing tracked channels, thread/history coverage. Identify records requiring protected retention, ensure original namespace/channels remain accessible and exclude unresolved channels from deletion/reuse. Only report aggregate review result, not private report or key. This command does not authorize activation/deletion.
+
+**B. Finance + security (D22,H05,H08,H43,K39,K40,I17,J24).** Inspect actual eligible Seller accounts (both dual-role workers), rates and proof of receipts, known product and operating costs, completed refund adjustments and any actual payout receipt; reconcile against external statements privately. No invented sale, cash movement, expense or investor agreement; do not use production as test DB. Verify approved signed investor agreement and actual distributable-profit basis or explicitly leave held. Rotate only the approved scoped release/bridge credentials in their existing protected stores, coordinate both ends while writers are frozen, verify distinct machine/actor keys, membership token, OAuth, invalid-old-key rejection and no logged secret values. Existing offline recovery key attestations need not be repeated. Missing or inaccessible credential controls stay blocked.
+
+**C. One live UAT matrix (K29–K35,K37,K38,G23).** Use an isolated authorized staging database and Discord test guild/accounts, with exact candidate SHAs, not production synthetic orders. OAuth login before guild join; customer nonmember checkout, invoice Rp500 fee, join then one auto-ticket, multiple orders one channel and one embed/order, replay/restart duplicate protection. Verify actual official QRIS merchant scan and approved real receipt/settlement separately (no fabricated bank transfer or staging claim marked as real). Exercise all five roles, cross-account denial and Owner-only verify/completion/close/reopen/delete. Worker ON/OFF in Discord and web, fair assignment/queue, handoff and commission, ticket close with verified transcript, reopen, scoped deletion only of disposable UAT ticket; no legacy deletion. Music listen live: play/queue/pause/resume/skip/stop, reconnect, compare audible speed and stutter and record measured latency. Log per-ID PASS/FAIL/NOT RUN and exact tested SHA/environment, sanitized evidence only.
+
+**D. Final exact-SHA preflight and cutover (J32–J35,K42–K46).** Freeze final code; verify source, browser, local D1, security, mandatory native bot and paired contract on pinned revisions; no promotion if any blocker unresolved. Reuse existing approved target and private evidence. If the release gate requires the new exact candidate receipt, run only the existing read-only command once after final candidate is pinned, in web Codespace:
+
+```bash
+git fetch origin release/final-stable-candidate &&
+git switch --detach origin/release/final-stable-candidate &&
+bash v4/scripts/codespaces-archive-plan.sh --verify-opening --resume "$PRIVATE_APPROVED_PLAN_DIR"
+```
+
+PRIVATE_APPROVED_PLAN_DIR must be the actual existing archive-plan directory, never a newly created path. No --prepare-opening, backup-only or fresh resource recreation. Keep source and legacy data. Use existing protected Cloudflare/Railway release gates, approved exact target/evidence and verified secret custody. The existing bot target fresh-20261205-v28 must be authorized using the documented plan-existing/authorize-existing procedure with real private receipt only after archive/obligation safety passes. Both candidate branches can be promoted by non-force fast-forward only after comparing with current main and confirming all pre-release gates. Do not use main's older failing migration run or a docs-only CI as deployment authorization. Keep maintenance ON while binding/deploying both components, verify exact SHA/bindings/schema, protected approval and production smoke (no fake order), reopen only after all applicable acceptance and Owner signoff. If any step fails, preserve freeze and stop; no deletion, restore-over-live or gate waiver. Final checklist must reflect actual individually accepted items, not simply 343 covered or a passing CI count.
