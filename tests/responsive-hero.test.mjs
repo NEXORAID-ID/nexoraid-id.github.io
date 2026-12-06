@@ -17,6 +17,10 @@ test('resampling ignores hidden RGB and retains premultiplied edges',()=>{
  assert.deepEqual([...resizeSquare(input,1).pixels],[255,0,0,64]);
  assert.throws(()=>decodeRGBA(Buffer.from('bad')),/signature/);
 });
-test('storefront has no prohibited ARIA on decorative ticker and CSP header hardening retains policy',async()=>{
- const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/<div class="ticker" aria-hidden="true">/);
+test('storefront category navigation is accessible, non-repetitive and uses internal category links',async()=>{
+ const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+ const nav=html.match(/<nav class="ticker" aria-label="Kategori layanan utama">([\s\S]*?)<\/nav>/);
+ assert.ok(nav);assert.doesNotMatch(nav[0],/aria-hidden|role="marquee"/);
+ const links=[...nav[1].matchAll(/<a href="layanan\.html\?category=([a-z]+)">/g)].map(m=>m[1]);
+ assert.deepEqual(links,['gaming','accounts','software','mobile']);
 });
