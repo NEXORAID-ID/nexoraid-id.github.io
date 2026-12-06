@@ -20,3 +20,7 @@ The candidate quote helper validates an explicit rate in basis points and exact 
 ## Open acceptance
 
 D21 (sales stats), D22 (commission/payout), H08 (earned revenue) and K39 (actual policy acceptance) remain blocked until the remaining policy choices and actual implementation/evidence are complete.
+
+## Candidate rate management implementation
+
+`v4/candidates/seller-rates.sql` is isolated only; `SELLER_RATE_CANDIDATE_ENABLED=true` and verified candidate schema are required. Owner GET/POST `/api/business/seller-rates` is scoped through existing business authorization. Each change appends an immutable version and atomic audit event with expected revision; no historical order is rewritten. Dashboard supports percentage up to two decimals, with a reason for changes. Trusted rate resolver returns default 500 bps absent override; explicit zero is preserved. No automatic sale accrual, no production schema change, no Seller or worker grant. Pending rounding and earning/reversal rules remain separate.

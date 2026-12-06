@@ -1,4 +1,5 @@
 import {services} from '../services-data.js';
+import {sellerRatesEnabled,sellerRatesReady,ownerSellerRates,validateSellerRate,sellerRateStatement} from './seller-rates.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,ownerCatalogImage} from './catalog-product-images.mjs';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
 import {inventoryEnabled,inventoryReady,inventoryAvailability,ownerInventory,validateInventoryInput,inventoryUpdateStatement,inventorySkuIds} from './catalog-inventory.mjs';
@@ -73,7 +74,7 @@ function notificationScope(user,exclusive){
 }
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
- if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map()),...(owner?{inventory_enabled:enabled,...(images?{image_manager_enabled:true}:{})}:{})});}
+ if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map()),...(owner?{inventory_enabled:enabled,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{})}:{})});}
  if(p==='/api/business/notifications'&&get){
   const {scope,args}=notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true');
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
@@ -92,6 +93,12 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
+ if(p==='/api/business/seller-rates'&&(get||post)){
+  if(!sellerRatesEnabled(env)||!await sellerRatesReady(db))return err('Pengaturan komisi Seller belum diaktifkan.',503);
+  if(get)return json(await ownerSellerRates(db));
+  const b=validateSellerRate(await readBody(r));if(!b)return err('SKU, tarif, revisi, referensi dan konfirmasi wajib.');
+  return record(db,sellerRateStatement(db,b,user.id,t),user,'seller:rate_update',b.service_id,t);
+ }
  const imageRoute=p.match(/^\/api\/business\/catalog-images\/([a-z0-9-]{1,100})(\/remove)?$/);
  if(imageRoute&&post)return ownerCatalogImage({db,env,user,r,id:imageRoute[1],remove:Boolean(imageRoute[2]),time:t});
  if(p==='/api/business/catalog-inventory'&&(get||post)){

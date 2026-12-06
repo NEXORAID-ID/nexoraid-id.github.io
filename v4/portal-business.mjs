@@ -1,5 +1,24 @@
 // Owner-only view; lazily fetched on navigation. Authorization remains server-side.
 export async function renderBusinessView({$,api,viewData,fields,node,button,money,refreshCatalog,businessView,hn,pn,sn,an}){const host=$('businessBody');const [catalogData,supplierData,investorData,stockData,costData]=await viewData(host,()=>Promise.all([api('business/catalog?all=1'),api('business/suppliers'),api('business/investors'),api('business/rental-stock'),api('business/catalog-costs')]),()=>businessView());const costById=new Map(costData.items.map(s=>[s.service_id,s.unit_cost]));host.append(hn('Katalog & promo portal'));const edit=fields(host,'Ubah layanan',[{key:'service_id',label:'Layanan',options:catalogData.services.filter(s=>s.orderable!==false).map(s=>[s.id,s.name])},{key:'amount',label:'Harga satuan baru (kosong = katalog asli)',type:'number',min:1,required:false},{key:'enabled',label:'Ketersediaan',options:[['yes','Aktif'],['no','Nonaktif']]},],async b=>{if(!confirm('Simpan harga dan status layanan?'))return;await api('business/catalog',{...b,amount:b.amount||null,enabled:b.enabled==='yes',preserve_promo:true});await refreshCatalog();await businessView();});const ei=edit.elements,fillEdit=()=>{const s=catalogData.services.find(s=>s.id===ei.service_id.value);ei.amount.value=s?.owner_override?.amount??'';ei.enabled.value=s?.owner_override?.enabled===false?'no':'yes';};ei.service_id.onchange=fillEdit;fillEdit();
+if(catalogData.seller_rates_enabled){
+ const section=node('section','');section.append(hn('Komisi penjualan Seller'),pn('Default 5% dari harga jual produk/jasa non-joki. Tarif khusus hanya berlaku untuk transaksi mendatang. Pengaturan ini belum mencatat pendapatan atau payout.'));
+ host.append(section);
+ let rates;try{rates=await api('business/seller-rates');}catch{section.append(pn('Pengaturan komisi belum siap. Buka ulang panel bisnis.')); }
+ if(rates){
+  const byId=new Map(rates.items.map(x=>[x.service_id,x])),eligible=new Set(rates.eligible),items=catalogData.services.filter(x=>eligible.has(x.id));
+  if(items.length){
+   const form=fields(section,'Simpan tarif komisi',[{key:'service_id',label:'Produk/jasa non-joki',options:items.map(x=>[x.id,x.name+' ('+x.id+')'])},{key:'percent',label:'Komisi (%) — 0 sampai 100, maksimal 2 desimal',max:6},{key:'reference',label:'Alasan perubahan',max:120}],async b=>{
+    const raw=b.percent.trim().replace(',','.');if(!/^\d{1,3}(?:\.\d{1,2})?$/.test(raw))throw Error('Persentase tidak valid.');
+    const parts=raw.split('.'),bps=Number(parts[0])*100+Number((parts[1]||'').padEnd(2,'0'));
+    if(bps<0||bps>10000)throw Error('Persentase harus 0–100.');
+    if(!confirm('Simpan tarif untuk penjualan mendatang? Komisi historis tidak berubah.'))return;
+    await api('business/seller-rates',{service_id:b.service_id,rate_bps:bps,expected_revision:byId.get(b.service_id)?.id??0,reference:b.reference,confirmed:true});await businessView();
+   });
+   const detail=pn('');form.append(detail);const e=form.elements;
+   const fill=()=>{const row=byId.get(e.service_id.value);e.percent.value=String((row?.rate_bps??rates.default_rate_bps)/100);e.reference.value='';detail.textContent=row?'Tarif khusus · revisi '+row.id:'Tarif default';};e.service_id.onchange=fill;fill();
+  }else section.append(pn('Tidak ada SKU yang memenuhi syarat.'));
+ }
+}
 if(catalogData.image_manager_enabled)(await import('./portal-catalog-images.mjs')).renderCatalogImages({host,services:catalogData.services,node,api,refresh:async()=>{await refreshCatalog();await businessView();}});
 host.append(hn('Harga modal, garansi dan promo terjadwal'),pn('Modal satuan adalah estimasi Owner, bukan biaya aktual. Selisih harga dasar belum dikurangi komisi, promo, refund atau biaya lain.'),pn('Garansi 0 hari hanya jika disetujui; kosong berarti belum ditetapkan. Promo mengikuti periode WIB dan minimum jumlah. Syarat lain memerlukan penawaran manual.'));
 const policyForm=fields(host,'Simpan ketentuan',[{key:'service_id',label:'Layanan',options:catalogData.services.filter(s=>s.orderable!==false).map(s=>[s.id,s.name])},{key:'unit_cost',label:'Harga modal satuan (kosong = belum diketahui)',required:false,max:9},{key:'warranty_days',label:'Durasi garansi hari (kosong = belum ditentukan)',required:false,max:4},{key:'warranty_terms',label:'Ketentuan garansi',type:'textarea',required:false,max:1000},{key:'promo_percent',label:'Diskon (%)',type:'number',min:0,upper:90,value:0},{key:'promo_start',label:'Mulai (WIB)',type:'datetime-local',required:false},{key:'promo_end',label:'Berakhir (WIB)',type:'datetime-local',required:false},{key:'promo_min_quantity',label:'Minimum jumlah paket',type:'number',min:1,upper:99,value:1},{key:'promo_terms',label:'Ketentuan promo',type:'textarea',required:false,max:500}],async b=>{
