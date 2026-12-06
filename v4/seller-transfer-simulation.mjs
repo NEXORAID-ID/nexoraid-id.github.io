@@ -4,7 +4,11 @@ import {guildMembership} from './membership.mjs';
 import {json,err} from './seller-program-response.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 const validId=x=>typeof x==='string'&&/^\d{17,20}$/.test(x);
-export const sellerTransferEnabled=env=>env.SELLER_TRANSFER_SIMULATION_ENABLED==='true'&&sellerLedgerEnabled(env);
+// Only reserved synthetic hostnames; no production domain or arbitrary staging URL.
+export function sellerTransferEnabled(env){
+ if(env.SELLER_TRANSFER_SIMULATION_ENABLED!=='true'||!sellerLedgerEnabled(env))return false;
+ try{const u=new URL(env.PUBLIC_ORIGIN);return (u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password&&(u.hostname==='localhost'||u.hostname==='127.0.0.1'||u.hostname.endsWith('.example')||u.hostname.endsWith('.invalid'));}catch{return false;}
+}
 // This endpoint is explicitly for an isolated synthetic database. No bank integration.
 async function ready(db){try{return await sellerLedgerReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_payout_transfers') OR (type='view' AND name IN ('seller_payout_transfer_ready','seller_payout_transfer_history')) OR (type='trigger' AND name IN ('seller_payout_transfer_guard','seller_payout_transfer_no_update','seller_payout_transfer_no_delete'))").first())?.n===6&&(await db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='cash_movements'").first())?.sql.includes('seller_payout_transfers');}catch{return false;}}
 export async function sellerTransfer({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){

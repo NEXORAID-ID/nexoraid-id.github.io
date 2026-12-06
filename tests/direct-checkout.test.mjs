@@ -5,6 +5,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import worker from '../v4/worker.mjs';
 import {dispatchAvailableOrder} from '../v4/worker-dispatch.mjs';
 import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
+import {sellerTransferEnabled} from '../v4/seller-transfer-simulation.mjs';
 const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
 const additional='996796760112513127',roleOwner='999999999999999998';
 const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
@@ -174,6 +175,9 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(sql.prepare('SELECT amount FROM seller_earning_entries WHERE order_id=?').get(id).amount,7500);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,cashBefore.net-1000);
   const transferRoute='team/seller-transfer-simulation',selfTransfer='seller/transfer-simulation';
+  assert.equal(sellerTransferEnabled(env),true);
+  for(const PUBLIC_ORIGIN of ['https://nexoraid-v4.nexoraid.workers.dev','https://nexoraid.id','https://nexoraid.example.evil.test','https://nexoraid.example@evil.test','',undefined])assert.equal(sellerTransferEnabled({...env,PUBLIC_ORIGIN}),false);
+  env.SELLER_TRANSFER_SIMULATION_ENABLED='false';assert.equal((await call(owner,transferRoute+'?seller_id='+seller)).status,503);env.SELLER_TRANSFER_SIMULATION_ENABLED='true';
   const sim={intent_id:secondIntent,reference:'fixture-seller-transfer-01',confirmed:true,simulation_only:true};
   assert.equal((await call(owner,transferRoute,sim)).status,409); // refund before transfer blocks approved intent
   assert.equal((await call(seller,transferRoute,sim)).status,403);
