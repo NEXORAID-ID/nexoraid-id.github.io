@@ -138,14 +138,16 @@ setupMarketplaceAccount();
 const catalogue=await cataloguePromise;
 const services=catalogue.services;
 const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
-// Never prepend a notice before a section's fixed-header offset. Homepage
-// already has a price policy; show only degraded-catalog status there.
-if(catalogue.production){
- const home=$('.home-price-note'),section=$('main .page-section');
- if((home&&!catalogue.live)||(!home&&section)){
+// Normal pricing is explained in the relevant purchase content. Only show
+// a degraded-catalog warning on shopping pages, never on policy/help pages.
+if(catalogue.production&&!catalogue.live){
+ const home=$('.home-price-note'),section=$('main .page-section'),page=location.pathname.split('/').pop();
+ const shopping=Boolean($('#serviceGrid')||$('#detailContent')||$('#basketItems'))||['harga.html','promo.html','seller.html'].includes(page);
+ if(home||(shopping&&section)){
   const notice=document.createElement('p');notice.className='catalog-source-notice';notice.setAttribute('role','status');
-  notice.textContent=catalogue.live?'Harga mengikuti katalog aktif dan varian. Biaya Rp500 per checkout; layanan request menunggu penawaran.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Checkout memerlukan katalog aktif.';
-  if(home)home.before(notice);else section.prepend(notice);
+  notice.textContent='Katalog sementara belum tersinkron. Checkout memerlukan katalog aktif.';
+  const heading=section?.querySelector('.page-heading');
+  if(home)home.before(notice);else if(heading)heading.after(notice);else section.prepend(notice);
  }
 }
 let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);

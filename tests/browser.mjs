@@ -341,8 +341,15 @@ try{
      assert.ok(layout.gap>=0&&layout.gap<=32,JSON.stringify(layout));
      assert.ok(layout.actionsBottom<=layout.dockTop,JSON.stringify(layout));
      assert.equal(layout.first,'hero');assert.equal(layout.noticeInHero,false);assert.equal(layout.noticeCount,live?0:1);
-     await shortPage.goto(MARKETPLACE_ORIGIN+'/layanan.html');await shortPage.locator('.catalog-source-notice').waitFor();
-     assert.ok(await shortPage.evaluate(()=>document.querySelector('.catalog-source-notice').getBoundingClientRect().top>=document.querySelector('.site-header').getBoundingClientRect().bottom),'catalog notice is below header');
+     await shortPage.goto(MARKETPLACE_ORIGIN+'/layanan.html');
+     await shortPage.locator('.marketplace-mobile-nav').waitFor({state:'attached'});
+     assert.equal(await shortPage.locator('.catalog-source-notice').count(),live?0:1);
+     if(!live)assert.ok(await shortPage.evaluate(()=>document.querySelector('.catalog-source-notice').getBoundingClientRect().top>=document.querySelector('.page-heading').getBoundingClientRect().bottom),'catalog warning follows heading');
+     for(const name of ['kebijakan.html','kontak.html','faq.html','cara-order.html','tentang.html']){
+      await shortPage.goto(MARKETPLACE_ORIGIN+'/'+name);
+      await shortPage.locator('.marketplace-mobile-nav').waitFor({state:'attached'});
+      assert.equal(await shortPage.locator('.catalog-source-notice').count(),0,name+' must not show catalog warning');
+     }
      if(live)await shortPage.unroute('**/api/catalog');
     }
     for(const origin of [fixtureOrigin,MARKETPLACE_ORIGIN]){
