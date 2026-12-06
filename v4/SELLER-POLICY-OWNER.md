@@ -78,3 +78,7 @@ Following the approved proportional-refund policy, a previously earned order wit
 ### Refund before review or initial accrual
 
 Completed orders with verifiable full invoice receipts (net of overpayment returns), valid settlement and no cancellation refund or unresolved claim can be reviewed after partial/full completed-order refund. Gross original commission is recorded once and cumulative reduction determines retained payable; zero remains auditable but cannot be requested. Review exposes retained commission. Refund adjustments recognize at the later of refund event and journal recognition, preventing a credit in a period preceding the expense. Historical gross hold field is retained for compatibility, not a prohibition on valid reduced payout. Candidate-only and no real transfers. Full production acceptance pending.
+
+### Local D1 acceptance rehearsal
+
+Added 29 real local D1/workerd checks in tests/d1-seller-runtime.mjs, using synthetic accounts, a real local checkout and payment-proof endpoint, seeded work evidence and database-triggered settlement, pre-review refund, concurrent reservation and simulated payout, reduced reapproval, consumption and investor isolation. Six candidate schema files are applied only to temporary local state by the existing CI gate. New gate expected 144 checks; exact run must pass before relying on evidence. No remote D1 writes.

@@ -1,6 +1,7 @@
 // CI-only Worker. Never use this entrypoint for a remote deployment.
 // Uses real local D1/workerd bindings, synthetic identities, no Discord calls.
 import worker from '../v4/worker.mjs';
+import {exerciseSeller} from './d1-seller-runtime.mjs';
 const origin='https://staging.invalid',owner='111111111111111111',customer='444444444444444444',guild='1487728359482851348',key='b'.repeat(64);
 const token='a'.repeat(72);
 const hash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))),n=>n.toString(16).padStart(2,'0')).join('');
@@ -219,6 +220,7 @@ export default {async fetch(request,bindings){
   const timeline=await (await workerWeb('/api/workspace/orders/'+orderId+'/timeline')).json();
   eq(timeline.events.some(e=>e.action==='order:auto_assign'),true,'timeline includes automatic assignment');
   eq(timeline.events.some(e=>e.action==='invoice:auto_quote'),true,'timeline includes automatic invoice');
+  await exerciseSeller({db,origin,owner,ownerToken,workerId,hash,eq});
   return Response.json({ok:true,checks});
  }catch(e){return Response.json({ok:false,checks,error:String(e.message).slice(0,400)},{status:500});}
 }};
