@@ -514,3 +514,7 @@ Owner-only GET/POST `/api/business/seller-rates`, candidate append-only rate rev
 ## Dual-role Seller program candidate — 2026-12-06 WIB
 
 Previous exact web 9ba7bde CI 47613815544 passed 365/365, D1 47613815525 passed 115/115; exact bot ab7aa6f CI 47614069631 passed 463/463 and contract 47614069637 passed 43/43. Added candidate program capability with append-only grant/revoke revision, fresh Discord verification, DB recheck, atomic audit/session revocation, separate worker role and one logical mod-menu entitlement. Owner and account candidate UI. Candidate only, no real grants, no revenue, no production migration. All 36 B remain pending; 337 T unchanged. New tests pending CI.
+
+## Seller attribution candidate — 2026-12-06 WIB
+
+Added isolated Owner-only attribution API, immutable one-order snapshot of seller, fee-exclusive sale base, rate and revisions, eligibility recheck, audit and private self-history. UI guarded; refund review flagged. Pre-payment manual attribution is an implementation choice for isolated testing, not a new earning/reversal policy. No accrual/payout enabled; D21/D22/H08/K39 remain B. 337 T / 36 B unchanged.

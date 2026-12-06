@@ -19,6 +19,14 @@ if(catalogData.seller_rates_enabled){
   }else section.append(pn('Tidak ada SKU yang memenuhi syarat.'));
  }
 }
+if(catalogData.seller_attribution_enabled){
+ const section=node('section','');section.append(hn('Atribusi penjualan Seller'),pn('Kandidat: hubungkan order non-joki ke Seller sebelum pembayaran. Tidak membuat saldo atau payout. Hanya tersedia bila gate atribusi juga diaktifkan.'));
+ host.append(section);
+ fields(section,'Catat atribusi',[{key:'order_id',label:'ID order',max:36},{key:'seller_id',label:'ID Discord Seller',max:20},{key:'reference',label:'Referensi penjualan',max:120}],async b=>{
+  if(!confirm('Konfirmasi sumber penjualan dan Seller. Atribusi dan snapshot tarif tidak bisa diubah setelah disimpan.'))return;
+  await api('team/seller-attributions',{...b,confirmed:true});await businessView();
+ });
+}
 if(catalogData.image_manager_enabled)(await import('./portal-catalog-images.mjs')).renderCatalogImages({host,services:catalogData.services,node,api,refresh:async()=>{await refreshCatalog();await businessView();}});
 host.append(hn('Harga modal, garansi dan promo terjadwal'),pn('Modal satuan adalah estimasi Owner, bukan biaya aktual. Selisih harga dasar belum dikurangi komisi, promo, refund atau biaya lain.'),pn('Garansi 0 hari hanya jika disetujui; kosong berarti belum ditetapkan. Promo mengikuti periode WIB dan minimum jumlah. Syarat lain memerlukan penawaran manual.'));
 const policyForm=fields(host,'Simpan ketentuan',[{key:'service_id',label:'Layanan',options:catalogData.services.filter(s=>s.orderable!==false).map(s=>[s.id,s.name])},{key:'unit_cost',label:'Harga modal satuan (kosong = belum diketahui)',required:false,max:9},{key:'warranty_days',label:'Durasi garansi hari (kosong = belum ditentukan)',required:false,max:4},{key:'warranty_terms',label:'Ketentuan garansi',type:'textarea',required:false,max:1000},{key:'promo_percent',label:'Diskon (%)',type:'number',min:0,upper:90,value:0},{key:'promo_start',label:'Mulai (WIB)',type:'datetime-local',required:false},{key:'promo_end',label:'Berakhir (WIB)',type:'datetime-local',required:false},{key:'promo_min_quantity',label:'Minimum jumlah paket',type:'number',min:1,upper:99,value:1},{key:'promo_terms',label:'Ketentuan promo',type:'textarea',required:false,max:500}],async b=>{

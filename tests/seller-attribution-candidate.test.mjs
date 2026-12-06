@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {sellerAttributions} from '../v4/seller-attribution.mjs';
+import {DISCORD_STAFF_ROLES as roles,OWNER_ROLE_ID} from '../v4/membership.mjs';
+const ids={owner:'111111111111111111',worker:'222222222222222222',seller:'333333333333333333',customer:'444444444444444444'};
+function fixture(){
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
+ const dir=new URL('../v4/migrations/',import.meta.url);
+ for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())sqlite.exec(readFileSync(new URL(name,dir),'utf8'));
+ sqlite.exec(readFileSync(new URL('../v4/candidates/seller-program.sql',import.meta.url),'utf8'));
+ for(const [role,id] of Object.entries(ids))sqlite.prepare('INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,?,1)').run(id,role,role==='owner'?'customer':role);
+ const env={SELLER_PROGRAM_CANDIDATE_ENABLED:'true',OWNER_DISCORD_ID:ids.owner};
+ const members=new Map([[ids.worker,{status:200,roles:[roles.worker,roles.seller]}],[ids.seller,{status:200,roles:[roles.seller]}]]);
+ const verify=async id=>members.get(id)||{status:403};
+ function prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return sqlite.prepare(q).get(...args)||null},async all(){return {results:sqlite.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sqlite.prepare(q).run(...args).changes)}}}}}
+ const db={prepare,async batch(stmts){sqlite.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};env.DB=db;
+ const call=(role,p,body,opts={})=>sellerProgram({p,m:body===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+p+'?user_id='+ids.worker),user:{id:ids[role],role},env,verify,readBody:async()=>body,r:new Request('https://fixture.invalid'),time:1000,...opts});
+ return {sqlite,db,env,members,verify,call};
+}
+
+const order='11111111-1111-4111-8111-111111111111';
+const ownerRoute='/api/team/seller-attributions',selfRoute='/api/seller/attributions';
+function saleFixture(){
+ const f=fixture(),db=f.sqlite;
+ for(const file of ['seller-rates.sql','seller-attribution.sql'])db.exec(readFileSync(new URL('../v4/candidates/'+file,import.meta.url),'utf8'));
+ Object.assign(f.env,{SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true'});
+ db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp100000',100000,'requested',1,1)").run(order,ids.customer);
+ // Direct invoice marker, canonical quote and no receipts. Use real migrated database.
+ db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES(?,100000,'other',?,1)").run(order,ids.owner);
+ db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'invoice:direct_checkout',?,1)").run(ids.owner,order);
+ f.call=(role,p,body,opts={})=>sellerAttributions({p,m:body===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+p),user:{id:ids[role],role},env:f.env,verify:f.verify,readBody:async()=>body,r:new Request('https://fixture.invalid'),time:1000,...opts});
+ return f;
+}
+const b={order_id:order,seller_id:ids.seller,reference:'Owner verified sale source',confirmed:true};
+test('manual attribution stores trusted base and default rate once, never creates earned balance',async()=>{
+ const f=saleFixture();try{
+  for(const role of ['customer','seller','worker'])assert.equal((await f.call(role,ownerRoute,b)).status,403);
+  assert.equal((await f.call('owner',ownerRoute,{...b,rate_bps:9999})).status,400);
+  const result=await f.call('owner',ownerRoute,b);assert.equal(result.status,200);assert.equal((await result.json()).earnings_enabled,false);
+  const row=f.sqlite.prepare('SELECT * FROM seller_sale_attributions').get();
+  assert.equal(row.base_amount,100000);assert.equal(row.rate_bps,500);assert.equal(row.rate_revision,0);
+  assert.equal((await f.call('owner',ownerRoute,b)).status,409);
+  f.sqlite.prepare('INSERT INTO seller_rate_versions(service_id,rate_bps,actor_id,reference,created_at) VALUES(?,?,?,?,?)').run('optiwindows',750,ids.owner,'new future rate',1001);
+  const data=await(await f.call('seller',selfRoute)).json();assert.equal(data.items.length,1);assert.equal(data.items[0].rate_bps,500);assert.equal(data.earnings_enabled,false);
+  for(const key of ['customer_id','actor_id','reference','seller_id'])assert.equal(data.items[0][key],undefined);
+  assert.equal((await f.call('worker',selfRoute)).status,403);
+  assert.equal(f.sqlite.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:attribution_created'").get().n,1);
+  assert.throws(()=>f.sqlite.exec('UPDATE seller_sale_attributions SET rate_bps=0'),/seller_attribution_immutable/);
+  assert.throws(()=>f.sqlite.exec('DELETE FROM seller_sale_attributions'),/seller_attribution_immutable/);
+ }finally{f.sqlite.close()}
+});
+test('self-purchase, unverified seller, revoked grant and disabled gate fail closed',async()=>{
+ const f=saleFixture();try{
+  assert.equal((await f.call('owner',ownerRoute,b,{env:{...f.env,SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'false'}})).status,503);
+  assert.equal((await f.call('owner',ownerRoute,{...b,seller_id:ids.worker})).status,409);
+  f.members.set(ids.seller,{status:200,roles:[]});
+  assert.equal((await f.call('owner',ownerRoute,b)).status,409);
+  f.members.set(ids.seller,{status:200,roles:[roles.seller]});
+  f.sqlite.prepare('UPDATE orders SET customer_id=? WHERE id=?').run(ids.seller,order);
+  assert.equal((await f.call('owner',ownerRoute,b)).status,409);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM seller_sale_attributions').get().n,0);
+ }finally{f.sqlite.close()}
+});
+test('attribution audit failure rolls back the snapshot',async()=>{
+ const f=saleFixture();try{
+  f.sqlite.exec("CREATE TRIGGER fail_attribution_audit BEFORE INSERT ON audit_events WHEN NEW.action='seller:attribution_created' BEGIN SELECT RAISE(ABORT,'fixture_attribution_audit'); END");
+  await assert.rejects(f.call('owner',ownerRoute,b),/fixture_attribution_audit/);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM seller_sale_attributions').get().n,0);
+ }finally{f.sqlite.close()}
+});
