@@ -1,5 +1,7 @@
 # Final Stable evidence — 27 November 2026 WIB (not final certification)
 
+**Historical evidence index.** For current status and actions, see [RELEASE-HANDOVER.md](RELEASE-HANDOVER.md). Older blockers below may have been superseded by later verified evidence.
+
 | Requirement | Independently observed evidence | Remaining acceptance |
 |---|---|---|
 | A77/A78 | Website PR #30 merged, pinned Wrangler and guarded migrations. [Cloudflare run 45876179381](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/45876179381) passed. | Verify exact final combined SHA, not only historical deployments. |
