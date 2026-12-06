@@ -1,6 +1,6 @@
 -- Candidate only. Reviewed amounts are NOT earned, payable or cash movements.
 CREATE VIEW seller_commission_review_source AS
- SELECT a.order_id,a.seller_id,a.service_id,a.base_amount,a.rate_bps,a.rate_revision,a.program_revision,
+ SELECT a.order_id,a.seller_id,a.service_id,a.base_amount,a.rate_bps,a.rate_revision,a.program_revision,a.created_at AS attributed_at,
  o.status,f.state AS payment_state,f.amount AS invoice_amount,
  c.base_amount AS invoice_base,c.service_fee,
  COALESCE((SELECT SUM(r.amount) FROM order_receipts r WHERE r.order_id=a.order_id),0) AS actual_receipts,
@@ -33,7 +33,7 @@ CREATE TABLE seller_commission_reviews(
 );
 CREATE INDEX seller_commission_review_seller ON seller_commission_reviews(seller_id,order_id);
 CREATE TRIGGER seller_commission_review_guard BEFORE INSERT ON seller_commission_reviews
- WHEN NOT EXISTS(SELECT 1 FROM seller_commission_review_ready v WHERE v.order_id=NEW.order_id AND v.seller_id=NEW.seller_id AND v.base_amount=NEW.base_amount AND v.rate_bps=NEW.rate_bps AND v.exact_commission=NEW.commission)
+ WHEN NOT EXISTS(SELECT 1 FROM seller_commission_review_ready v WHERE v.order_id=NEW.order_id AND v.seller_id=NEW.seller_id AND v.base_amount=NEW.base_amount AND v.rate_bps=NEW.rate_bps AND v.exact_commission=NEW.commission AND NEW.created_at>=v.attributed_at)
  BEGIN SELECT RAISE(ABORT,'seller_commission_not_reviewable'); END;
 CREATE TRIGGER seller_commission_review_no_update BEFORE UPDATE ON seller_commission_reviews BEGIN SELECT RAISE(ABORT,'seller_commission_review_immutable'); END;
 CREATE TRIGGER seller_commission_review_no_delete BEFORE DELETE ON seller_commission_reviews BEGIN SELECT RAISE(ABORT,'seller_commission_review_immutable'); END;

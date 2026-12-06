@@ -62,3 +62,7 @@ The Owner distribution API refuses actual-distribution writes when candidate led
 ### Candidate ledger status separation
 
 Ledger API exposes five mutually exclusive journal buckets: unpaid/unreserved, unpaid/reserved, unpaid/held, simulated paid clear, simulated paid held. Existing aggregate fields are retained for compatibility; UI uses the disjoint buckets and distinguishes transfer from approval. Persisted simulated transfer history remains visible in ledger even with transfer flag disabled. Candidate schema requires the investor isolation trigger and rejects journal/reservation/decision timestamps preceding the preceding event. No new commercial payout or reversal policy; no real transfers. Exact candidate CI pending.
+
+### Attribution database guard
+
+Isolated candidate schema now enforces persisted order identity, canonical fee-exclusive base, quoted unpaid state, no claims/receipts/refunds, current exact rate including zero, current Seller program revision and database role/suspension, and non-retroactive timestamps at insert. API remains the authority for Discord membership, Owner permissions and catalog eligibility; the trigger alone does not verify Discord or authorize business actions. Candidate readiness requires the new trigger. Review cannot precede attribution. Tests exercise direct SQL forgery and stale/future revisions. No production migration or new commercial policy.

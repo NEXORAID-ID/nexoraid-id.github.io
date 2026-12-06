@@ -70,3 +70,26 @@ test('attribution audit failure rolls back the snapshot',async()=>{
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM seller_sale_attributions').get().n,0);
  }finally{f.sqlite.close()}
 });
+
+test('SQL attribution guard rejects forged rates, amounts, identity, revision and chronology',async()=>{
+ const f=saleFixture();try{
+  const stmt=f.sqlite.prepare('INSERT INTO seller_sale_attributions(order_id,seller_id,service_id,base_amount,rate_bps,rate_revision,program_revision,actor_id,reference,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+  const valid=[order,ids.seller,'optiwindows',100000,500,0,0,ids.owner,'fixture direct write',1000];
+  for(const [index,value] of [[1,ids.customer],[1,ids.worker],[2,'gta-heist'],[3,99999],[4,600],[5,1],[6,1],[9,0]]){
+   const args=[...valid];args[index]=value;assert.throws(()=>stmt.run(...args),/seller_attribution_not_eligible/);
+  }
+  f.sqlite.prepare('INSERT INTO seller_rate_versions(service_id,rate_bps,actor_id,reference,created_at) VALUES(?,?,?,?,?)').run('optiwindows',0,ids.owner,'fixture override',999);
+  assert.throws(()=>stmt.run(...valid),/seller_attribution_not_eligible/);
+  assert.equal((await f.call('owner',ownerRoute,b)).status,200);
+  const row=f.sqlite.prepare('SELECT * FROM seller_sale_attributions').get();assert.equal(row.rate_bps,0);assert.equal(row.rate_revision,1);
+ }finally{f.sqlite.close()}
+});
+test('attribution readiness rejects missing insert guard and future revision',async()=>{
+ const f=saleFixture();try{
+  const trigger=f.sqlite.prepare("SELECT sql FROM sqlite_master WHERE name='seller_attribution_insert_guard'").get().sql;
+  f.sqlite.exec('DROP TRIGGER seller_attribution_insert_guard');assert.equal((await f.call('owner',ownerRoute,b)).status,503);f.sqlite.exec(trigger);
+  f.sqlite.prepare('INSERT INTO seller_rate_versions(service_id,rate_bps,actor_id,reference,created_at) VALUES(?,?,?,?,?)').run('optiwindows',500,ids.owner,'future fixture revision',1001);
+  assert.equal((await f.call('owner',ownerRoute,b)).status,409);
+  assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM seller_sale_attributions').get().n,0);
+ }finally{f.sqlite.close()}
+});

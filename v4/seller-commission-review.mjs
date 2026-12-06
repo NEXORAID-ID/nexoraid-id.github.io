@@ -28,7 +28,7 @@ export async function sellerCommissionReview({p,m,url,user,env,readBody,r,verify
  const b=await readBody(r);
  if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['order_id','reference','confirmed'].includes(k))||!uuid(b.order_id)||typeof b.reference!=='string'||b.reference.trim().length<4||b.reference.trim().length>120||b.confirmed!==true)return err('Order, referensi dan konfirmasi wajib.');
  const rows=await db.batch([
-  db.prepare("INSERT INTO seller_commission_reviews(order_id,seller_id,base_amount,rate_bps,commission,actor_id,reference,created_at) SELECT order_id,seller_id,base_amount,rate_bps,exact_commission,?,?,? FROM seller_commission_review_ready WHERE order_id=? ON CONFLICT(order_id) DO NOTHING").bind(user.id,b.reference.trim(),time,b.order_id),
+  db.prepare("INSERT INTO seller_commission_reviews(order_id,seller_id,base_amount,rate_bps,commission,actor_id,reference,created_at) SELECT order_id,seller_id,base_amount,rate_bps,exact_commission,?,?,? FROM seller_commission_review_ready WHERE order_id=? AND attributed_at<=? ON CONFLICT(order_id) DO NOTHING").bind(user.id,b.reference.trim(),time,b.order_id,time),
   db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'seller:commission_reviewed',?,? WHERE changes()=1").bind(user.id,b.order_id,time)
  ]);
  return rows[0].meta.changes?json({ok:true,payout_enabled:false}):err('Order belum layak review atau sudah dicatat.',409);
