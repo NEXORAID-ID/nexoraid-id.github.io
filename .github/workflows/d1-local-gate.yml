@@ -29,6 +29,7 @@ jobs:
         run: |
           python3 tests/restore-check.test.py
           python3 tests/verified-backup-rehearsal.test.py
+          python3 tests/archive-plan-wrapper.test.py
       - name: Rehearse fresh-start configuration preservation in memory
         run: python3 tests/fresh-start.test.py
       - name: Verify offline Fresh Start bundle

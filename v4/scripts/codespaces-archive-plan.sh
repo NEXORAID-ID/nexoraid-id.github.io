@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Owner review + read-only plan for the already prepared D1 target.
+# No source/target writes, resource creation, secret updates, deploy or binding switch.
+set -Eeuo pipefail
+set +x
+umask 077
+cd "$(git rev-parse --show-toplevel)"
+unset GITHUB_TOKEN GH_TOKEN
+[[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || { echo "Owner Codespace required."; exit 1; }
+REPO=NEXORAID-ID/nexoraid-id.github.io
+BACKUP_REPO=jxxzy/nexoraid-private-backup
+STATE="$HOME/.local/state/nexoraid-backup"
+EVIDENCE="$STATE/evidence.nLE2XUCX/NEXORAID-BACKUP-EVIDENCE.json"
+KEY="$STATE/owner.agekey"
+TARGET=nexoraid-v4-fresh-20261205-47385363389
+git fetch origin release/final-stable-candidate
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" ]] || { echo "Use latest reviewed candidate."; exit 1; }
+git diff --quiet && git diff --cached --quiet || exit 1
+[[ -f "$EVIDENCE" && -f "$KEY" && "$(gh repo view "$BACKUP_REPO" --json visibility --jq .visibility)" == PRIVATE ]] || exit 1
+HASH="$(jq -er '.backup_sha256' "$EVIDENCE")"
+[[ "$HASH" =~ ^[a-f0-9]{64}$ ]] || exit 1
+WORK="$(mktemp -d "$STATE/archive-plan.XXXXXXXX")"
+DOWNLOAD="$(mktemp -d)"
+trap 'rm -rf "$DOWNLOAD"' EXIT
+FOUND=""
+while read -r TAG; do
+  [[ "$TAG" =~ ^backup-[0-9]{8}T[0-9]{6}Z-[0-9]+$ ]] || continue
+  mkdir -p "$DOWNLOAD/$TAG"
+  gh release download "$TAG" --repo "$BACKUP_REPO" --pattern '*.sql.age' --dir "$DOWNLOAD/$TAG" || continue
+  for FILE in "$DOWNLOAD/$TAG/"*.sql.age; do
+    [[ -f "$FILE" ]] || continue
+    if [[ "$(sha256sum "$FILE" | cut -d' ' -f1)" == "$HASH" ]]; then FOUND="$FILE"; break 2; fi
+  done
+done < <(gh release list --repo "$BACKUP_REPO" --limit 100 --json tagName --jq '.[] | .tagName | select(startswith("backup-"))')
+[[ -n "$FOUND" ]] || { echo "Verified encrypted backup not found."; exit 1; }
+python3 v4/scripts/review-stale-archive.py --backup "$FOUND" --evidence "$EVIDENCE" --identity "$KEY" --orders 5 --claims 2 --output "$WORK/PRIVATE-REVIEW.json"
+echo "Private review: $WORK/PRIVATE-REVIEW.json"
+echo "Open that file privately in the Codespaces editor. Do not paste its contents into chat."
+echo "Check the exact 5 orders and 2 claims, external settlement, historical support, ticket archive and access to original archive."
+echo "Owner decision: new book cash Rp0, not a statement about historic bank balance."
+read -rp "After checking all those items and confirming no other obligations or writers, type ARCHIVE-READY: " answer
+[[ "$answer" == ARCHIVE-READY ]] || { echo "No approval recorded. No writes."; exit 0; }
+jq -e '.approval_template | .confirmed_reconciled=true | .confirmed_historical_support=true | .confirmed_ticket_archive=true | .confirmed_archive_access=true | .opening_amount=0 | .opening_reference="owner-fresh-opening-zero-20261206" | .stale_status.confirmed_external_resolution=true' "$WORK/PRIVATE-REVIEW.json" > "$WORK/ARCHIVE-APPROVAL.json"
+for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_ID PUBLIC_ORIGIN MAINTENANCE_MODE; do
+  value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO")"
+  [[ -n "$value" ]] || exit 1
+  export "$var=$value"
+done
+D1_DATABASE_NAME="$(gh variable get D1_DATABASE_NAME --env cloudflare-v4 --repo "$REPO" 2>/dev/null || true)"
+export D1_DATABASE_NAME="${D1_DATABASE_NAME:-nexoraid-v4}"
+[[ "$PUBLIC_ORIGIN" == https://nexoraid-v4.nexoraid.workers.dev && "$MAINTENANCE_MODE" == true ]] || exit 1
+if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
+  read -rsp "Cloudflare D1 API token: " CLOUDFLARE_API_TOKEN; echo
+  export CLOUDFLARE_API_TOKEN
+fi
+curl -fsS https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -e '.success == true and .result.status == "active"' >/dev/null
+SITE_URL="$PUBLIC_ORIGIN" npm run build
+node v4/scripts/prepare.mjs
+live="$(python3 v4/scripts/fresh-start-cutover-gate.py --print-live-target)"
+export D1_DATABASE_ID="$(jq -er '.database_id' <<< "$live")"
+export D1_DATABASE_NAME="$(jq -er '.database_name' <<< "$live")"
+unset live
+node v4/scripts/prepare.mjs
+python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
+target_id="$(bash v4/scripts/wrangler-safe.sh d1 list --json --config v4/.generated/wrangler.json | jq -er --arg name "$TARGET" '[.[]|select(.name==$name)|(.uuid//.id)]|if length==1 then .[0] else error("target unavailable") end')"
+[[ "$target_id" != "$D1_DATABASE_ID" && "$target_id" =~ ^[a-fA-F0-9-]{36}$ ]] || exit 1
+python3 v4/scripts/fresh-start-target.py --backup "$FOUND" --identity "$KEY" --evidence "$EVIDENCE" --output "$WORK/unused-cutover-evidence.json" --target-name "$TARGET" --target-id "$target_id" --archive-approval "$WORK/ARCHIVE-APPROVAL.json" --confirm-write-freeze --reuse-prepared
+echo "ARCHIVE PLAN VERIFIED — NO DATABASE WRITES"
+echo "Private approval path: $WORK/ARCHIVE-APPROVAL.json"
