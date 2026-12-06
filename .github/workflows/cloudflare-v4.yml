@@ -76,7 +76,7 @@ jobs:
             echo "::error::Invalid or reused machine and actor credentials. No production changes."
             exit 1
           fi
-          for name in WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED; do
+          for name in MAINTENANCE_MODE WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED; do
             if [ "${!name}" != true ] && [ "${!name}" != false ]; then
               echo "::error::Invalid boolean deployment policy: $name"
               exit 1

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifyMigrationHistory,readAppliedHistory,verifyReleaseHealth,verifyReleasePolicies,validateProductionTarget,requireProductionOrigin,PRODUCTION_ORIGIN} from '../v4/scripts/deployment-verification.mjs';
+import {verifyMigrationHistory,readAppliedHistory,verifyReleaseHealth,verifyReleasePolicies,validateProductionTarget,requireProductionOrigin,PRODUCTION_ORIGIN,requireExplicitMaintenance} from '../v4/scripts/deployment-verification.mjs';
 const files=['0001_initial.sql','0002_finance.sql','0003_settlement.sql'];
 test('exact migration inventory, sorted canonically',()=>{
  assert.equal(verifyMigrationHistory(files,[...files].reverse()),3);
@@ -52,3 +52,9 @@ test('production rollout verifies both live policies exactly, including rollback
 test('shared cart rollout checks live flag without weakening direct checkout verification',()=>{const vars={WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',AUTO_FIXED_INVOICE_ENABLED:'true',DIRECT_CHECKOUT_ENABLED:'true',SHARED_CART_ENABLED:'true'};const live={random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true};assert.deepEqual(verifyReleasePolicies(live,vars),live);assert.throws(()=>verifyReleasePolicies({...live,shared_cart:false},vars),/shared_cart/);assert.throws(()=>verifyReleasePolicies({...live,direct_checkout:false},vars),/direct_checkout/);});
 
 test('dedicated Fresh Start name still requires a distinct live-binding gate',()=>{const id='12345678-1234-1234-1234-123456789abc';const c={name:'nexoraid-v4',vars:{PUBLIC_ORIGIN:PRODUCTION_ORIGIN},d1_databases:[{binding:'DB',database_name:'nexoraid-v4-fresh-20261201',database_id:id}]};assert.equal(validateProductionTarget(c),id);assert.throws(()=>validateProductionTarget({...c,d1_databases:[{...c.d1_databases[0],database_name:'nexoraid-v4-staging'}]}),/Unexpected/);});
+
+test('production maintenance must be explicit; missing or malformed values cannot reopen the site',()=>{
+ assert.equal(requireExplicitMaintenance('true'),true);
+ assert.equal(requireExplicitMaintenance('false'),false);
+ for(const x of [undefined,null,'','TRUE','False','0','1',' true','false ',false,true,0,1,{}])assert.throws(()=>requireExplicitMaintenance(x),/Explicit MAINTENANCE_MODE/);
+});

@@ -49,3 +49,14 @@ test('all audited Wrangler entry points use the same patched runtime wrapper',as
  assert.ok(wrapper.indexOf(' audit ')<wrapper.indexOf(' ci '));
  assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/wrangler-safe.sh',import.meta.url).pathname]).status,0);
 });
+
+test('production deployment entry points cannot default missing maintenance to public launch',async()=>{
+ const prepare=await read('v4/scripts/prepare.mjs'),verify=await read('v4/scripts/verify.mjs'),gate=await read('v4/scripts/financial-migration-gate.mjs'),redeploy=await read('v4/scripts/redeploy.sh'),setup=await read('v4/scripts/setup.sh'),workflow=await read('.github/workflows/cloudflare-v4.yml');
+ assert.match(prepare,/origin===PRODUCTION_ORIGIN\?requireExplicitMaintenance\(process\.env\.MAINTENANCE_MODE\)/);
+ assert.ok(prepare.indexOf('requireExplicitMaintenance(process.env.MAINTENANCE_MODE)')<prepare.indexOf("await mkdir('v4/.generated'"));
+ assert.match(verify,/requireExplicitMaintenance\(config\.vars\?\.MAINTENANCE_MODE\)/);
+ assert.ok(gate.indexOf('requireExplicitMaintenance(config.vars?.MAINTENANCE_MODE)')<gate.indexOf("execFileSync('python3'"));
+ assert.ok(redeploy.indexOf('requireExplicitMaintenance(c.vars?.MAINTENANCE_MODE)')<redeploy.indexOf('fs.writeFileSync'));
+ assert.match(setup,/export MAINTENANCE_MODE=true\nnode v4\/scripts\/prepare\.mjs/);
+ assert.match(workflow,/for name in MAINTENANCE_MODE WEB_RANDOM_ASSIGNMENT_EXCLUSIVE/);
+});

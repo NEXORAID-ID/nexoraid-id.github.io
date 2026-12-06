@@ -29,6 +29,11 @@ export function verifyReleaseHealth(h,expected){
  return {runtime_schema:h.schema,maintenance:h.maintenance,public_ready:!h.maintenance};
 }
 export const PRODUCTION_ORIGIN='https://nexoraid-v4.nexoraid.workers.dev';
+// Missing or malformed production policy must never imply a public launch.
+export function requireExplicitMaintenance(value){
+ if(value!=='true'&&value!=='false')throw Error('Explicit MAINTENANCE_MODE true or false required');
+ return value==='true';
+}
 export function requireProductionOrigin(origin){
  if(origin!==PRODUCTION_ORIGIN)throw Error('Unexpected production origin');
  return origin;

@@ -85,6 +85,7 @@ fi
 export D1_DATABASE_ID
 STEP='Build static storefront'
 SITE_URL="$PUBLIC_ORIGIN" npm run build
+export MAINTENANCE_MODE=true
 node v4/scripts/prepare.mjs
 CONFIG=v4/.generated/wrangler.json
 read -r -s -p 'Discord Client Secret (input disembunyikan): ' DISCORD_SECRET

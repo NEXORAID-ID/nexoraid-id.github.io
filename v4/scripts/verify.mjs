@@ -1,9 +1,9 @@
-import {verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies} from './deployment-verification.mjs';
+import {verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies,requireExplicitMaintenance} from './deployment-verification.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 const origin=requireProductionOrigin(process.env.PUBLIC_ORIGIN);
 const config=JSON.parse(await readFile('v4/.generated/wrangler.json','utf8'));
-const expectedMaintenance=config.vars?.MAINTENANCE_MODE==='true';
+const expectedMaintenance=requireExplicitMaintenance(config.vars?.MAINTENANCE_MODE);
 async function check(path,validate,expected=200,headers={}){
  let last;
  for(let i=0;i<6;i++){
