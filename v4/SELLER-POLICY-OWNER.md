@@ -58,3 +58,7 @@ The synthetic report now flags settlement-order duplication, costs and seller jo
 ### Investor distribution isolation fence
 
 The Owner distribution API refuses actual-distribution writes when candidate ledger or transfer flags are enabled, or either candidate table is present (even after flag disable). Schema inspection failures hold the write, and the atomic INSERT checks candidate-table absence again. The isolated ledger schema adds an unconditional database trigger to reject direct distribution inserts. The Owner dashboard keeps historical distributions readable and hides the distribution form while held. Legacy noncandidate accounting remains unchanged; no actual profit certification, agreement, or distribution approval is implied. H05/H43/K40 remain blocked.
+
+### Candidate ledger status separation
+
+Ledger API exposes five mutually exclusive journal buckets: unpaid/unreserved, unpaid/reserved, unpaid/held, simulated paid clear, simulated paid held. Existing aggregate fields are retained for compatibility; UI uses the disjoint buckets and distinguishes transfer from approval. Persisted simulated transfer history remains visible in ledger even with transfer flag disabled. Candidate schema requires the investor isolation trigger and rejects journal/reservation/decision timestamps preceding the preceding event. No new commercial payout or reversal policy; no real transfers. Exact candidate CI pending.

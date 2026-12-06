@@ -25,6 +25,11 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   const env={DB:db,SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',SELLER_TRANSFER_SIMULATION_ENABLED:'true',PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,NEXORAID_BOT_API_KEY:'a'.repeat(64),DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:id===management?['1503411734885568653']:id===seller?['1553279763223814204']:[]});}};
   const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
   const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
+  // Readiness must reject a candidate schema missing the investor isolation trigger.
+  const trigger=sql.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name='seller_candidate_investor_distribution_hold'").get().sql;
+  sql.exec('DROP TRIGGER seller_candidate_investor_distribution_hold');
+  assert.equal((await call(owner,'team/seller-ledger?seller_id='+seller)).status,503);
+  sql.exec(trigger);
   const id=await create('direct-payment-first-001');
   const attribution={order_id:id,seller_id:seller,reference:'Verified synthetic seller source',confirmed:true};
   assert.equal((await call(owner,'team/seller-attributions',attribution)).status,200);
@@ -221,6 +226,15 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(owner,transferRoute,payload)).status,200);
   assert.equal((await call(owner,transferRoute,payload)).status,409);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-7500);
+  const splitLedger=await ledger();
+  assert.equal(splitLedger.ledger.simulated_paid_clear,7500);
+  assert.equal(splitLedger.ledger.simulated_paid_held,0);
+  assert.equal(splitLedger.ledger.reserved_unpaid,0);
+  assert.equal(splitLedger.ledger.held_unpaid,7500);
+  assert.equal(splitLedger.items.find(x=>x.order_id===id2).display_state,'simulated_paid');
+  env.SELLER_TRANSFER_SIMULATION_ENABLED='false';
+  assert.equal((await ledger()).ledger.simulated_paid_clear,7500);
+  env.SELLER_TRANSFER_SIMULATION_ENABLED='true';
   const afterTransfer=await reconciliation();
   assert.equal(afterTransfer.seller_payout_simulated,7500);
   assert.equal(afterTransfer.seller_commission_recorded,15000);
@@ -238,6 +252,12 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   history=await(await call(seller,selfTransfer)).json();
   assert.equal(history.summary.simulated_paid,7500);assert.equal(history.summary.reconciliation_exposure,7500);assert.equal(history.items[0].reconciliation_required,1);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-8500);
+  const heldLedger=await ledger();
+  assert.equal(heldLedger.ledger.simulated_paid_clear,0);
+  assert.equal(heldLedger.ledger.simulated_paid_held,7500);
+  assert.equal(heldLedger.ledger.held_unpaid,7500);
+  assert.equal(heldLedger.items.find(x=>x.order_id===id2).display_state,'simulated_paid_hold');
+  assert.equal(['simulated_paid_clear','simulated_paid_held','held_unpaid','reserved_unpaid','unreserved_unpaid'].reduce((n,k)=>n+heldLedger.ledger[k],0),heldLedger.ledger.recorded_candidate);
   const afterRefund=await reconciliation();
   assert.equal(afterRefund.current_transfer_reconciliation_exposure,7500);
   assert.ok(afterRefund.reconciliation_flags.includes('refund_after_transfer'));

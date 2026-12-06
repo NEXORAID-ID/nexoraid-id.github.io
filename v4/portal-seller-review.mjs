@@ -34,6 +34,7 @@ export function renderSellerReview({host,node,api,button,an,sn,pn,smn,statuses,r
  button(review,'Muat pendaftaran',()=>read());host.append(review);
 }
 
+const ledgerLabels={simulated_paid:'Simulasi pencairan tercatat',simulated_paid_hold:'Simulasi tercatat — perlu rekonsiliasi',held_unpaid:'Ditahan, belum dicairkan',pending:'Reservasi menunggu Owner',approved:'Reservasi disetujui, belum dicairkan',rejected:'Reservasi ditolak',unreserved:'Belum direservasi'};
 export function renderSellerAccount({host,user,an,hn,pn,smn,button,api,money,statuses,sessionInvalid}){
 const program=an();program.append(hn('Program Seller'));button(program,'Periksa hak Seller',async()=>{const d=await api('seller/program');if(sessionInvalid()||!program.isConnected)return;program.replaceChildren(hn('Program Seller'),pn(d.access.mode==='seller_worker'?'Seller + Penjoki':'Seller Only'),pn('Hak fasilitas mod menu: '+d.access.mod_menu_entitlement),smn('Hak fasilitas bukan bukti lisensi telah diserahkan. Komisi penjualan dan pencairan belum diaktifkan.'));});if(user.seller_attribution_enabled){const sales=an();sales.append(hn('Atribusi penjualan pribadi'));let cursor='',loading=false;async function readSales(){if(loading)return;loading=true;try{const d=await api('seller/attributions'+(cursor?'?before='+encodeURIComponent(cursor):''));if(sessionInvalid()||!sales.isConnected)return;if(!cursor)sales.replaceChildren(hn('Atribusi penjualan pribadi'),pn('Belum merupakan saldo penghasilan.'));for(const x of d.items)sales.append(pn(x.service_id+' · '+money(x.base_amount)+' · '+(x.rate_bps/100)+'% · '+(statuses[x.status]||x.status)+(x.refund_review?' · Perlu review refund':'')));if(!d.items.length&&!cursor)sales.append(pn('Belum ada atribusi.'));cursor=d.next||'';if(cursor)button(sales,'Halaman berikutnya',readSales);}finally{loading=false;}}button(sales,'Muat penjualan',readSales);host.append(sales);}host.append(program);
  if(user.seller_commission_review_enabled){
@@ -52,14 +53,14 @@ const program=an();program.append(hn('Program Seller'));button(program,'Periksa 
   button(card,'Muat review komisi',()=>load(true));host.append(card);
  }
  if(user.seller_ledger_enabled){
-  const panel=an();panel.append(hn('Ledger Seller — kandidat'),pn('Bukan saldo produksi atau pencairan uang. Reservasi mencakup reservasi yang telah dicatat dalam simulasi transfer, jika diaktifkan.'));
+  const panel=an();panel.append(hn('Ledger Seller — kandidat'),pn('Bukan saldo produksi atau pencairan uang. Saldo kandidat dipisahkan dari simulasi transfer yang sudah tercatat.'));
   const body=an();panel.append(body);let cursor='',busy=false;
   async function read(reset=true){if(busy)return;busy=true;try{
    const d=await api('seller/ledger'+(!reset&&cursor?'?after='+encodeURIComponent(cursor):''));
    if(sessionInvalid()||!panel.isConnected)return;
-   if(reset){body.replaceChildren(pn('Penjualan lunas dan selesai: '+d.sales.completed_paid_orders+' · '+money(d.sales.completed_paid_base)),pn('Jurnal kandidat: '+money(d.ledger.recorded_candidate)+' · Ditahan: '+money(d.ledger.held)),pn('Belum direservasi: '+money(d.ledger.unreserved)+' · Reservasi: '+money(d.ledger.reserved)));}
+   if(reset){body.replaceChildren(pn('Penjualan lunas dan selesai: '+d.sales.completed_paid_orders+' · '+money(d.sales.completed_paid_base)),pn('Jurnal kandidat: '+money(d.ledger.recorded_candidate)+' · Ditahan: '+money(d.ledger.held)),pn('Belum direservasi: '+money(d.ledger.unreserved_unpaid)+' · Reservasi belum cair: '+money(d.ledger.reserved_unpaid)),pn('Ditahan belum cair: '+money(d.ledger.held_unpaid)+' · Simulasi cair: '+money(d.ledger.simulated_paid_clear)+' · Simulasi cair perlu rekonsiliasi: '+money(d.ledger.simulated_paid_held)));}
    body.querySelector('[data-ledger-more]')?.remove();
-   for(const x of d.items){const row=an();row.append(pn(x.order_id+' · '+money(x.amount)),pn(x.held?'Ditahan':x.intent_state||'Belum direservasi'));
+   for(const x of d.items){const row=an();row.append(pn(x.order_id+' · '+money(x.amount)),pn(ledgerLabels[x.display_state]||'Perlu review'));
     if(!x.held&&!x.reserved&&x.amount>0)button(row,'Ajukan reservasi kandidat',async()=>{if(!confirm('Ajukan reservasi pengujian, bukan transfer uang?'))return;await api('seller/ledger',{order_id:x.order_id,confirmed:true});await read();});body.append(row);}
    cursor=d.next||'';if(cursor){const more=an();more.dataset.ledgerMore='true';button(more,'Berikutnya',()=>read(false));body.append(more);}
   }finally{busy=false;}}
@@ -79,10 +80,10 @@ export function renderOwnerSellerLedger({host,api,fields,button,money,hn,pn,an,b
   const area=an();panel.append(area);let cursor='',busy=false;
   async function read(reset=true){if(busy)return;busy=true;try{
    const d=await api('team/seller-ledger?seller_id='+encodeURIComponent(b.seller_id)+(!reset&&cursor?'&after='+encodeURIComponent(cursor):''));
-   if(reset)area.replaceChildren(pn('Lunas dan selesai: '+d.sales.completed_paid_orders+' · '+money(d.sales.completed_paid_base)),pn('Tercatat: '+money(d.ledger.recorded_candidate)+' · Ditahan: '+money(d.ledger.held)+' · Reservasi: '+money(d.ledger.reserved)));
+   if(reset)area.replaceChildren(pn('Lunas dan selesai: '+d.sales.completed_paid_orders+' · '+money(d.sales.completed_paid_base)),pn('Tercatat: '+money(d.ledger.recorded_candidate)+' · Ditahan belum cair: '+money(d.ledger.held_unpaid)+' · Reservasi belum cair: '+money(d.ledger.reserved_unpaid)),pn('Simulasi cair: '+money(d.ledger.simulated_paid_clear)+' · Perlu rekonsiliasi: '+money(d.ledger.simulated_paid_held)));
    area.querySelector('[data-ledger-more]')?.remove();
-   for(const x of d.items){const row=an();row.append(pn(x.order_id+' · '+money(x.amount)),pn(x.held?'Ditahan':x.intent_state||'Belum direservasi'));
-    if(x.intent_state==='pending'){for(const action of (x.held?['rejected']:['approved','rejected']))button(row,action==='approved'?'Setujui reservasi':'Tolak reservasi',async()=>{const reference=prompt('Referensi keputusan Owner');if(reference===null)return;if(!confirm('Keputusan reservasi kandidat, tanpa transfer?'))return;await api('team/seller-ledger',{action,intent_id:x.intent_id,reference,confirmed:true});await read();});}area.append(row);}
+   for(const x of d.items){const row=an();row.append(pn(x.order_id+' · '+money(x.amount)),pn(ledgerLabels[x.display_state]||'Perlu review'));
+    if(!x.simulated_transferred&&x.intent_state==='pending'){for(const action of (x.held?['rejected']:['approved','rejected']))button(row,action==='approved'?'Setujui reservasi':'Tolak reservasi',async()=>{const reference=prompt('Referensi keputusan Owner');if(reference===null)return;if(!confirm('Keputusan reservasi kandidat, tanpa transfer?'))return;await api('team/seller-ledger',{action,intent_id:x.intent_id,reference,confirmed:true});await read();});}area.append(row);}
    cursor=d.next||'';if(cursor){const more=an();more.dataset.ledgerMore='true';button(more,'Berikutnya',()=>read(false));area.append(more);}
   }finally{busy=false;}}await read();
  });
