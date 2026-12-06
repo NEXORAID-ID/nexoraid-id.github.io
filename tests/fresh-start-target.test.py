@@ -33,6 +33,8 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(ValueError):target.remote_query(config,name,sql,opener=opener)
             with self.assertRaises(ValueError):target.remote_query(config,"wrong","SELECT 1",opener=opener)
             self.assertEqual(len(opener.calls),1)
+            self.assertEqual(target.remote_query(config,name,"  select\n1 AS n",opener=opener),[{"n":1}])
+            self.assertEqual(len(opener.calls),2)
     def test_provider_target_distinct(self):
         s="00000000-0000-4000-8000-000000000001"
         t="00000000-0000-4000-8000-000000000002"

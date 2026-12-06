@@ -62,7 +62,7 @@ _query_count=0
 def remote_query(config,name,sql,*,opener=None):
     # All callers use internally constructed, single read-only statements.
     # No CLI installation per query, no redirects, and no fallback to a write path.
-    if not isinstance(sql,str) or ";" in sql or not (re.match(r"^SELECT\\s",sql.lstrip(),re.I) or sql.strip().upper() in ("PRAGMA FOREIGN_KEY_CHECK","PRAGMA QUICK_CHECK")):
+    if not isinstance(sql,str) or ";" in sql or not (re.match(r"^SELECT\s",sql.lstrip(),re.I) or sql.strip().upper() in ("PRAGMA FOREIGN_KEY_CHECK","PRAGMA QUICK_CHECK")):
         raise ValueError("Only single read-only queries permitted")
     bindings=json.loads(config.read_text()).get("d1_databases",[])
     if len(bindings)!=1 or bindings[0].get("binding")!="DB" or bindings[0].get("database_name")!=name:
@@ -234,11 +234,15 @@ def main():
             phase="Provider identity and frozen source verification"
             print(phase,flush=True)
             inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
+            print("Provider inventory retrieved",flush=True)
             verify_target_identity(source_id,a.target_id,a.target_name,inventory)
+            print("Separate source and target identity verified",flush=True)
             gate=load("fresh-start-cutover-gate")
             if gate.live_binding()!=source_id.lower():
                 raise ValueError("Source is not actual live binding")
             backup.verify_live_freeze()
+            print("Live maintenance verified; comparing source against archive",flush=True)
+            phase="Read-only source and archive comparison"
             source_query=lambda q:remote_query(backup.CONFIG,source_name,q)
             before=validate_source(source_query,source,expected,migrations,a.confirm_trial_queue,real,stale)
             # Use a distinct temporary config and explicit target name; never use
