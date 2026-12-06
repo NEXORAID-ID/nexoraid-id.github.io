@@ -320,7 +320,8 @@ class RecoveryDrill(unittest.TestCase):
                 for path in migrations:
                     candidate.executescript(path.read_text())
                 upgraded = restore.snapshot(candidate)
-                self.assertEqual(set(upgraded), set(original))
+                self.assertEqual(set(upgraded), set(original) | {"seller_record_digests"})
+                self.assertEqual(set(upgraded["seller_record_digests"]), set(restore.SELLER_KEYS)-{"seller_payout_transfers"})
                 self.assertEqual(upgraded["attachments"], original["attachments"])
                 for section in ("counts", "totals"):
                     self.assertEqual({name: upgraded[section][name] for name in original[section]}, original[section])
