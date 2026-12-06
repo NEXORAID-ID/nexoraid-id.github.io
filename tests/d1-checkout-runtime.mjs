@@ -296,6 +296,36 @@ export default {async fetch(request,bindings){
   eq((await (await authCall('/api/me',sessions.management)).json()).user?.role,'management','OAuth role restored after verified lookup');
   oauthRoles.set(oauthIds.worker,[]);
   eq((await (await authCall('/api/me',sessions.worker)).json()).user?.role,'customer','OAuth revoked worker access');
+  // End-to-end new nonmember customer: use the actual callback-minted
+  // session, real local D1, and synthetic payment evidence only.
+  const stock=await db.prepare("SELECT on_hand FROM catalog_inventory WHERE service_id='optiwindows'").first();
+  eq((await authCall('/api/business/catalog-inventory',sessions.owner,{service_id:'optiwindows',on_hand:stock.on_hand+1,expected_on_hand:stock.on_hand,reference:'Synthetic OAuth checkout restock',confirmed:true},{CATALOG_INVENTORY_ENABLED:'true'})).status,200,'OAuth synthetic restock');
+  const checkoutBody={request_id:'oauth-nonmember-checkout-001',service_id:'optiwindows',quantity:1};
+  const newOrder=await authCall('/api/orders',sessions.customer,checkoutBody);
+  eq(newOrder.status,201,'OAuth nonmember session direct checkout');
+  const newData=await newOrder.json(),newId=newData.order?.id;
+  eq(typeof newId,'string','OAuth nonmember order identity');
+  const replay=await authCall('/api/orders',sessions.customer,checkoutBody);
+  eq(replay.status,200,'OAuth nonmember idempotent replay');
+  eq((await replay.json()).order?.id,newId,'OAuth nonmember replay returns same order');
+  const persisted=await db.prepare('SELECT customer_id FROM orders WHERE id=?').bind(newId).first();
+  eq(persisted?.customer_id,oauthIds.customer,'OAuth nonmember order owner');
+  eq((await db.prepare('SELECT COUNT(*) n FROM web_ticket_outbox WHERE order_id=?').bind(newId).first()).n,1,'OAuth nonmember durable ticket outbox');
+  const quoted=await db.prepare('SELECT amount,state,paid_by FROM order_finance WHERE order_id=?').bind(newId).first();
+  eq(quoted?.state,'quoted','OAuth nonmember invoice unpaid');
+  eq(quoted?.paid_by,null,'OAuth nonmember no invented payment');
+  eq((await authCall('/api/orders/'+newId,sessions.ungranted)).status,404,'OAuth different customer cannot read new order');
+  eq(quoted.amount,newData.order.estimate+500,'OAuth exact invoice includes one service fee');
+  const payment={amount:quoted.amount,reference:'fixture-oauth-nonmember-receipt'};
+  eq((await authCall('/api/orders/'+newId+'/payment',sessions.owner,payment)).status,409,'OAuth Owner cannot verify without proof');
+  const proof=await worker.fetch(new Request(origin+'/api/collaboration/orders/'+newId+'/attachment/payment',{method:'POST',headers:{origin,cookie:sessions.customer,'content-type':'image/png'},body:png}),oauthEnv);
+  eq(proof.status,200,'OAuth nonmember uploads synthetic payment proof');
+  eq((await authCall('/api/orders/'+newId+'/payment',sessions.customer,payment)).status,403,'OAuth buyer cannot verify own payment');
+  eq((await authCall('/api/orders/'+newId+'/payment',sessions.management,payment)).status,403,'OAuth management cannot verify payment');
+  eq((await authCall('/api/orders/'+newId+'/payment',sessions.owner,payment)).status,200,'OAuth Owner records synthetic receipt');
+  eq((await db.prepare('SELECT state FROM order_finance WHERE order_id=?').bind(newId).first()).state,'paid','OAuth synthetic invoice paid');
+  eq((await authCall('/api/orders/'+newId+'/payment',sessions.owner,payment)).status,409,'OAuth repeated receipt rejected');
+  eq((await db.prepare('SELECT COUNT(*) n FROM order_receipts WHERE order_id=?').bind(newId).first()).n,1,'OAuth one immutable synthetic receipt');
   eq((await authCall('/api/auth/logout',sessions.customer,{})).status,200,'OAuth logout');
   eq((await authCall('/api/me',sessions.customer)).status,401,'OAuth logged-out cookie denied');
 
