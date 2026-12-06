@@ -7,8 +7,15 @@ cd "$(git rev-parse --show-toplevel)"
 CONFIG=v4/.generated/wrangler.json
 [[ -f "$CONFIG" ]] || { echo 'Config sebelumnya tidak tersedia. Jalankan bash v4/scripts/setup.sh.' >&2; exit 1; }
 export WRANGLER_SEND_METRICS=false
-export PUBLIC_ORIGIN="$(node -e 'const c=require("./"+process.argv[1]);if(c.name!=="nexoraid-v4"||!/^https:\/\/nexoraid-v4\.nexoraid\.workers\.dev$/.test(c.vars?.PUBLIC_ORIGIN||"")||!c.d1_databases?.some(d=>d.binding==="DB"&&d.database_name==="nexoraid-v4"))process.exit(1);console.log(c.vars.PUBLIC_ORIGIN)' "$CONFIG")"
+# Routine redeploy must follow current protected main and the actual live binding.
+# A first Fresh Start cutover is handled by the separately approved workflow,
+# not by this routine path. Never fall back to the legacy database name.
+git fetch origin main
 export RELEASE_SHA="$(git rev-parse HEAD)"
+[[ "$RELEASE_SHA" == "$(git rev-parse origin/main)" ]] || { echo 'Main lokal bukan release aktual. Tidak ada perubahan production.' >&2; exit 1; }
+export PUBLIC_ORIGIN="$(node --input-type=module -e 'import fs from "node:fs";import {validateProductionTarget,requireExplicitMaintenance} from "./v4/scripts/deployment-verification.mjs";const c=JSON.parse(fs.readFileSync(process.argv[1]));validateProductionTarget(c);requireExplicitMaintenance(c.vars?.MAINTENANCE_MODE);console.log(c.vars.PUBLIC_ORIGIN)' "$CONFIG")"
+D1_DATABASE_NAME="$(node -e 'console.log(require("./"+process.argv[1]).d1_databases[0].database_name)' "$CONFIG")"
+python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
 node --input-type=module -e 'import fs from "node:fs";import {configurePublicLimits} from "./v4/scripts/public-limit-config.mjs";import {requireExplicitMaintenance} from "./v4/scripts/deployment-verification.mjs";const p=process.argv[1],c=JSON.parse(fs.readFileSync(p));requireExplicitMaintenance(c.vars?.MAINTENANCE_MODE);c.vars.RELEASE_SHA=process.env.RELEASE_SHA;fs.writeFileSync(p,JSON.stringify(configurePublicLimits(c),null,2))' "$CONFIG"
 echo "Deploy existing Worker: $PUBLIC_ORIGIN ($RELEASE_SHA)"
 npm test
@@ -22,7 +29,7 @@ bash v4/scripts/wrangler-safe.sh whoami
 bash v4/scripts/wrangler-safe.sh deploy --dry-run --config "$CONFIG"
 bash v4/scripts/backup.sh
 node v4/scripts/financial-migration-gate.mjs
-bash v4/scripts/wrangler-safe.sh d1 migrations apply nexoraid-v4 --remote --config "$CONFIG"
+bash v4/scripts/wrangler-safe.sh d1 migrations apply "$D1_DATABASE_NAME" --remote --config "$CONFIG"
 bash v4/scripts/wrangler-safe.sh deploy --config "$CONFIG"
 node v4/scripts/verify.mjs
 echo "Portal: $PUBLIC_ORIGIN/portal.html"

@@ -60,3 +60,17 @@ test('production deployment entry points cannot default missing maintenance to p
  assert.match(setup,/export MAINTENANCE_MODE=true\nnode v4\/scripts\/prepare\.mjs/);
  assert.match(workflow,/for name in MAINTENANCE_MODE WEB_RANDOM_ASSIGNMENT_EXCLUSIVE/);
 });
+
+test('routine manual redeploy and backup follow exact live Fresh Start binding, never implicit old D1',async()=>{
+ const redeploy=await read('v4/scripts/redeploy.sh'),backup=await read('v4/scripts/backup.sh');
+ assert.ok(redeploy.indexOf('git fetch origin main')<redeploy.indexOf('npm test'));
+ assert.match(redeploy,/git rev-parse origin\/main/);
+ assert.ok(redeploy.indexOf('fresh-start-cutover-gate.py --verify-live')<redeploy.indexOf('v4/scripts/backup.sh'));
+ assert.ok(redeploy.includes('d1 migrations apply "$D1_DATABASE_NAME" --remote'));
+ assert.doesNotMatch(redeploy,/d1 migrations apply nexoraid-v4 --remote/);
+ assert.ok(backup.includes('d1 export "$D1_DATABASE_NAME" --remote'));
+ assert.doesNotMatch(backup,/d1 export nexoraid-v4 --remote/);
+ const exportAt=backup.indexOf('d1 export '),before=backup.indexOf('fresh-start-cutover-gate.py --verify-live'),after=backup.indexOf('fresh-start-cutover-gate.py --verify-live',before+1);
+ assert.ok(before>=0&&before<exportAt&&after>exportAt&&after<backup.indexOf('age -r'));
+ assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/backup.sh',import.meta.url).pathname]).status,0);
+});
