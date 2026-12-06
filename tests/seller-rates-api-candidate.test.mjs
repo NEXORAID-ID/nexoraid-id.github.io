@@ -9,7 +9,7 @@ const schema=readFileSync(new URL('../v4/candidates/seller-rates.sql',import.met
 function fixture(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);
- for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())sqlite.exec(readFileSync(new URL(n,dir),'utf8'));
+ for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=28).sort())sqlite.exec(readFileSync(new URL(n,dir),'utf8'));
  sqlite.exec("INSERT INTO users(id,display_name,created_at) VALUES('o','Owner',1),('c','Customer',1)");
  function prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return sqlite.prepare(q).get(...args)||null},async all(){return {results:sqlite.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(sqlite.prepare(q).run(...args).changes)}}}}}
  const db={prepare,async batch(stmts){sqlite.exec('BEGIN');try{let out=[];for(const s of stmts)out.push(await s.run());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};

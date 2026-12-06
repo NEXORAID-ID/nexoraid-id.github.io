@@ -22,7 +22,13 @@ HASH="$(jq -er '.backup_sha256' "$EVIDENCE")"
 [[ "$HASH" =~ ^[a-f0-9]{64}$ ]] || exit 1
 PREPARE=false
 VERIFY=false
-if [[ ${1:-} == --verify-opening ]]; then
+UPGRADE=false
+if [[ ${1:-} == --upgrade-prepared ]]; then
+  UPGRADE=true
+  VERIFY=true
+  shift
+  [[ $# == 2 && "$1" == --resume ]] || { echo "Existing private archive approval required."; exit 1; }
+elif [[ ${1:-} == --verify-opening ]]; then
   VERIFY=true
   shift
   [[ $# == 2 && "$1" == --resume ]] || { echo "Existing private archive approval required."; exit 1; }
@@ -39,7 +45,7 @@ elif [[ $# == 2 && "$1" == --resume ]]; then
   [[ "$WORK" == "$STATE"/archive-plan.* && -d "$WORK" && ! -L "$WORK/ARCHIVE-APPROVAL.json" && -f "$WORK/ARCHIVE-APPROVAL.json" && "$(stat -c %a "$WORK")" == 700 && "$(stat -c %a "$WORK/ARCHIVE-APPROVAL.json")" == 600 ]] || { echo "Private approved archive plan required."; exit 1; }
   RESUME=true
 else
-  echo "Usage: codespaces-archive-plan.sh [--prepare-opening|--verify-opening] [--resume PRIVATE_PLAN_DIRECTORY]"
+  echo "Usage: codespaces-archive-plan.sh [--prepare-opening|--verify-opening|--upgrade-prepared] [--resume PRIVATE_PLAN_DIRECTORY]"
   exit 1
 fi
 DOWNLOAD="$(mktemp -d)"
@@ -117,8 +123,15 @@ elif [[ "$VERIFY" == true ]]; then
   # Preserve original evidence; re-run all source and exact target checks.
   # Candidate SHA changes require a newly generated independent receipt.
   CHECK="$(mktemp -d "$WORK/reverified.XXXXXXXX")"
-  python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$CHECK/CUTOVER-EVIDENCE.json" --verify-opening --opening-at "$at"
-  echo "EXISTING ZERO OPENING REVERIFIED — NO DATABASE WRITES"
+  EXTRA=()
+  if [[ "$UPGRADE" == true ]]; then
+    echo "Upgrade only the existing non-live prepared target from 28 to 29; preserve exact zero opening and all source data."
+    read -rp "Type UPGRADE-PREPARED-29: " answer
+    [[ "$answer" == UPGRADE-PREPARED-29 ]] || { echo "No write authorized."; exit 0; }
+    EXTRA=(--upgrade-prepared "$WORK/CUTOVER-EVIDENCE.json")
+  fi
+  python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$CHECK/CUTOVER-EVIDENCE.json" --verify-opening --opening-at "$at" "${EXTRA[@]}"
+  if [[ "$UPGRADE" == true ]]; then echo "EXISTING TARGET SCHEMA 29 VERIFIED — SOURCE RETAINED — NO DEPLOYMENT"; else echo "EXISTING ZERO OPENING REVERIFIED — NO DATABASE WRITES"; fi
   echo "Private evidence path: $CHECK/CUTOVER-EVIDENCE.json"
 else
   python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$WORK/unused-cutover-evidence.json"

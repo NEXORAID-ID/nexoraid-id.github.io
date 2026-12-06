@@ -12,7 +12,7 @@ const path='/api/team/seller-payout-receipts',body={intent_id:intent,amount:5000
 function fixture(){
  const s=new DatabaseSync(':memory:');s.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())s.exec(readFileSync(new URL(name,dir),'utf8'));
- s.exec(readFileSync(new URL('../v4/candidates/0029_seller_finance.sql',import.meta.url),'utf8'));
+
  for(const [uid,role] of [[owner,'customer'],[seller,'seller'],[buyer,'customer'],[worker,'worker']])s.prepare('INSERT INTO users VALUES(?,?,?,1)').run(uid,role,role);
  s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp100000',100000,'requested',1,1)").run(id,buyer);
  s.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES(?,100000,'other',?,1)").run(id,owner);
@@ -74,7 +74,7 @@ test('refund before external recording invalidates stale approved amount; simula
 test('opposite payout schema fails before changing any schema object or cash view, both directions',()=>{
  for(const [first,second] of [['seller-payout-manual','seller-payout-transfer'],['seller-payout-transfer','seller-payout-manual']]){
   const db=new DatabaseSync(':memory:');try{
-   const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL(name,dir),'utf8'));
+   const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=28).sort())db.exec(readFileSync(new URL(name,dir),'utf8'));
    for(const file of ['seller-rates','seller-program','seller-attribution','seller-commission-review','seller-ledger',first])db.exec(readFileSync(new URL('../v4/candidates/'+file+'.sql',import.meta.url),'utf8'));
    const snapshot=()=>db.prepare("SELECT type,name,sql FROM sqlite_master ORDER BY type,name").all();const before=snapshot();
    assert.throws(()=>db.exec(readFileSync(new URL('../v4/candidates/'+second+'.sql',import.meta.url),'utf8')),/seller_payout_consumed_guard.*already exists/);
@@ -139,5 +139,5 @@ test('proposed migration 0029 matches the six reviewed SQL components exactly an
  const dir=new URL('../v4/candidates/',import.meta.url),names=["seller-rates","seller-program","seller-attribution","seller-commission-review","seller-ledger","seller-payout-manual"];
  const header="-- Proposed migration 0029: Seller finance with manual external receipt mode.\n-- NOT in v4/migrations: no production execution until schema-28 target receipt,\n-- backup/upgrade and cutover gates have been reconciled. No simulation tables.\n-- Preserve original investor hold; do not authorize distribution from this bundle.\n";
  const expected=header+names.map(n=>'\n-- BEGIN '+n+'.sql\n'+readFileSync(new URL(n+'.sql',dir),'utf8').trimEnd()+'\n-- END '+n+'.sql\n').join('');
- const bundle=readFileSync(new URL('0029_seller_finance.sql',dir),'utf8');assert.equal(bundle,expected);assert.ok(!/CREATE TABLE seller_payout_transfers\b/.test(bundle));
+ const bundle=readFileSync(new URL('0029_seller_finance.sql',dir),'utf8');assert.equal(bundle,expected);const official=readFileSync(new URL('../v4/migrations/0029_seller_finance.sql',import.meta.url),'utf8');assert.equal(official.slice(official.indexOf('-- BEGIN seller-rates.sql')),bundle.slice(bundle.indexOf('-- BEGIN seller-rates.sql')));assert.ok(!/CREATE TABLE seller_payout_transfers\b/.test(official));
 });

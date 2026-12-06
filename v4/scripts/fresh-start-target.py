@@ -176,7 +176,8 @@ def main():
     for n in ("confirm-all-orders-trial","confirm-audit-trial","confirm-trial-queue","confirm-write-freeze","prepare-target","reuse-prepared"):
         p.add_argument("--"+n,action="store_true")
     p.add_argument("--opening-at",type=int,help="Private retry-stable opening timestamp, only for prepared archive target")
-    p.add_argument("--verify-opening",action="store_true",help="Require existing exact opening and emit new evidence; never write target")
+    p.add_argument("--verify-opening",action="store_true",help="Require existing exact opening and emit new evidence; never write target unless separately authorized upgrade")
+    p.add_argument("--upgrade-prepared",type=pathlib.Path,help="Explicit target-only schema 28 to 29 upgrade using prior private cutover receipt; never rewrite opening")
     a=p.parse_args()
     os.umask(0o077)
     phase="Owner and backup validation"
@@ -217,6 +218,8 @@ def main():
             archive.approval(approval,digest)
         now=int(datetime.now(timezone.utc).timestamp())
         at=now if a.opening_at is None else a.opening_at
+        if a.upgrade_prepared and (not a.verify_opening or not real or a.prepare_target or not a.reuse_prepared or a.opening_at is None or ROOT in a.upgrade_prepared.resolve().parents or a.upgrade_prepared.stat().st_mode&0o077):
+            raise ValueError("Private previous cutover receipt and target-only upgrade required")
         if a.verify_opening and (a.prepare_target or not real or not a.reuse_prepared or a.opening_at is None):
             raise ValueError("Read-only opening verification requires exact private opening intent")
         if a.opening_at is not None and (not real or not a.reuse_prepared or not (a.prepare_target or a.verify_opening) or not 0<=now-at<=86400):
@@ -226,7 +229,7 @@ def main():
             # Rerun exact migration rehearsal on this verified ciphertext and
             # current candidate, without treating it as live migration authority.
             rehearsal=load("rehearse-verified-backup")
-            rehearsal.rehearse(sql,evidence,digest,backup.run(["git","rev-parse","HEAD"]).decode().strip())
+            rehearsal.rehearse(sql,evidence,digest,backup.run(["git","rev-parse","HEAD"]).decode().strip(),allow_appended_seller=True)
         stale=approval.get("stale_status") if real else None
         config_sql,report=bundle.config_bundle(sql,confirm_trial=a.confirm_all_orders_trial,discard_trial_audit=a.confirm_audit_trial,archive_approval=approval,opening_actor=config["vars"].get("OWNER_DISCORD_ID"),now=at)
         migrations=sorted(p.name for p in (ROOT/"v4/migrations").glob("*.sql"))
@@ -269,6 +272,27 @@ def main():
                         raise ValueError("Recorded opening required; read-only verification will not create it")
                     # On retry, the existing row must match every expected field,
                     # including the pinned timestamp, reference and actor.
+                    if a.upgrade_prepared:
+                        phase="Verify existing schema 28 target and migrate only to 29"
+                        prior=json.loads(a.upgrade_prepared.read_text())
+                        if len(migrations)!=29 or migrations[-1]!=bundle.SELLER_MIGRATION or prior.get("schema")!=migrations[:-1] or prior.get("source_id")!=source_id or prior.get("target_id")!=a.target_id or prior.get("target_name")!=a.target_name or prior.get("backup_sha256")!=digest or prior.get("confirmed_archive") is not True or prior.get("confirmed_freeze") is not True or prior.get("prepared") is not True or prior.get("production_changed") is not False:
+                            raise ValueError("Original target receipt mismatch")
+                        if prior.get("source_counts")!=before or prior.get("source_durable_sha256")!=archive.fingerprint(source_query,before) or prior.get("source_config_sha256")!=row_digest(source_query,bundle.CONFIG) or prior.get("target_opening_sha256")!=row_digest(target_query,["cash_opening"]):
+                            raise ValueError("Original target/source records changed")
+                        applied=[r["name"] for r in target_query("SELECT name FROM d1_migrations ORDER BY name")]
+                        if applied==migrations[:-1]:
+                            with contextlib.closing(bundle.fixture(28)) as previous:
+                                previous.executescript(config_sql)
+                                if verify_clean_target(target_query,previous,migrations[:-1])!=prior.get("target_counts"):
+                                    raise ValueError("Original prepared target changed")
+                            if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
+                                raise ValueError("Original target integrity failed")
+                            backup.verify_live_freeze()
+                            if gate.live_binding()!=source_id.lower():
+                                raise ValueError("Live binding changed")
+                            backup.run(backup.WRANGLER+["migrations","apply",a.target_name,"--remote","--config",str(target_config)])
+                        elif applied!=migrations:
+                            raise ValueError("Unexpected target migration inventory")
                     verify_clean_target(target_query,expected_db,migrations,without_opening=real and not opening_already_recorded)
                     if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                         raise ValueError("Target integrity failed")
@@ -328,7 +352,7 @@ def main():
                         result["stale_status"]=stale
                 with a.output.open("x") as f:
                     json.dump(result,f,indent=2)
-                print(json.dumps({"prepared":True,"production_changed":False,"opening_recorded":real,"opening_amount":approval["opening_amount"] if real else None,"read_only_reverification":a.verify_opening,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))
+                print(json.dumps({"prepared":True,"production_changed":False,"opening_recorded":real,"opening_amount":approval["opening_amount"] if real else None,"read_only_reverification":a.verify_opening and not a.upgrade_prepared,"target_schema_upgrade_requested":bool(a.upgrade_prepared),"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))
     except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error,subprocess.SubprocessError):
         print("Fresh Start blocked during "+phase+". Production binding unchanged; if target was partially initialized, do not reuse it.",file=sys.stderr)
         return 1

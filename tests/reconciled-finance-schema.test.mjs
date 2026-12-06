@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {pendingFinancialMigrations} from '../v4/scripts/financial-migration-gate.mjs';
 test('reconciled finance and closure schema upgrades populated schema 15 through current catalog 18 to combined schema 28',async()=>{
  const active=new URL('../v4/migrations/',import.meta.url);
- const baseline=(await readdir(active)).filter(x=>x.endsWith('.sql')).sort();
+ const all=(await readdir(active)).filter(x=>x.endsWith('.sql')).sort(),baseline=all.slice(0,28);
  const staged=baseline.slice(18);
  assert.deepEqual(baseline.map(x=>Number(x.slice(0,4))),Array.from({length:28},(_,i)=>i+1));
  assert.deepEqual(pendingFinancialMigrations(baseline,baseline.slice(0,15)).map(x=>Number(x.slice(0,4))),[16,17,18,19,20,21,22,23,24,25,26,27,28]);
@@ -25,6 +25,11 @@ test('reconciled finance and closure schema upgrades populated schema 15 through
   assert.equal(db.prepare('SELECT COUNT(*) n FROM order_worker_handoffs').get().n,0);
   db.exec(await readFile(new URL(staged.at(-1),active),'utf8'));
   assert.deepEqual(db.prepare("SELECT * FROM orders WHERE id='old-order'").get(),before);
+  const priorOrder=db.prepare("SELECT * FROM orders WHERE id='old-order'").get();
+  db.exec(await readFile(new URL(all.at(-1),active),'utf8'));
+  assert.deepEqual(db.prepare("SELECT * FROM orders WHERE id='old-order'").get(),priorOrder);
+  for(const table of ["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='seller_payout_transfers'").get().n,0);
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
   // Demonstrate enforcement, not only an empty integrity report.

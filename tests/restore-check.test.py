@@ -250,8 +250,7 @@ class OwnerBackupTests(unittest.TestCase):
         self.addCleanup(fixture.tearDown)
         db=fixture.db
         db.row_factory=sqlite3.Row
-        for name in ("seller-rates","seller-program","seller-attribution","seller-commission-review","seller-ledger","seller-payout-manual"):
-            db.executescript((ROOT/"v4/candidates"/(name+".sql")).read_text())
+        # The full fixture now includes the official schema 29 manual payout ledger.
         db.execute("INSERT INTO seller_rate_versions(service_id,rate_bps,actor_id,reference,created_at) VALUES('optiwindows',500,'o','fixture rate',10)")
         db.execute("INSERT INTO seller_program_versions(user_id,active,actor_id,reference,created_at) VALUES('w',1,'o','fixture program',10)")
         db.commit()

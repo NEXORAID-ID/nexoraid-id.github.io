@@ -8,7 +8,7 @@ const ids={owner:'111111111111111111',worker:'222222222222222222',seller:'333333
 function fixture(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);
- for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())sqlite.exec(readFileSync(new URL(name,dir),'utf8'));
+ for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=28).sort())sqlite.exec(readFileSync(new URL(name,dir),'utf8'));
  sqlite.exec(readFileSync(new URL('../v4/candidates/seller-program.sql',import.meta.url),'utf8'));
  for(const [role,id] of Object.entries(ids))sqlite.prepare('INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,?,1)').run(id,role,role==='owner'?'customer':role);
  const env={SELLER_PROGRAM_CANDIDATE_ENABLED:'true',OWNER_DISCORD_ID:ids.owner};

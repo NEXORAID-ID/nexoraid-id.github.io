@@ -59,15 +59,25 @@ def read_source(sql):
             schema.verify_replay(query,applied)
             return applied,restore.snapshot(db),archive.readiness(query)
 
-def rehearse(sql,evidence,sha,candidate):
+def rehearse(sql,evidence,sha,candidate,*,allow_appended_seller=False):
     if not SHA.fullmatch(candidate):
         raise ValueError("Exact candidate SHA required")
     expected_pending=validate_evidence(evidence,sha)
     applied,baseline,obligations=read_source(sql)
     pending,digest=backup.pending_digest(candidate,applied)
     old_pending,old_digest=backup.pending_digest(evidence["backup_candidate_sha"],applied)
-    if pending!=expected_pending or pending!=old_pending or digest!=old_digest:
+    if old_pending!=expected_pending:
         raise ValueError("Pending migration changed since backup")
+    appended=allow_appended_seller and pending==old_pending+["0029_seller_finance.sql"]
+    if not appended and (pending!=old_pending or digest!=old_digest):
+        raise ValueError("Pending migration changed since backup")
+    if appended:
+        prefix=hashlib.sha256()
+        for name in old_pending:
+            raw=backup.run(["git","show",candidate+":v4/migrations/"+name])
+            prefix.update(name.encode()+b"\0"+raw+b"\0")
+        if prefix.hexdigest()!=old_digest:
+            raise ValueError("Previously rehearsed migration bytes changed")
     migrations=[]
     actual=hashlib.sha256()
     for name in pending:
