@@ -20,3 +20,7 @@ Owner clarification (2026-12-01): procure supplier products only when a customer
 - Test successful purchase, insufficient payment, changed supplier price, unavailable product, duplicate click, refund and authorization isolation.
 - Existing products and joki assignment unaffected.
 - No automatic supplier payment integration is authorized by this specification; manual procurement is the initial workflow. Actual purchases, database writes and deployments are not performed by this documentation.
+
+## Seller referral commission clarification (2026-12-06)
+
+Owner says sales commission for products/non-joki services averages 5% of selling price; it is not a guaranteed fixed rate for every SKU. This is distinct from supplier cost, non-joki fulfillment fee and the existing checkout service fee. Record approved per-SKU sales commission and separate attribution before earning; no automatic double payment. See SELLER-POLICY-OWNER.md. Normal joki commissions unchanged.

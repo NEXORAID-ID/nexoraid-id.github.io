@@ -127,8 +127,8 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D18 | Seller profil dan status | T | `v4/seller-overview.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller sees only own invoices, verified totals and latest enrollment. Related isolated evidence only; live/full item acceptance remains pending. |
 | D19 | Seller katalog layanan | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Seller authenticated shop navigation and checkout; not resale attribution. Synthetic Discord/payment only. |
 | D20 | Seller riwayat transaksi | T | `v4/seller-overview.mjs`; 35589c8 / CI 47548010770: seller sees only own invoices, verified totals and latest enrollment. Isolated scope only. |
-| D21 | Seller statistik penjualan | B | Resale attribution policy and actual sales ledger missing. |
-| D22 | Seller komisi dan payout sesuai policy | B | Seller earnings/payout policy not approved. |
+| D21 | Seller statistik penjualan | B | Owner confirmed optional Seller-only or Seller+Penjoki mode on 2026-12-06. Actual resale attribution and verified sales ledger still missing; personal purchases must not be counted as sales. |
+| D22 | Seller komisi dan payout sesuai policy | B | Owner confirmed normal joki split unchanged and product/non-joki selling commission averages 5% of selling price; not a universal fixed rate. Per-SKU approved rate, rounding, attribution, earning/reversal and payout integration still need acceptance. |
 | D23 | Customer profil | T | Web dbd9c3b / CI 47609500922: #296 account header bounded server identity and known role; tests/browser.mjs role badge and isolated customer backend E2E. Full profile field acceptance pending. |
 | D24 | Customer order aktif dan riwayat | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Independent customer isolation: order list, dashboard, detail, finance, ticket, timeline, collaboration, cancellation and CSV. Synthetic Discord/payment only. |
 | D25 | Customer tracking dan invoice | T | tests/portal-backend-e2e.mjs; website CI 47552637881: customer request and receipt, personal Discord ticket link after synthetic join. Synthetic Discord/payment only. |
@@ -274,7 +274,7 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H05 | Laba bersih dengan biaya lengkap | B | Actual costs and reconciled net profit missing. |
 | H06 | Pendapatan Owner | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Report acceptance passed: real isolated settlement totals and Owner-only finance. Synthetic Discord/payment only. |
 | H07 | Pendapatan penjoki | T | v4/payout-overview.mjs; website CI 47552637881 (330/330): payout balance and paginated requests are one consistent, role-scoped read. Isolated scope. |
-| H08 | Pendapatan Seller resale | B | Official resale attribution and earned revenue rules missing. |
+| H08 | Pendapatan Seller resale | B | Owner confirmed product/non-joki sales commission averages 5% of selling price. Need approved exact rate, attributed order, verified eligible sale, immutable ledger and refund/payout rules. Do not count personal purchases. |
 | H09 | Harga modal produk | T | Web dbd9c3b / CI 47609500922: tests/catalog-policy.test.mjs #48 optional unit cost accepts only explicit bounded nonnegative integer or null; actual approved cost entries pending. |
 | H10 | Harga modal per order | T | Web 5a1b63e / CI 47609862778; tests/v4.test.mjs #332 records actual order cost basis 2000 and refuses duplicate, hides policy cost from customer. Real supplier costs not verified. |
 | H11 | Margin kontribusi | T | `v4/financial-report.mjs`; 35589c8 / CI 47548010770: financial totals, contribution margins and daily cash use exactly one read snapshot. Isolated scope only. |
@@ -445,7 +445,7 @@ Source navigation: web: tests/browser.mjs, tests/portal-backend-e2e.mjs, tests/d
 | K36 | Actual legacy ticket safety review | B | Live legacy safety review pending. |
 | K37 | Actual transcript archive UAT | B | Live transcript archive UAT pending. |
 | K38 | Actual music listener UAT | B | Actual listener UAT pending. |
-| K39 | Actual seller policy acceptance | B | Official Seller policy acceptance pending. |
+| K39 | Actual seller policy acceptance | B | Owner policy clarification recorded 2026-12-06: Seller may sell only or sell and work as Penjoki; one mod menu provided per Seller acting as Penjoki; normal joki split unchanged; product/non-joki sales commission averages 5%. Exact rate and attribution/payout acceptance still pending. |
 | K40 | Actual investor policy acceptance | B | Actual investor agreement and basis acceptance pending. |
 | K41 | Production-derived restore verification | B | Production-derived restore pending. |
 | K42 | Fresh Start cutover approval | B | Owner cutover authorization pending. |
@@ -498,3 +498,7 @@ See [FINAL-BLOCKER-EXECUTION.md](FINAL-BLOCKER-EXECUTION.md) for the remaining d
 ## Owner QRIS verification — 2026-12-06 WIB
 
 Owner supplied the official static QRIS image in chat. The image was decoded locally using OpenCV and its EMV CRC16-CCITT was independently checked. Merchant identity and the entire 57×57 QR matrix exactly match the existing website SVG (zero differing modules). No new payment destination, QR payload, production setting, or financial transaction was introduced. Added regression pinning the verified asset bytes. C19 moves to T on direct evidence; K32 actual payment UAT remains B. 337 T / 36 B / 0 C / 0 U. New-head CI pending.
+
+## Owner Seller policy clarification — 2026-12-06 WIB
+
+See [SELLER-POLICY-OWNER.md](SELLER-POLICY-OWNER.md). Policy basis clarified; D21, D22, H08, K39 remain blocked until permission, attribution, rates, settlement/refund and acceptance evidence are complete. No financial entries or role grants created. 337 T / 36 B unchanged.
