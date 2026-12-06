@@ -27,6 +27,15 @@ if(catalogData.seller_attribution_enabled){
   await api('team/seller-attributions',{...b,confirmed:true});await businessView();
  });
 }
+if(catalogData.seller_commission_review_enabled){
+ const section=node('section','');section.append(hn('Review komisi Seller'),pn('Catatan review bukan saldo payable. Order harus selesai, receipt aktual lunas, tanpa refund, dan komisi rupiah tepat.'));
+ host.append(section);
+ fields(section,'Periksa order',[{key:'order_id',label:'ID order',max:36}],async b=>{
+  const d=await api('team/seller-commission-review?order_id='+encodeURIComponent(b.order_id));const x=d.item;
+  const card=an();card.append(pn(x.service_id+' · '+money(x.base_amount)+' · '+x.rate_bps/100+'%'),pn('Status: '+x.review_state),pn(x.exact_commission===null?'Perlu keputusan pembulatan':money(x.exact_commission)));
+  if(x.review_state==='ready_for_review')button(card,'Catat review (bukan payout)',async()=>{const ref=prompt('Referensi pemeriksaan Owner (4–120 karakter)');if(ref===null)return;if(!confirm('Catat hasil review saja, tanpa pencairan?'))return;await api('team/seller-commission-review',{order_id:x.order_id,reference:ref,confirmed:true});await businessView();});section.append(card);
+ });
+}
 if(catalogData.image_manager_enabled)(await import('./portal-catalog-images.mjs')).renderCatalogImages({host,services:catalogData.services,node,api,refresh:async()=>{await refreshCatalog();await businessView();}});
 host.append(hn('Harga modal, garansi dan promo terjadwal'),pn('Modal satuan adalah estimasi Owner, bukan biaya aktual. Selisih harga dasar belum dikurangi komisi, promo, refund atau biaya lain.'),pn('Garansi 0 hari hanya jika disetujui; kosong berarti belum ditetapkan. Promo mengikuti periode WIB dan minimum jumlah. Syarat lain memerlukan penawaran manual.'));
 const policyForm=fields(host,'Simpan ketentuan',[{key:'service_id',label:'Layanan',options:catalogData.services.filter(s=>s.orderable!==false).map(s=>[s.id,s.name])},{key:'unit_cost',label:'Harga modal satuan (kosong = belum diketahui)',required:false,max:9},{key:'warranty_days',label:'Durasi garansi hari (kosong = belum ditentukan)',required:false,max:4},{key:'warranty_terms',label:'Ketentuan garansi',type:'textarea',required:false,max:1000},{key:'promo_percent',label:'Diskon (%)',type:'number',min:0,upper:90,value:0},{key:'promo_start',label:'Mulai (WIB)',type:'datetime-local',required:false},{key:'promo_end',label:'Berakhir (WIB)',type:'datetime-local',required:false},{key:'promo_min_quantity',label:'Minimum jumlah paket',type:'number',min:1,upper:99,value:1},{key:'promo_terms',label:'Ketentuan promo',type:'textarea',required:false,max:500}],async b=>{

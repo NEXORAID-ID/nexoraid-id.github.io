@@ -1,0 +1,35 @@
+import {sellerAttributionEnabled,sellerAttributionReady} from './seller-attribution.mjs';
+import {sellerProgramStatus} from './seller-program.mjs';
+import {guildMembership} from './membership.mjs';
+import {json,err} from './seller-program-response.mjs';
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
+export const sellerCommissionReviewEnabled=env=>env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'&&sellerAttributionEnabled(env);
+async function ready(db){try{return await sellerAttributionReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='view' AND name IN ('seller_commission_review_source','seller_commission_review_ready')) OR (type='table' AND name='seller_commission_reviews') OR (type='index' AND name='seller_commission_review_seller') OR (type='trigger' AND name IN ('seller_commission_review_guard','seller_commission_review_no_update','seller_commission_review_no_delete'))").first())?.n===7;}catch{return false;}}
+const projection="SELECT v.order_id,v.seller_id,v.service_id,v.base_amount,v.rate_bps,v.rate_revision,v.status,v.payment_state,v.refund_review,v.exact_commission,r.commission AS reviewed_commission,r.created_at AS reviewed_at,CASE WHEN v.refund_review=1 THEN 'refund_hold' WHEN v.exact_commission IS NULL THEN 'rounding_hold' WHEN q.order_id IS NULL THEN 'eligibility_hold' WHEN r.order_id IS NOT NULL THEN 'reviewed_not_payable' ELSE 'ready_for_review' END AS review_state FROM seller_commission_review_source v LEFT JOIN seller_commission_review_ready q ON q.order_id=v.order_id LEFT JOIN seller_commission_reviews r ON r.order_id=v.order_id ";
+const hideSeller=({seller_id,...item})=>item;
+export async function sellerCommissionReview({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
+ const self=p==='/api/seller/commission-review',admin=p==='/api/team/seller-commission-review';
+ if(!self&&!admin)return null;
+ if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
+ if(self&&m!=='GET'||admin&&!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
+ const db=env.DB;
+ if(!sellerCommissionReviewEnabled(env)||!await ready(db))return err('Review komisi belum diaktifkan.',503);
+ if(self){
+  if(!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
+  const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
+  const rows=(await db.prepare(projection+'WHERE v.seller_id=? AND v.order_id>? ORDER BY v.order_id LIMIT 51').bind(user.id,after).all()).results;
+  return json({items:rows.slice(0,50).map(hideSeller),next:rows.length>50?rows[49].order_id:null,payout_enabled:false});
+ }
+ if(m==='GET'){
+  const id=url.searchParams.get('order_id');if(!uuid(id))return err('Order tidak valid.',400);
+  const row=await db.prepare(projection+'WHERE v.order_id=?').bind(id).first();
+  return row?json({item:row,payout_enabled:false}):err('Atribusi tidak ditemukan.',404);
+ }
+ const b=await readBody(r);
+ if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['order_id','reference','confirmed'].includes(k))||!uuid(b.order_id)||typeof b.reference!=='string'||b.reference.trim().length<4||b.reference.trim().length>120||b.confirmed!==true)return err('Order, referensi dan konfirmasi wajib.');
+ const rows=await db.batch([
+  db.prepare("INSERT INTO seller_commission_reviews(order_id,seller_id,base_amount,rate_bps,commission,actor_id,reference,created_at) SELECT order_id,seller_id,base_amount,rate_bps,exact_commission,?,?,? FROM seller_commission_review_ready WHERE order_id=? ON CONFLICT(order_id) DO NOTHING").bind(user.id,b.reference.trim(),time,b.order_id),
+  db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'seller:commission_reviewed',?,? WHERE changes()=1").bind(user.id,b.order_id,time)
+ ]);
+ return rows[0].meta.changes?json({ok:true,payout_enabled:false}):err('Order belum layak review atau sudah dicatat.',409);
+}

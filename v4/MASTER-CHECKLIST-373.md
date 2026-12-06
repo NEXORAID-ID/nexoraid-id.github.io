@@ -518,3 +518,7 @@ Previous exact web 9ba7bde CI 47613815544 passed 365/365, D1 47613815525 passed 
 ## Seller attribution candidate — 2026-12-06 WIB
 
 Added isolated Owner-only attribution API, immutable one-order snapshot of seller, fee-exclusive sale base, rate and revisions, eligibility recheck, audit and private self-history. UI guarded; refund review flagged. Pre-payment manual attribution is an implementation choice for isolated testing, not a new earning/reversal policy. No accrual/payout enabled; D21/D22/H08/K39 remain B. 337 T / 36 B unchanged.
+
+## Commission review and portal performance candidate — 2026-12-06 WIB
+
+Web 67cc2bb source tests passed 372/372, but browser build failed raw shell budget 153923 > 153600 bytes. Extracted Seller account panel to existing lazy module without increasing budget. Added candidate commission review journal, exact receipt and settlement matching, no refund/claim, fee-exclusive bound, duplicate prevention, append-only audit, explicit nonpayable status and private query. New CI required. D21/D22/H08/K39 stay B; 337 T / 36 B unchanged. No production financial writes.

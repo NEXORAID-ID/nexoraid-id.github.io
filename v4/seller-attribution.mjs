@@ -8,7 +8,7 @@ export function validAttribution(b){
  return b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).every(k=>['order_id','seller_id','reference','confirmed'].includes(k))&&uuid(b.order_id)&&id(b.seller_id)&&typeof b.reference==='string'&&b.reference.trim().length>=4&&b.reference.trim().length<=120&&b.confirmed===true?{...b,reference:b.reference.trim()}:null;
 }
 export const sellerAttributionEnabled=env=>env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&sellerProgramEnabled(env)&&sellerRatesEnabled(env);
-async function ready(db){try{return await sellerProgramReady(db)&&await sellerRatesReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_sale_attributions') OR (type='index' AND name='seller_attribution_by_seller') OR (type='trigger' AND name IN ('seller_attribution_no_update','seller_attribution_no_delete'))").first())?.n===4;}catch{return false;}}
+export async function sellerAttributionReady(db){try{return await sellerProgramReady(db)&&await sellerRatesReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_sale_attributions') OR (type='index' AND name='seller_attribution_by_seller') OR (type='trigger' AND name IN ('seller_attribution_no_update','seller_attribution_no_delete'))").first())?.n===4;}catch{return false;}}
 const eligibleOrder="o.status IN ('requested','claimed','confirmed') AND f.kind='other' AND f.state='quoted' AND c.base_amount=o.estimate AND c.base_amount BETWEEN 1 AND 999999999 AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AND NOT EXISTS(SELECT 1 FROM order_receipts r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id)";
 const eligibleJoin=' FROM orders o JOIN order_finance f ON f.order_id=o.id JOIN checkout_charge_components c ON c.order_id=o.id ';
 export async function sellerAttributions({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
@@ -16,7 +16,7 @@ export async function sellerAttributions({p,m,url,user,env,readBody,r,verify=id=
  if(!own&&!admin)return null;
  if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
  if(own&&m!=='GET'||admin&&m!=='POST')return err('Metode tidak diizinkan.',405);
- const db=env.DB;if(!sellerAttributionEnabled(env)||!await ready(db))return err('Atribusi Seller belum diaktifkan.',503);
+ const db=env.DB;if(!sellerAttributionEnabled(env)||!await sellerAttributionReady(db))return err('Atribusi Seller belum diaktifkan.',503);
  if(own){
   if(!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
   const before=url.searchParams.get('before')||'';if(before&&!uuid(before))return err('Cursor tidak valid.',400);

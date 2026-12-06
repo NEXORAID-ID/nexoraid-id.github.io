@@ -33,3 +33,22 @@ export function renderSellerReview({host,node,api,button,an,sn,pn,smn,statuses,r
  }
  button(review,'Muat pendaftaran',()=>read());host.append(review);
 }
+
+export function renderSellerAccount({host,user,an,hn,pn,smn,button,api,money,statuses,sessionInvalid}){
+const program=an();program.append(hn('Program Seller'));button(program,'Periksa hak Seller',async()=>{const d=await api('seller/program');if(sessionInvalid()||!program.isConnected)return;program.replaceChildren(hn('Program Seller'),pn(d.access.mode==='seller_worker'?'Seller + Penjoki':'Seller Only'),pn('Hak fasilitas mod menu: '+d.access.mod_menu_entitlement),smn('Hak fasilitas bukan bukti lisensi telah diserahkan. Komisi penjualan dan pencairan belum diaktifkan.'));});if(user.seller_attribution_enabled){const sales=an();sales.append(hn('Atribusi penjualan pribadi'));let cursor='',loading=false;async function readSales(){if(loading)return;loading=true;try{const d=await api('seller/attributions'+(cursor?'?before='+encodeURIComponent(cursor):''));if(sessionInvalid()||!sales.isConnected)return;if(!cursor)sales.replaceChildren(hn('Atribusi penjualan pribadi'),pn('Belum merupakan saldo penghasilan.'));for(const x of d.items)sales.append(pn(x.service_id+' · '+money(x.base_amount)+' · '+(x.rate_bps/100)+'% · '+(statuses[x.status]||x.status)+(x.refund_review?' · Perlu review refund':'')));if(!d.items.length&&!cursor)sales.append(pn('Belum ada atribusi.'));cursor=d.next||'';if(cursor)button(sales,'Halaman berikutnya',readSales);}finally{loading=false;}}button(sales,'Muat penjualan',readSales);host.append(sales);}host.append(program);
+ if(user.seller_commission_review_enabled){
+  const card=an();card.append(hn('Review komisi pribadi'),pn('Catatan review bukan saldo yang dapat dicairkan.'));
+  const list=an();card.append(list);let cursor='',busy=false;
+  const labels={refund_hold:'Ditahan: refund',rounding_hold:'Ditahan: pembulatan',eligibility_hold:'Menunggu kelayakan',ready_for_review:'Menunggu review Owner',reviewed_not_payable:'Ditinjau, belum payable'};
+  async function load(reset=false){if(busy)return;busy=true;try{
+   const d=await api('seller/commission-review'+(!reset&&cursor?'?after='+encodeURIComponent(cursor):''));
+   if(sessionInvalid()||!card.isConnected)return;
+   if(reset)list.replaceChildren();
+   const old=list.querySelector('[data-seller-review-more]');if(old)old.remove();
+   for(const x of d.items)list.append(pn(x.service_id+' · '+(x.exact_commission===null?'Pecahan rupiah':money(x.exact_commission))+' · '+(labels[x.review_state]||'Perlu review')));
+   if(reset&&!d.items.length)list.append(pn('Belum ada catatan.'));
+   cursor=d.next||'';if(cursor){const more=an();more.dataset.sellerReviewMore='true';button(more,'Berikutnya',()=>load());list.append(more);}
+  }finally{busy=false;}}
+  button(card,'Muat review komisi',()=>load(true));host.append(card);
+ }
+}
