@@ -1,0 +1,50 @@
+import {sellerCommissionReviewEnabled,sellerCommissionReviewReady} from './seller-commission-review.mjs';
+import {sellerProgramStatus} from './seller-program.mjs';
+import {guildMembership} from './membership.mjs';
+import {json,err} from './seller-program-response.mjs';
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
+const discordId=x=>typeof x==='string'&&/^\d{17,20}$/.test(x);
+const valid=(b,keys)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).every(k=>keys.includes(k));
+const ref=x=>typeof x==='string'&&x.trim().length>=4&&x.trim().length<=120;
+export const sellerLedgerEnabled=env=>env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'&&sellerCommissionReviewEnabled(env);
+async function ready(db){
+ try{return await sellerCommissionReviewReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name IN ('seller_earning_entries','seller_payout_intents','seller_payout_decisions')) OR (type='view' AND name='seller_earning_status') OR (type='index' AND name='seller_payout_intent_order') OR (type='trigger' AND name IN ('seller_earning_guard','seller_earning_no_update','seller_earning_no_delete','seller_payout_intent_guard','seller_payout_decision_guard','seller_payout_intent_no_update','seller_payout_intent_no_delete','seller_payout_decision_no_update','seller_payout_decision_no_delete'))").first())?.n===14;}catch{return false;}
+}
+async function summary(db,id){
+ const sales=await db.prepare("SELECT COUNT(*) AS attributed_orders,COALESCE(SUM(base_amount),0) AS attributed_base,COUNT(CASE WHEN status='completed' AND payment_state='paid' AND refund_review=0 AND actual_receipts=invoice_amount AND invoice_base=base_amount THEN 1 END) AS completed_paid_orders,COALESCE(SUM(CASE WHEN status='completed' AND payment_state='paid' AND refund_review=0 AND actual_receipts=invoice_amount AND invoice_base=base_amount THEN base_amount ELSE 0 END),0) AS completed_paid_base,COUNT(CASE WHEN refund_review=1 THEN 1 END) AS refund_review_orders FROM seller_commission_review_source WHERE seller_id=?").bind(id).first();
+ const ledger=await db.prepare("SELECT COALESCE(SUM(amount),0) AS recorded_candidate,COALESCE(SUM(CASE WHEN held=1 THEN amount ELSE 0 END),0) AS held,COALESCE(SUM(CASE WHEN held=0 AND reserved=1 THEN amount ELSE 0 END),0) AS reserved,COALESCE(SUM(CASE WHEN held=0 AND reserved=0 THEN amount ELSE 0 END),0) AS unreserved FROM seller_earning_status WHERE seller_id=?").bind(id).first();
+ return {sales,ledger,cash_payout_enabled:false,candidate_only:true};
+}
+async function write(db,stmt,user,action,target,time){
+ const result=await db.batch([stmt,db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,action,target,time)]);
+ return result[0].meta.changes?json({ok:true,cash_payout_enabled:false}):err('Kelayakan atau status sudah berubah.',409);
+}
+export async function sellerLedger({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
+ const self=p==='/api/seller/ledger',admin=p==='/api/team/seller-ledger';
+ if(!self&&!admin)return null;
+ if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
+ if(!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
+ const db=env.DB;if(!sellerLedgerEnabled(env)||!await ready(db))return err('Ledger kandidat belum diaktifkan.',503);
+ const access=self?await sellerProgramStatus(db,user,env,verify):null;
+ if(self&&!access)return err('Hak Seller belum terverifikasi.',403);
+ if(m==='GET'){
+  const id=self?user.id:url.searchParams.get('seller_id');
+  if(!discordId(id))return err('Seller tidak valid.',400);
+  const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
+  const data=await summary(db,id);
+  const rows=(await db.prepare("SELECT e.order_id,e.amount,e.held,e.reserved,e.created_at,i.id AS intent_id,COALESCE(d.decision,CASE WHEN i.id IS NOT NULL THEN 'pending' ELSE NULL END) AS intent_state FROM seller_earning_status e LEFT JOIN seller_payout_intents i ON i.id=(SELECT x.id FROM seller_payout_intents x WHERE x.order_id=e.order_id ORDER BY x.created_at DESC,x.rowid DESC LIMIT 1) LEFT JOIN seller_payout_decisions d ON d.intent_id=i.id WHERE e.seller_id=? AND e.order_id>? ORDER BY e.order_id LIMIT 51").bind(id,after).all()).results;
+  return json({...data,items:rows.slice(0,50),next:rows.length>50?rows[49].order_id:null});
+ }
+ const b=await readBody(r);
+ if(self){
+  if(!valid(b,['order_id','confirmed'])||!uuid(b.order_id)||b.confirmed!==true)return err('Order dan konfirmasi wajib.');
+  const id=crypto.randomUUID();
+  return write(db,db.prepare("INSERT INTO seller_payout_intents(id,order_id,seller_id,amount,created_at) SELECT ?,e.order_id,e.seller_id,e.amount,? FROM seller_earning_status e JOIN users u ON u.id=e.seller_id WHERE e.order_id=? AND e.seller_id=? AND e.held=0 AND e.reserved=0 AND e.amount>0 AND u.role=? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND COALESCE((SELECT MAX(id) FROM seller_program_versions WHERE user_id=u.id),0)=? AND COALESCE((SELECT active FROM seller_program_versions WHERE user_id=u.id ORDER BY id DESC LIMIT 1),CASE WHEN u.role='seller' THEN 1 ELSE 0 END)=1").bind(id,time,b.order_id,user.id,user.role,access.revision),user,'seller:payout_intent',id,time);
+ }
+ if(b?.action==='record'){
+  if(!valid(b,['action','order_id','reference','confirmed'])||!uuid(b.order_id)||!ref(b.reference)||b.confirmed!==true)return err('Order, referensi dan konfirmasi wajib.');
+  return write(db,db.prepare("INSERT INTO seller_earning_entries(order_id,seller_id,amount,actor_id,reference,created_at) SELECT r.order_id,r.seller_id,r.commission,?,?,? FROM seller_commission_reviews r JOIN seller_commission_review_ready q ON q.order_id=r.order_id WHERE r.order_id=? AND q.exact_commission=r.commission ON CONFLICT(order_id) DO NOTHING").bind(user.id,b.reference.trim(),time,b.order_id),user,'seller:candidate_earning',b.order_id,time);
+ }
+ if(!valid(b,['action','intent_id','reference','confirmed'])||!['approved','rejected'].includes(b.action)||!uuid(b.intent_id)||!ref(b.reference)||b.confirmed!==true)return err('Keputusan, referensi dan konfirmasi wajib.');
+ return write(db,db.prepare("INSERT INTO seller_payout_decisions(intent_id,decision,actor_id,reference,created_at) SELECT i.id,?,?,?,? FROM seller_payout_intents i JOIN seller_earning_status e ON e.order_id=i.order_id WHERE i.id=? AND (?='rejected' OR e.held=0) ON CONFLICT(intent_id) DO NOTHING").bind(b.action,user.id,b.reference.trim(),time,b.intent_id,b.action),user,'seller:payout_intent_'+b.action,b.intent_id,time);
+}

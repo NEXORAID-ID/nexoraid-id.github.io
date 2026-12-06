@@ -522,3 +522,7 @@ Added isolated Owner-only attribution API, immutable one-order snapshot of selle
 ## Commission review and portal performance candidate — 2026-12-06 WIB
 
 Web 67cc2bb source tests passed 372/372, but browser build failed raw shell budget 153923 > 153600 bytes. Extracted Seller account panel to existing lazy module without increasing budget. Added candidate commission review journal, exact receipt and settlement matching, no refund/claim, fee-exclusive bound, duplicate prevention, append-only audit, explicit nonpayable status and private query. New CI required. D21/D22/H08/K39 stay B; 337 T / 36 B unchanged. No production financial writes.
+
+## Seller ledger and payout reservation candidate — 2026-12-06 WIB
+
+Prior exact web 072d873 source/browser/security CI 47615816506 and local D1 47615816616 passed; bot 1572706 CI 47615847968 and cross-repo 47615848036 passed. Added isolated append-only journal, scoped sales statistics, one active full-order reservation, Owner approval/rejection, atomic audit and refund hold, no paid/transfer route. Existing commission and cash ledgers untouched. Extended end-to-end synthetic receipt/settlement/refund tests; new-head CI pending. 337 T / 36 B unchanged pending verification and actual policy/production acceptance.

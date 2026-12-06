@@ -51,4 +51,36 @@ const program=an();program.append(hn('Program Seller'));button(program,'Periksa 
   }finally{busy=false;}}
   button(card,'Muat review komisi',()=>load(true));host.append(card);
  }
+ if(user.seller_ledger_enabled){
+  const panel=an();panel.append(hn('Ledger Seller — kandidat'),pn('Bukan saldo produksi atau pencairan uang.'));
+  const body=an();panel.append(body);let cursor='',busy=false;
+  async function read(reset=true){if(busy)return;busy=true;try{
+   const d=await api('seller/ledger'+(!reset&&cursor?'?after='+encodeURIComponent(cursor):''));
+   if(sessionInvalid()||!panel.isConnected)return;
+   if(reset){body.replaceChildren(pn('Penjualan lunas dan selesai: '+d.sales.completed_paid_orders+' · '+money(d.sales.completed_paid_base)),pn('Jurnal kandidat: '+money(d.ledger.recorded_candidate)+' · Ditahan: '+money(d.ledger.held)),pn('Belum direservasi: '+money(d.ledger.unreserved)+' · Reservasi: '+money(d.ledger.reserved)));}
+   body.querySelector('[data-ledger-more]')?.remove();
+   for(const x of d.items){const row=an();row.append(pn(x.order_id+' · '+money(x.amount)),pn(x.held?'Ditahan':x.intent_state||'Belum direservasi'));
+    if(!x.held&&!x.reserved&&x.amount>0)button(row,'Ajukan reservasi kandidat',async()=>{if(!confirm('Ajukan reservasi pengujian, bukan transfer uang?'))return;await api('seller/ledger',{order_id:x.order_id,confirmed:true});await read();});body.append(row);}
+   cursor=d.next||'';if(cursor){const more=an();more.dataset.ledgerMore='true';button(more,'Berikutnya',()=>read(false));body.append(more);}
+  }finally{busy=false;}}
+  button(panel,'Muat statistik dan ledger',()=>read());host.append(panel);
+ }
+
+}
+
+export function renderOwnerSellerLedger({host,api,fields,button,money,hn,pn,an,businessView}){
+ const panel=an();panel.append(hn('Ledger & reservasi Seller — kandidat'),pn('Review dan reservasi terisolasi. Tidak ada transfer, saldo kas atau payout produksi.'));
+ host.append(panel);
+ fields(panel,'Catat jurnal kandidat',[{key:'order_id',label:'ID order yang sudah ditinjau',max:36},{key:'reference',label:'Referensi Owner',max:120}],async b=>{if(!confirm('Catat komisi kandidat saja?'))return;await api('team/seller-ledger',{...b,action:'record',confirmed:true});await businessView();});
+ fields(panel,'Lihat ledger Seller',[{key:'seller_id',label:'Discord ID Seller',max:20}],async b=>{
+  const area=an();panel.append(area);let cursor='',busy=false;
+  async function read(reset=true){if(busy)return;busy=true;try{
+   const d=await api('team/seller-ledger?seller_id='+encodeURIComponent(b.seller_id)+(!reset&&cursor?'&after='+encodeURIComponent(cursor):''));
+   if(reset)area.replaceChildren(pn('Lunas dan selesai: '+d.sales.completed_paid_orders+' · '+money(d.sales.completed_paid_base)),pn('Tercatat: '+money(d.ledger.recorded_candidate)+' · Ditahan: '+money(d.ledger.held)+' · Reservasi: '+money(d.ledger.reserved)));
+   area.querySelector('[data-ledger-more]')?.remove();
+   for(const x of d.items){const row=an();row.append(pn(x.order_id+' · '+money(x.amount)),pn(x.held?'Ditahan':x.intent_state||'Belum direservasi'));
+    if(x.intent_state==='pending'){for(const action of (x.held?['rejected']:['approved','rejected']))button(row,action==='approved'?'Setujui reservasi':'Tolak reservasi',async()=>{const reference=prompt('Referensi keputusan Owner');if(reference===null)return;if(!confirm('Keputusan reservasi kandidat, tanpa transfer?'))return;await api('team/seller-ledger',{action,intent_id:x.intent_id,reference,confirmed:true});await read();});}area.append(row);}
+   cursor=d.next||'';if(cursor){const more=an();more.dataset.ledgerMore='true';button(more,'Berikutnya',()=>read(false));area.append(more);}
+  }finally{busy=false;}}await read();
+ });
 }

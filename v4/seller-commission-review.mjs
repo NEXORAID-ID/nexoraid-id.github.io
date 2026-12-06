@@ -4,7 +4,7 @@ import {guildMembership} from './membership.mjs';
 import {json,err} from './seller-program-response.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 export const sellerCommissionReviewEnabled=env=>env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'&&sellerAttributionEnabled(env);
-async function ready(db){try{return await sellerAttributionReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='view' AND name IN ('seller_commission_review_source','seller_commission_review_ready')) OR (type='table' AND name='seller_commission_reviews') OR (type='index' AND name='seller_commission_review_seller') OR (type='trigger' AND name IN ('seller_commission_review_guard','seller_commission_review_no_update','seller_commission_review_no_delete'))").first())?.n===7;}catch{return false;}}
+export async function sellerCommissionReviewReady(db){try{return await sellerAttributionReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='view' AND name IN ('seller_commission_review_source','seller_commission_review_ready')) OR (type='table' AND name='seller_commission_reviews') OR (type='index' AND name='seller_commission_review_seller') OR (type='trigger' AND name IN ('seller_commission_review_guard','seller_commission_review_no_update','seller_commission_review_no_delete'))").first())?.n===7;}catch{return false;}}
 const projection="SELECT v.order_id,v.seller_id,v.service_id,v.base_amount,v.rate_bps,v.rate_revision,v.status,v.payment_state,v.refund_review,v.exact_commission,r.commission AS reviewed_commission,r.created_at AS reviewed_at,CASE WHEN v.refund_review=1 THEN 'refund_hold' WHEN v.exact_commission IS NULL THEN 'rounding_hold' WHEN q.order_id IS NULL THEN 'eligibility_hold' WHEN r.order_id IS NOT NULL THEN 'reviewed_not_payable' ELSE 'ready_for_review' END AS review_state FROM seller_commission_review_source v LEFT JOIN seller_commission_review_ready q ON q.order_id=v.order_id LEFT JOIN seller_commission_reviews r ON r.order_id=v.order_id ";
 const hideSeller=({seller_id,...item})=>item;
 export async function sellerCommissionReview({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
@@ -13,7 +13,7 @@ export async function sellerCommissionReview({p,m,url,user,env,readBody,r,verify
  if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
  if(self&&m!=='GET'||admin&&!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
  const db=env.DB;
- if(!sellerCommissionReviewEnabled(env)||!await ready(db))return err('Review komisi belum diaktifkan.',503);
+ if(!sellerCommissionReviewEnabled(env)||!await sellerCommissionReviewReady(db))return err('Review komisi belum diaktifkan.',503);
  if(self){
   if(!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
   const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
