@@ -138,7 +138,16 @@ setupMarketplaceAccount();
 const catalogue=await cataloguePromise;
 const services=catalogue.services;
 const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
-if(catalogue.production){const notice=document.createElement('p');notice.className='catalog-source-notice';notice.textContent=catalogue.live?'Harga tetap ditampilkan sesuai katalog aktif. Pilih varian dan periksa total saat checkout (termasuk Rp500 per checkout). Layanan request menunggu penawaran sebelum pembayaran.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Konfirmasi melalui portal sebelum membayar.';document.querySelector('main')?.prepend(notice);}
+// Never prepend a notice before a section's fixed-header offset. Homepage
+// already has a price policy; show only degraded-catalog status there.
+if(catalogue.production){
+ const home=$('.home-price-note'),section=$('main .page-section');
+ if((home&&!catalogue.live)||(!home&&section)){
+  const notice=document.createElement('p');notice.className='catalog-source-notice';notice.setAttribute('role','status');
+  notice.textContent=catalogue.live?'Harga mengikuti katalog aktif dan varian. Biaya Rp500 per checkout; layanan request menunggu penawaran.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Checkout memerlukan katalog aktif.';
+  if(home)home.before(notice);else section.prepend(notice);
+ }
+}
 let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);
 
 if(menu&&marketplaceAccountOrigin(location.origin)){

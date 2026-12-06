@@ -32,3 +32,7 @@
 /* Keep the expanded mobile navigation opaque and prevent a competing dock. */
 @media(max-width:900px){html.menu-open .site-header{background:#0b1627;backdrop-filter:none}html.nav-ready .nav.open{background:#0b1627}html.menu-open .marketplace-mobile-nav{visibility:hidden;pointer-events:none}}
 .showcase-disclaimer a{text-decoration:underline;text-underline-offset:3px}
+
+/* Compact storefront hero, preserve a real header offset and no-JS navigation. */
+@media(max-width:900px){html:not(.nav-ready) .site-header{position:relative}html:not(.nav-ready) .hero{padding-top:0}html:not(.nav-ready) .page-section{padding-top:24px}}
+@media(max-width:640px){.hero .hero-eyebrow{margin-bottom:14px}.hero h1{margin-bottom:16px}.hero .hero-lead{font-size:15px;line-height:1.55;margin-bottom:20px}.hero .hero-proof{margin-top:16px}.hero .terminal-search{margin-top:16px}.hero .terminal-hint{display:none}.hero .hero-actions .btn{min-height:48px}.hero .hero-art{margin-top:16px}}

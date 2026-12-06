@@ -328,6 +328,21 @@ try{
      assert.equal(await shortPage.locator('#featuredServices article').count(),4);
     }finally{releaseCatalog();}
     await shortPage.unroute('**/api/catalog');await shortPage.unroute('**/api/me');
+    // Real-phone regression: first viewport must start with hero, not an
+    // asynchronously injected notice clipped by the fixed navigation.
+    await shortPage.setViewportSize({width:390,height:700});
+    for(const live of [false,true]){
+     if(live)await shortPage.route('**/api/catalog',r=>r.fulfill({json:{catalog_revision:1,services:services.map(s=>({id:s.id,price:s.price,enabled:true}))}}));
+     await shortPage.goto(MARKETPLACE_ORIGIN+'/index.html');
+     await shortPage.locator('#homeSearchInput').waitFor();
+     const layout=await shortPage.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();return {gap:rect('.hero-eyebrow').top-rect('.site-header').bottom,heroTitle:rect('.hero h1').top,actionsBottom:rect('.hero-actions').bottom,dockTop:rect('.marketplace-mobile-nav').top,noticeCount:document.querySelectorAll('.catalog-source-notice').length,noticeInHero:!!document.querySelector('.hero .catalog-source-notice'),first:document.querySelector('main').firstElementChild.className};});
+     assert.ok(layout.gap>=0&&layout.gap<=32,JSON.stringify(layout));
+     assert.ok(layout.actionsBottom<=layout.dockTop,JSON.stringify(layout));
+     assert.equal(layout.first,'hero');assert.equal(layout.noticeInHero,false);assert.equal(layout.noticeCount,live?0:1);
+     await shortPage.goto(MARKETPLACE_ORIGIN+'/layanan.html');await shortPage.locator('.catalog-source-notice').waitFor();
+     assert.ok(await shortPage.evaluate(()=>document.querySelector('.catalog-source-notice').getBoundingClientRect().top>=document.querySelector('.site-header').getBoundingClientRect().bottom),'catalog notice is below header');
+     if(live)await shortPage.unroute('**/api/catalog');
+    }
     for(const origin of [fixtureOrigin,MARKETPLACE_ORIGIN]){
       for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
         await shortPage.setViewportSize({width,height});
@@ -357,6 +372,7 @@ try{
   }finally{await shortScreen.close();}
   const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const staticPage=await noJS.newPage();
   await staticPage.goto(url+'index.html');assert.equal(await staticPage.locator('#featuredServices article').count(),4);assert.equal(await staticPage.locator('.ticker-track a').count(),4);assert.ok(await staticPage.locator('#featuredServices .service-price strong').first().isVisible());assert.equal(await staticPage.locator('#copyDialog').isVisible(),false);assert.equal(await staticPage.locator('#featuredServices a').first().getAttribute('href'),'layanan-gta-nexo-spark.html');assert.ok(await staticPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await staticPage.evaluate(()=>document.querySelector('.hero-eyebrow').getBoundingClientRect().top>=document.querySelector('.site-header').getBoundingClientRect().bottom),'no-JS hero is not behind header');
   await staticPage.goto(url+'faq.html');assert.match(await staticPage.locator('main').textContent(),/QRIS resmi/);
   await staticPage.goto(url+'kebijakan.html');assert.match(await staticPage.locator('main').textContent(),/riwayat transaksi server/);
   await staticPage.goto(url+'layanan.html');assert.equal(await staticPage.locator('.static-catalog li').count(),services.length);
