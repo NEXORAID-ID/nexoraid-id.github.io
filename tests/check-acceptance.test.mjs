@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {auditAcceptance} from '../v4/check-acceptance.mjs';
+const sizes={A:19,B:24,C:33,D:35,E:48,F:25,G:24,H:49,I:30,J:40,K:46};
+const rows=Object.entries(sizes).flatMap(([g,n])=>Array.from({length:n},(_,i)=>`| ${g}${String(i+1).padStart(2,'0')} | requirement | U | — |`));
+const doc=(r=rows,summary='0 T, 0 B, 0 C, 373 U')=>'Current first-pass traceability: '+summary+'; zero production accepted.\n'+r.join('\n');
+test('exact 373 unique rows are valid but not live acceptance',()=>{const a=auditAcceptance(doc());assert.equal(a.ok,true);assert.equal(a.total,373);assert.equal(a.allLive,false);assert.equal(a.counts.U,373);});
+test('duplicate and missing IDs fail closed',()=>{const a=auditAcceptance(doc([...rows.slice(0,-1),rows[0]]));assert.equal(a.ok,false);assert.ok(a.errors.some(x=>x.includes('duplicate ID: A01')));assert.ok(a.errors.includes('missing ID: K46'));});
+test('unknown IDs and malformed states fail closed',()=>{for(const line of ['| A20 | requirement | U | — |','| K46 | requirement | DONE | evidence |'])assert.equal(auditAcceptance(doc([...rows.slice(0,-1),line])).ok,false);});
+test('related evidence does not count as live acceptance',()=>{const a=auditAcceptance(doc([rows[0].replace('U | —','T | isolated CI'),...rows.slice(1)],'1 T, 0 B, 0 C, 372 U'));assert.equal(a.ok,true);assert.equal(a.counts.T,1);assert.equal(a.allLive,false);});
+test('missing evidence and invented summary fail closed',()=>{assert.equal(auditAcceptance(doc([rows[0].replace('U | —','B | —'),...rows.slice(1)],'0 T, 1 B, 0 C, 372 U')).ok,false);assert.equal(auditAcceptance(doc(rows,'373 T, 0 B, 0 C, 0 U')).ok,false);});
+test('blockers remain individually listed; an unchecked note is not evidence',()=>{const a=auditAcceptance(doc([rows[0].replace('U | —','B | Owner approval pending'),...rows.slice(1)],'0 T, 1 B, 0 C, 372 U'));assert.equal(a.ok,true);assert.deepEqual(a.blockers,[{id:'A01',requirement:'requirement'}]);assert.equal(auditAcceptance(doc([rows[0].replace('—','assumed done'),...rows.slice(1)])).ok,false);});

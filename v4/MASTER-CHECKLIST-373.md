@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 230 T, 37 B, 0 C, 106 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 249 T, 37 B, 0 C, 87 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -10,17 +10,17 @@ Source navigation: web: v4/worker-dispatch.mjs, v4/worker-handoff.mjs, v4/worksp
 
 | ID | Requirement | State | Exact evidence / blocker |
 |---|---|---|---|
-| A01 | Absensi ON dashboard | U | — |
-| A02 | Absensi OFF dashboard | U | — |
+| A01 | Absensi ON dashboard | T | `tests/d1-checkout-runtime.mjs`; integrated web a4667d7 / local D1 CI 47609023418 (115/115): dashboard ON returns 200, bot actor API reads canonical ON. Isolated, no live Discord. |
+| A02 | Absensi OFF dashboard | T | `tests/d1-checkout-runtime.mjs`; integrated web a4667d7 / local D1 CI 47609023418: dashboard OFF returns 200, actor API reads OFF, existing assigned order remains assigned. |
 | A03 | Panel absensi Discord | U | — |
 | A04 | Tombol ON Discord | T | tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: worker confirms ON through authenticated bot actor API (Discord panel interaction not live). |
 | A05 | Tombol OFF Discord | T | tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: worker confirms OFF through authenticated bot actor API (Discord panel interaction not live). |
-| A06 | Sinkronisasi status web–Discord | U | — |
+| A06 | Sinkronisasi status web–Discord | T | `tests/d1-checkout-runtime.mjs`; integrated web a4667d7 / local D1 CI 47609023418: two authenticated web/bot actor routes share canonical presence and capacity; Discord transport not exercised. |
 | A07 | Validasi role penjoki | T | `v4/membership.mjs`; 35589c8 / CI 47548010770: membership failure and wrong role fail closed without granting worker. Isolated scope only. |
 | A08 | Pengecualian akun suspended | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: assignable workers are staff-scoped and exclude suspended, management and self. Isolated scope only. |
 | A09 | Deteksi available | T | tests/d1-checkout-runtime.mjs; isolated D1 CI 47566237892 / 100 checks: worker default OFF, ON required for dispatch and canonical ON. |
-| A10 | Deteksi busy per tiket | U | — |
-| A11 | Kapasitas per penjoki | U | — |
+| A10 | Deteksi busy per tiket | T | `tests/d1-checkout-runtime.mjs`; integrated web a4667d7 / local D1 CI 47609023418: dashboard reports one distinct active assigned ticket. Related isolated evidence, full capacity behavior remains to be accepted. |
+| A11 | Kapasitas per penjoki | T | `tests/d1-checkout-runtime.mjs`; integrated web a4667d7 / local D1 CI 47609023418: buyer denied capacity mutation, Owner sets 2, web and bot actor both read 2. |
 | A12 | Random assignment eligible | T | `v4/worker-dispatch.mjs`; 35589c8 / CI 47548010770: direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment. Isolated scope only. |
 | A13 | Load balancing | U | — |
 | A14 | Antrean order lunas | T | v4/operations.mjs; website CI 47552637881 (330/330): counts active claims, paid queue and overdue only, not historical orders. Isolated scope. |
@@ -36,8 +36,8 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 
 | ID | Requirement | State | Exact evidence / blocker |
 |---|---|---|---|
-| B01 | Homepage marketplace | U | — |
-| B02 | Navbar dan footer | U | — |
+| B01 | Homepage marketplace | T | `tests/browser.mjs`; integrated web a4667d7 / CI 47609023385: home page search loaded and usable, OptiWindows search suggestion verified. |
+| B02 | Navbar dan footer | T | `tests/browser.mjs`; integrated web a4667d7 / CI 47609023385: mobile and desktop navigation, account CTA, accessible toggle and short viewport; footer acceptance remains separate. |
 | B03 | Login Discord OAuth PKCE | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public OAuth entry requires the exact trusted redirect, PKCE and both scopes. Isolated scope only. |
 | B04 | Login nonmember | T | `tests/portal-backend-e2e.mjs`; 35589c8 / CI 47548010770: Portal backend E2E passed: nonmember OAuth fixture, checkout before joining, persistent D1/outbox, replay, invite, synthetic join and machine lease/ACK. Isolated only. |
 | B05 | Redirect beranda setelah login | T | tests/portal-backend-e2e.mjs; website CI 47552637881: each role OAuth callback returns to storefront /. Synthetic Discord/payment only. |
@@ -70,7 +70,7 @@ Source navigation: web: v4/customer.mjs, v4/shared-cart.mjs, v4/operations.mjs, 
 | C01 | Add to cart | T | tests/portal-backend-e2e.mjs; website CI 47552637881: customer addCart and checkout using real isolated Worker. Synthetic Discord/payment only. |
 | C02 | Buy Now | U | — |
 | C03 | Edit kuantitas | T | v4/portal-core.mjs; website CI 47552637881 (330/330): edited synchronized cart saves against same revision. Isolated scope. |
-| C04 | Hapus item | U | — |
+| C04 | Hapus item | T | `tests/browser.mjs`; integrated web a4667d7 / CI 47609023385: customer/seller enters basket from global search, removes item and exits checkout. Related isolated evidence. |
 | C05 | Keranjang lintas perangkat | T | `v4/shared-cart.mjs`; 35589c8 / CI 47548010770: same cart from another device or reload reuses revision. Isolated scope only. |
 | C06 | Revision keranjang server | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: shared cart checkout rejects a concurrent revision edit before creating any records. Isolated scope only. |
 | C07 | Validasi SKU | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: historical retired SKU can replay but cannot create a new checkout. Isolated scope only. |
@@ -135,7 +135,7 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D26 | Customer upload bukti dan refund history | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): order timeline exposes refund amounts and payment references only to buyer and Owner. Related isolated evidence only; live/full item acceptance remains pending. |
 | D27 | Customer bantuan dan link tiket | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Support and review acceptance passed: browser forms, role privacy, duplicate prevention and persisted resolution; personal ticket link verified. Synthetic Discord/payment only. |
 | D28 | Global search sesuai role | T | `v4/portal-core.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): portal search normalizes accents and finds multiword catalog entries. Related isolated evidence only; live/full item acceptance remains pending. |
-| D29 | Filter dan pagination | U | — |
+| D29 | Filter dan pagination | T | `tests/browser.mjs` and source test #68; integrated web a4667d7 / CI 47609023385: pagination clamps malformed/out-of-range pages without dropping records. Related isolated evidence. |
 | D30 | Kalender jadwal operasional | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Calendar acceptance passed: actual plan create/update, WIB, five-role scope and search, forbidden edits. Synthetic Discord/payment only. |
 | D31 | Loading empty error state | U | — |
 | D32 | Toast dan dialog konfirmasi | U | — |
@@ -187,8 +187,8 @@ Source navigation: web: v4/ticket-queue.mjs, v4/ticket-lifecycle.mjs, v4/ticket-
 | E36 | Owner tombol verifikasi pembayaran | T | bot src/services/webTicketMessageSync.js and webOwnerOrderControls.js, 7e5a723 / CI 47549979357: exact revision controls and mutation payload. Live UAT pending. |
 | E37 | Owner tombol verifikasi penyelesaian | U | — |
 | E38 | Owner close ticket | T | `src/services/webTicketClosure.js`; a855955 / CI 47547917225: verified owner close deletes only after archive and reports settlement only on acknowledgement. Isolated scope only. |
-| E39 | Owner reopen ticket | U | — |
-| E40 | Owner delete ticket | U | — |
+| E39 | Owner reopen ticket | T | `tests/ticket-lifecycle.test.mjs`; integrated web a4667d7 / CI 47609023385 #294: close and reopen preserve active order; bot candidate 5b38b73 / CI 47609050461 #365 current archived control only. Live pending. |
+| E40 | Owner delete ticket | T | `tests/ticket-lifecycle.test.mjs`; integrated web a4667d7 / CI 47609023385 #294 exact verified deletion settles once; bot 5b38b73 / CI 47609050461 #367 archive before deletion and settlement on ACK. Live pending. |
 | E41 | Closure fence checkout | T | `v4/ticket-closure-fence.mjs`; 35589c8 / CI 47548010770: concurrent close replay cannot resurrect a closure ID after another request reopens it. Isolated scope only. |
 | E42 | Recovery closure setelah restart | T | `src/services/webTicketClosure.js`; a855955 / CI 47547917225: restart after archive and lost transcript send acknowledgement resumes exactly once. Isolated scope only. |
 | E43 | Tombstone closure intent | T | `src/services/webTicketClosure.js`; a855955 / CI 47547917225: restart cancels only canonically tombstoned unfenced closure, without Discord effects. Isolated scope only. |
@@ -228,7 +228,7 @@ Source navigation: bot: src/app.js, src/handlers, src/commands, docs/session19-r
 | F22 | Health command | U | — |
 | F23 | Command inventory | T | `src/handlers/commandHandler.js`; efd2fb2 / CI 47552434297: duplicate command names abort inventory rather than silently replacing a command. Related isolated evidence only; live/full item acceptance remains pending. |
 | F24 | Giveaway community workflow | T | `src/jobs`; a855955 / CI 47547917225: giveaway recovery keeps winners and awards points once after failed acknowledgement. Isolated scope only. |
-| F25 | Restart recovery fitur pendukung | U | — |
+| F25 | Restart recovery fitur pendukung | T | Bot integrated 5b38b73 / CI 47609050461 #312 giveaway recovery keeps winners and awards points once after failed acknowledgement. Related coverage for supporting features; not exhaustive. |
 
 ## G — Music system (24)
 
@@ -244,7 +244,7 @@ Source navigation: bot: src/services/musicService.js, src/services/musicSafety.j
 | G06 | Pause | T | `src/services/playbackGuard.js`; efd2fb2 / CI 47552434297: ordinary user pause/resume and auto-paused voice are not overridden. Related isolated evidence only; live/full item acceptance remains pending. |
 | G07 | Resume | T | `src/services/playbackGuard.js`; efd2fb2 / CI 47552434297: ordinary user pause/resume and auto-paused voice are not overridden. Related isolated evidence only; live/full item acceptance remains pending. |
 | G08 | Skip | U | — |
-| G09 | Stop | U | — |
+| G09 | Stop | T | Bot integrated 5b38b73 / CI 47609050461 #170 music service aborts extraction before voice connection on stop, move, shutdown. Actual playback stop/listener UAT remains open. |
 | G10 | Leave | U | — |
 | G11 | Volume | U | — |
 | G12 | Loop | U | — |
@@ -255,7 +255,7 @@ Source navigation: bot: src/services/musicService.js, src/services/musicSafety.j
 | G17 | Cancel extraction saat pindah voice | T | `src/services/musicService.js`; a855955 / CI 47547917225: music request cannot move to another voice channel and cancellation is idempotent. Isolated scope only. |
 | G18 | Cancel extraction saat shutdown | T | `src/services/musicService.js`; a855955 / CI 47547917225: music service aborts extraction before voice connection on move, stop and shutdown. Isolated scope only. |
 | G19 | Voice connection recovery | T | `src/services/voiceRecovery.js`; efd2fb2 / CI 47552434297: disconnected voice rejoin is bounded and can recover. Related isolated evidence only; live/full item acceptance remains pending. |
-| G20 | Idle queue cleanup | U | — |
+| G20 | Idle queue cleanup | T | Bot integrated 5b38b73 / CI 47609050461 #394 bot move or removal destroys old queue and unrelated voice changes do not. Related queue cleanup coverage only. |
 | G21 | PCM 48 kHz stereo dan native Opus | T | `src/integrations/audioRuntime.js`; a855955 / CI 47547917225: real Discord raw resource encodes one second as fifty 20 ms Opus packets. Isolated scope only. |
 | G22 | Buffer underrun recovery | T | `src/services/playbackGuard.js`; a855955 / CI 47547917225: starvation pauses and resumes only after replenishment, without changing playback duration. Isolated scope only. |
 | G23 | Verifikasi stutter tempo dan latency langsung | B | Actual Discord listening, latency and tempo acceptance not performed. |
@@ -289,8 +289,8 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H20 | Commission ledger | U | — |
 | H21 | Histori assignment dan transfer | T | `v4/worker-handoff.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker. Related isolated evidence only; live/full item acceptance remains pending. |
 | H22 | Payout request | T | Main Batch 03 R-H29; `tests/v4.test.mjs` 9001 denied, 8000 accepted, another 1001 denied against earnings 9000; CI 47568717516 #297; revalidate integrated head. |
-| H23 | Approval payout Owner | U | — |
-| H24 | Payout paid terpisah dari approval | U | — |
+| H23 | Approval payout Owner | T | `tests/payout-snapshot.test.mjs` and `tests/v4.test.mjs`; integrated web a4667d7 / CI 47609023385: reserved pending approval, Owner approval required, old API lifecycle tests; isolated. |
+| H24 | Payout paid terpisah dari approval | T | `tests/payout-snapshot.test.mjs`; integrated web a4667d7 / CI 47609023385: approved pending stays reserved and paid transition aligns history without changing available balance. |
 | H25 | Saldo pencairan konsisten | T | `v4/payout-overview.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
 | H26 | Riwayat pencairan | T | `v4/payout-overview.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
 | H27 | Pencegahan payout ganda | T | Main Batch 03 R-H31; `tests/v4.test.mjs` repeated approval/payment rejected, available balance stays 1000; CI 47568717516 #297; revalidate integrated head. |
@@ -341,8 +341,8 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/operations.mjs; bot
 | I16 | Machine key terpisah actor key | T | `src/integrations/webTicketApi.js`; a855955 / CI 47547917225: machine queue uses separate key, fixed origin and no actor. Isolated scope only. |
 | I17 | Credential rotation | B | Actual Owner-controlled key rotation unverified. |
 | I18 | No raw secret logging | T | `src/handlers`; a855955 / CI 47547917225: raw errors and provider secrets never appear in Discord error replies. Isolated scope only. |
-| I19 | CVE scan | U | — |
-| I20 | Secret history scan | U | — |
+| I19 | CVE scan | T | Integrated web a4667d7 / CI 47609023385 security and source gates; bot 5b38b73 / CI 47609050461 mandatory release gate; production dependency audits report zero known vulnerabilities at execution time. |
+| I20 | Secret history scan | T | Integrated web a4667d7 / CI 47609023385 security job 145954172067 passed fetched Git history secret scan. Credential rotation remains separate I17. |
 | I21 | Public rate limit | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public edge limit denies excessive catalog and OAuth before DB or upstream. Isolated scope only. |
 | I22 | OAuth rate limit | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public edge limit denies excessive catalog and OAuth before DB or upstream. Isolated scope only. |
 | I23 | Bounded JSON parsing | T | v4/worker.mjs; website CI 47552637881 (330/330): accept exact 4096-byte body; reject 4097 bytes. Isolated scope. |
@@ -386,7 +386,7 @@ Source navigation: web: .github/workflows/cloudflare-v4.yml, v4/scripts/fresh-st
 | J24 | Release secret custody | B | Owner recovery key custody not verified. |
 | J25 | GitHub Pages build | T | Pages workflow build succeeded 47548010770 at 35589c8. |
 | J26 | Cloudflare local D1 gate | T | Local D1 47548010830: 85/85. |
-| J27 | Bot locked npm dependencies | U | — |
+| J27 | Bot locked npm dependencies | T | Bot integrated 5b38b73 / CI 47609050461 locked dependency installation including native scripts and mandatory release gate passed. |
 | J28 | Native FFmpeg Opus gate | T | `scripts/native-release-gate.js`; a855955 / CI 47547917225: actual FFmpeg decodes generated WAV to PCM without external media. Isolated scope only. |
 | J29 | Website candidate branch | T | GitHub branch release/final-stable-candidate at 2096a70 prior to checklist. |
 | J30 | Bot candidate branch | T | GitHub branch release/final-stable-candidate at 1263a23. |
@@ -463,3 +463,16 @@ This is the sole active 373-item register for the integrated candidate. The main
 Main policy caveat: the current engine applies 40/60 to other joki pairs too. The Fadly/Rizki directional criteria are scoped to those fixtures; broader policy still needs Owner confirmation. Do not silently change existing settlements. Candidate product-image and other rollout flags remain disabled unless independently approved. No production migration, deployment or maintenance change is authorized by this consolidation.
 
 Integrated main baseline `d193d4d53e4d14a5375ccd5348e1bb18f6c12135` with candidate `f86cfa093501151d55abd0ac913220aace7bbf82`: retain candidate canonical cart-shape and payout-overview implementations instead of redundant equivalent modules; carry over main request-body hardening, additional replay/cart/payout regression coverage and both-origin browser checks. Correct duplicate D1 fixture token, without changing the real session uniqueness constraint. CI on the integrated revision remains pending.
+
+## Integrated gate readback (2026-12-06 WIB)
+
+Exact tested pair: web `a4667d7bfd2c1c0d9d98ea2cee8f989237e21b0d`, bot `5b38b7341d733c91469a30069d6ec3ba21080239`.
+
+- Website [source/browser/security](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47609023385): 342/342 unit tests, Chromium and security success; deployment skipped on candidate.
+- [Local D1](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47609023418): 115/115 runtime assertions, local restore, isolated migration and security success; duplicate fixture session hash regression resolved; deployment skipped on candidate.
+- Bot [mandatory gate](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47609050461): 460/460, locked dependency/native release gate success.
+- [Cross-repository](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47609050403): 43/43, exact website pin, synthetic finance and ticket contract success; no actual Discord transport or money movement.
+
+19 new T rows above are individually mapped to related evidence on the integrated pair, not new live acceptance. Counts now 249 T, 37 B, 87 U. External blockers remain open. A green local gate does not authorize promotion, migration, release or maintenance OFF.
+
+Run `node v4/check-acceptance.mjs` to validate all IDs, counts, state vocabulary and nonempty evidence fields and list blockers; this structural validation cannot certify that evidence is truthful or complete. K02/K03 stay B until each requirement has complete acceptance evidence.
