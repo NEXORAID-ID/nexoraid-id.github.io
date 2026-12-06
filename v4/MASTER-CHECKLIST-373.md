@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 221 T, 37 B, 0 C, 115 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 230 T, 37 B, 0 C, 106 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -279,29 +279,29 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H10 | Harga modal per order | U | — |
 | H11 | Margin kontribusi | T | `v4/financial-report.mjs`; 35589c8 / CI 47548010770: financial totals, contribution margins and daily cash use exactly one read snapshot. Isolated scope only. |
 | H12 | Komisi normal 60/40 | T | `v4/operations.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Related isolated evidence only; live/full item acceptance remains pending. |
-| H13 | Transfer Fadly ke Rizki 40/60 | U | — |
-| H14 | Transfer Rizki ke Fadly 40/60 | U | — |
-| H15 | Fee nonjoki maksimal Rp10000 | U | — |
+| H13 | Transfer Fadly ke Rizki 40/60 | T | Main Batch 03 R-H14/R-H15; `tests/worker-handoff.test.mjs` full-schema settlement 40000 worker/60500 Owner including Rp500 fee; baseline web 6b3082f, CI 47568717516 test #311; revalidate integrated head. |
+| H14 | Transfer Rizki ke Fadly 40/60 | T | Main Batch 03 R-H16/R-H17; `tests/worker-handoff.test.mjs` reverse transfer 40000/60000; baseline 6b3082f, CI 47568717516 #311; revalidate integrated head. |
+| H15 | Fee nonjoki maksimal Rp10000 | T | Main Batch 03 R-H19; `tests/direct-checkout.test.mjs` full-schema non-joki worker 10000 on 150500 invoice; CI 47568717516 #135; revalidate integrated head. |
 | H16 | Join Seller fee sesuai Owner | T | `v4/operations.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): unpaid, pending proof, unassigned, refund, incomplete seller policy and unmatched active orders block deletion completion. Related isolated evidence only; live/full item acceptance remains pending. |
 | H17 | Biaya layanan Rp500 terpisah | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: one selected invoice carries exactly one fee; service amounts remain separate. Isolated scope only. |
-| H18 | Commission rounding | U | — |
+| H18 | Commission rounding | T | Main Batch 03 R-H23; `tests/v4.test.mjs` 14999 = 8999 + 6000 and normal full-schema settlement; CI 47568717516 #295, #297; revalidate integrated head. |
 | H19 | Commission snapshot immutable | T | `v4/worker-handoff.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker. Related isolated evidence only; live/full item acceptance remains pending. |
 | H20 | Commission ledger | U | — |
 | H21 | Histori assignment dan transfer | T | `v4/worker-handoff.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker. Related isolated evidence only; live/full item acceptance remains pending. |
-| H22 | Payout request | U | — |
+| H22 | Payout request | T | Main Batch 03 R-H29; `tests/v4.test.mjs` 9001 denied, 8000 accepted, another 1001 denied against earnings 9000; CI 47568717516 #297; revalidate integrated head. |
 | H23 | Approval payout Owner | U | — |
 | H24 | Payout paid terpisah dari approval | U | — |
 | H25 | Saldo pencairan konsisten | T | `v4/payout-overview.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
 | H26 | Riwayat pencairan | T | `v4/payout-overview.mjs`; 35589c8 / CI 47548010770: payout balance and paginated requests are one consistent, role-scoped read. Isolated scope only. |
-| H27 | Pencegahan payout ganda | U | — |
-| H28 | Refund keputusan Owner | U | — |
+| H27 | Pencegahan payout ganda | T | Main Batch 03 R-H31; `tests/v4.test.mjs` repeated approval/payment rejected, available balance stays 1000; CI 47568717516 #297; revalidate integrated head. |
+| H28 | Refund keputusan Owner | T | Main Batch 03 R-H33; `tests/v4.test.mjs` Management refund denied, Owner refund persisted; CI 47568717516 #297; revalidate integrated head. |
 | H29 | Refund sebagian | T | `v4/workspace.mjs`; 35589c8 / CI 47548010770: partial and full refund can return fee only when explicitly selected, never twice. Isolated scope only. |
 | H30 | Refund penuh | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): partial and full refund can return fee only when explicitly selected, never twice. Related isolated evidence only; live/full item acceptance remains pending. |
 | H31 | Refund overpayment | T | `v4/operations.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Related isolated evidence only; live/full item acceptance remains pending. |
 | H32 | Rekonsiliasi cicilan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: fee trial: actual installments, principal-only 60/40, excess refund and full completed refund reconcile. Isolated scope only. |
 | H33 | Riwayat penerimaan | U | — |
 | H34 | Riwayat koreksi pembayaran | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): order timeline exposes refund amounts and payment references only to buyer and Owner. Related isolated evidence only; live/full item acceptance remains pending. |
-| H35 | Biaya operasional | U | — |
+| H35 | Biaya operasional | T | Main Batch 03 R-H02; `tests/v4.test.mjs` denies worker expense write, Owner writes with actor/audit; CI 47568717516 #297; revalidate integrated head. |
 | H36 | Supplier deposit dan withdrawal | U | — |
 | H37 | Supplier usage noncash | T | `v4/cash-ledger.mjs`; 35589c8 / CI 47548010770: cash ledger excludes noncash supplier usage and protects opening balance. Isolated scope only. |
 | H38 | Investor capital ledger | U | — |
@@ -312,7 +312,7 @@ Source navigation: web: v4/operations.mjs, v4/workspace.mjs, v4/business.mjs, v4
 | H43 | Validasi dasar laba investor | B | Owner-attested distributable profit required. |
 | H44 | Periode kas ditutup | U | — |
 | H45 | Referensi kas unik | T | `v4/cash-ledger.mjs`; 35589c8 / CI 47548010770: cash ledger reports legacy duplicate references before opening that block closure. Isolated scope only. |
-| H46 | Laporan harian bulanan tahunan | U | — |
+| H46 | Laporan harian bulanan tahunan | T | Main Batch 03 R-H45–47; `tests/annual-report.test.mjs` actual migrated-schema WIB daily/monthly/annual expenses and Owner scope; CI 47568717516 #2–4; revalidate integrated head. |
 | H47 | Export Excel | T | `v4/portal-ui.mjs`; 35589c8 / CI 47548010770: native XLSX zip contains valid local entries and inert strings. Isolated scope only. |
 | H48 | Export PDF dan CSV | U | — |
 | H49 | Financial audit trail dan histori lama | U | — |
@@ -455,3 +455,11 @@ Source navigation: web: tests/browser.mjs, tests/portal-backend-e2e.mjs, tests/d
 | K46 | Final Owner signoff 373/373 | B | Final owner acceptance pending. |
 
 Total: 373 requirements. See SESSION-08-AUDIT-EVIDENCE.md and MASTER-PLAN-CURRENT.md for independently verified CI and known blockers. Promotion requires exact candidate pair, unresolved policy decisions, controlled UAT, external backup and restore, approved Fresh Start cutover, and actual production verification.
+
+## Consolidated acceptance baseline (2026-12-06 WIB)
+
+This is the sole active 373-item register for the integrated candidate. The main-branch `RECONSTRUCTED-373-ACCEPTANCE.md` is preserved as historical evidence, not a second target list. IDs differ; do not sum the counts. Nine previously unchecked requirements above now have related regression evidence from main. Other main evidence overlaps existing T rows or is narrower than the canonical requirement; retain it without increasing the count. All T entries remain scoped related evidence, not live or exhaustive acceptance. Revalidate the integrated candidate pair before promotion.
+
+Main policy caveat: the current engine applies 40/60 to other joki pairs too. The Fadly/Rizki directional criteria are scoped to those fixtures; broader policy still needs Owner confirmation. Do not silently change existing settlements. Candidate product-image and other rollout flags remain disabled unless independently approved. No production migration, deployment or maintenance change is authorized by this consolidation.
+
+Integrated main baseline `d193d4d53e4d14a5375ccd5348e1bb18f6c12135` with candidate `f86cfa093501151d55abd0ac913220aace7bbf82`: retain candidate canonical cart-shape and payout-overview implementations instead of redundant equivalent modules; carry over main request-body hardening, additional replay/cart/payout regression coverage and both-origin browser checks. Correct duplicate D1 fixture token, without changing the real session uniqueness constraint. CI on the integrated revision remains pending.

@@ -148,3 +148,22 @@ test('recovery-only returns matching committed receipt but can never create new 
  assert.equal(f.db.prepare('SELECT count(*) n FROM orders').get().n,1);
  }finally{f.db.close();}
 });
+
+test('replay fails closed on a same-length mismatched persisted projection',async()=>{
+ const f=await fixture();try{
+  const key='corrupt-replay-0001';assert.equal((await f.call(key)).status,201);
+  const original=f.env.DB.prepare;
+  f.env.DB.prepare=function(q){
+   const stmt=original.call(this,q);
+   if(q.includes('JOIN checkout_items i ON i.order_id=o.id')){
+    const all=stmt.all;
+    stmt.all=async function(){const {results}=await all.call(this);return {results:results.map(row=>({...row,quantity:row.quantity+1}))};};
+   }
+   return stmt;
+  };
+  await assert.rejects(()=>f.call(key),/checkout_integrity/);
+  f.env.DB.prepare=original;
+  assert.equal((await f.call(key)).status,200);
+  for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,1);
+ }finally{f.db.close();}
+});

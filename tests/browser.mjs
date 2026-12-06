@@ -266,37 +266,48 @@ try{
   const {services}=await import('../services-data.js');await desktopPage.goto(url+'harga.html');assert.equal(await desktopPage.locator('.price-table tbody tr').count(),services.length);const csv=await desktopPage.request.get(url+'pricelist.csv');assert.ok(csv.ok());assert.match(await csv.text(),/OptiWindows/);
   for(const s of services){const response=await desktopPage.goto(url+'layanan-'+s.id+'.html');assert.ok(response.ok(),s.id);assert.equal(await desktopPage.locator('h1').innerText(),s.name);}
   assert.deepEqual(errors,[]);await desktop.close();
-  // Session 20: short-screen navigation must remain scrollable; toast must not cover shopping dock.
-  const shortScreen=await browser.newContext({reducedMotion:'reduce'});
+  // Session 20: check both the public legacy origin and the Worker-only shopping dock.
+  // Intercept Worker traffic completely: built local assets and anonymous API
+  // fixtures, never the real production API, session or Discord credentials.
+  const {MARKETPLACE_ORIGIN}=await import('../catalog.js');
+  const shortScreen=await browser.newContext({reducedMotion:'reduce',serviceWorkers:'block'});
   try{
-    // Route the canonical origin entirely to local build assets and synthetic API responses.
-    // The mobile shopping dock intentionally does not exist on the legacy/localhost origin.
-    const {MARKETPLACE_ORIGIN}=await import('../catalog.js');
+    const fixtureOrigin=new URL(url).origin;
     await shortScreen.route('**/*',async route=>{
       const target=new URL(route.request().url());
+      if(target.origin===fixtureOrigin)return route.continue();
       if(target.origin!==MARKETPLACE_ORIGIN)return route.abort();
       if(target.pathname==='/api/me')return route.fulfill({status:401,json:{error:'Unauthenticated fixture'}});
-      if(target.pathname.startsWith('/api/'))return route.fulfill({status:503,json:{error:'Isolated API fixture'}});
-      const response=await shortScreen.request.get(new URL(target.pathname+target.search,url).href);
-      return route.fulfill({response});
+      if(target.pathname.startsWith('/api/'))return route.fulfill({status:503,json:{error:'Offline fixture'}});
+      if(route.request().method()!=='GET')return route.abort();
+      const local=new URL(url);local.pathname=target.pathname;local.search=target.search;
+      const response=await fetch(local,{redirect:'error'});
+      return route.fulfill({status:response.status,contentType:response.headers.get('content-type')||'application/octet-stream',body:Buffer.from(await response.arrayBuffer())});
     });
     const shortPage=await shortScreen.newPage();
-    for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
-      await shortPage.setViewportSize({width,height});
-      await shortPage.goto(MARKETPLACE_ORIGIN+'/index.html');
-      await shortPage.locator('html.nav-ready').waitFor({state:'attached'});
-      await shortPage.locator('#navToggle').click();
-      const menu=shortPage.locator('#navMenu');
-      assert.ok(await menu.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'menu outside viewport '+width);
-      await shortPage.locator('#accountNav').scrollIntoViewIfNeeded();
-      assert.ok(await shortPage.locator('#accountNav').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'account CTA unreachable '+width);
-      await shortPage.keyboard.press('Escape');
-      if(width<=760){
-        await shortPage.locator('.marketplace-mobile-nav').waitFor();
-        await shortPage.locator('#toast').evaluate(el=>{el.textContent='Ditambahkan ke keranjang';el.classList.add('visible');});
-        assert.ok(await shortPage.evaluate(()=>document.querySelector('#toast').getBoundingClientRect().bottom<=document.querySelector('.marketplace-mobile-nav').getBoundingClientRect().top),'toast overlaps shopping navigation '+width);
+    for(const origin of [fixtureOrigin,MARKETPLACE_ORIGIN]){
+      for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
+        await shortPage.setViewportSize({width,height});
+        await shortPage.goto(origin+'/index.html');
+        await shortPage.locator('html.nav-ready').waitFor({state:'attached'});
+        const dock=shortPage.locator('.marketplace-mobile-nav');
+        if(origin===MARKETPLACE_ORIGIN){
+          await dock.waitFor({state:'attached'});
+          assert.equal(await dock.isVisible(),width<=760,'shopping dock breakpoint '+width);
+        }else assert.equal(await dock.count(),0,'legacy origin must not mount Worker dock');
+        await shortPage.locator('#navToggle').click();
+        const menu=shortPage.locator('#navMenu');
+        assert.ok(await menu.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'menu outside viewport '+width);
+        await shortPage.locator('#accountNav').scrollIntoViewIfNeeded();
+        assert.ok(await shortPage.locator('#accountNav').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'account CTA unreachable '+width);
+        await shortPage.keyboard.press('Escape');
+        if(origin===MARKETPLACE_ORIGIN&&width<=760){
+          await dock.waitFor();
+          await shortPage.locator('#toast').evaluate(el=>{el.textContent='Ditambahkan ke keranjang';el.classList.add('visible');});
+          assert.ok(await shortPage.evaluate(()=>document.querySelector('#toast').getBoundingClientRect().bottom<=document.querySelector('.marketplace-mobile-nav').getBoundingClientRect().top),'toast overlaps shopping navigation '+width);
+        }
+        assert.ok(await shortPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'short viewport overflow '+width);
       }
-      assert.ok(await shortPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'short viewport overflow '+width);
     }
   }finally{await shortScreen.close();}
   const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const staticPage=await noJS.newPage();

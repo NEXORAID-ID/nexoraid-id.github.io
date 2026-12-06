@@ -195,7 +195,8 @@ export default {async fetch(request,bindings){
   eq((await db.prepare("SELECT COUNT(*) n FROM audit_events WHERE target_id=? AND action IN ('catalog:image_published','catalog:image_removed')").bind(stockSku).first()).n,3,'only committed image mutations audited');
   eq(await count('orders'),imageOrders,'image management does not mutate orders');
   // Real web session and Discord actor share the same attendance and capacity.
-  const workerToken='c'.repeat(72);
+  // Each fixture actor must have a distinct session token; never bypass the unique hash constraint.
+  const workerToken='d'.repeat(72);
   await db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await hash(workerToken),workerId,Math.floor(Date.now()/1000)+600).run();
   const workerWeb=(path,body)=>stockCall(workerToken,path,body);
   const readPresence=async()=> (await (await workerWeb('/api/workspace/presence')).json());
