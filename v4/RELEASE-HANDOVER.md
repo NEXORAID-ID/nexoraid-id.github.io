@@ -43,3 +43,7 @@ Historical evidence is retained for audit, not a reason to redo accepted tasks. 
 ## Latest session update — 2026-12-06 WIB
 
 Bot batch archive commit 7ef5fe7 pushed; new CI not yet confirmed at time of this note. No production execution or channel deletion. Next concrete Owner action after CI passes: inspect existing private review and execute the batch capture/publish if the full eligible scope is correct. No count changes (333 T, 10 L, 30 B). Do not repeat backup or opening cash.
+
+## Latest finance session — 2026-12-06 WIB
+
+Seller ledger current display state and portal summary corrected: distinguish zero entitlement, invalid unpaid facts, refund reapproval, current reservation and consumed manual payout after refund. Current reservation selection prefers active matching intent over obsolete history; portal displays net held and active reservation rather than historical gross buckets. Added isolated regression tests. No schema migration, candidate activation or real financial settlement. D22/H08/K39 remain blocked on actual acceptance. Batch archive CI and Owner execution remain next actual archive action.

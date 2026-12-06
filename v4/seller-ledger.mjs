@@ -17,6 +17,18 @@ async function transferProjection(db){
  if((row.manual!==0&&row.manual!==1)||(row.present===1&&row.manual===1))throw Error('Seller payout mode ambiguous');
  return {simulation:row.present===1,manual:row.manual===1};
 }
+export function sellerLedgerDisplayState(x,mode){
+ if(x.consumed){
+  if(mode.manual)return x.net_commission<x.amount?'manual_paid_adjusted':'manual_paid';
+  if(x.simulated_transferred)return x.held?'simulated_paid_hold':'simulated_paid';
+  return 'consumed_review';
+ }
+ if(x.facts_valid!==1)return 'held_unpaid';
+ if(x.payable_amount===0)return 'zero_entitlement';
+ if(x.current_reserved)return x.intent_state==='approved'?'approved':'pending';
+ if(x.intent_id&&x.intent_state!=='rejected'&&x.intent_amount!==x.payable_amount)return 'refund_reapproval';
+ return x.intent_state==='rejected'?'rejected':'unreserved';
+}
 async function summary(db,id,mode){
  const hasTransfers=mode.simulation;
  const sales=await db.prepare("SELECT COUNT(*) AS attributed_orders,COALESCE(SUM(base_amount),0) AS attributed_base,COUNT(CASE WHEN status='completed' AND payment_state='paid' AND refund_review=0 AND actual_receipts=invoice_amount AND invoice_base=base_amount THEN 1 END) AS completed_paid_orders,COALESCE(SUM(CASE WHEN status='completed' AND payment_state='paid' AND refund_review=0 AND actual_receipts=invoice_amount AND invoice_base=base_amount THEN base_amount ELSE 0 END),0) AS completed_paid_base,COUNT(CASE WHEN refund_review=1 THEN 1 END) AS refund_review_orders FROM seller_commission_review_source WHERE seller_id=?").bind(id).first();
@@ -50,8 +62,8 @@ export async function sellerLedger({p,m,url,user,env,readBody,r,verify=id=>guild
   const data=await summary(db,id,mode);
   if(mode.manual){const receipts=await db.prepare('SELECT COALESCE(SUM(amount),0) AS recorded_paid,COALESCE(SUM(overpaid_amount),0) AS manual_reconciliation_exposure FROM seller_manual_payout_history WHERE seller_id=?').bind(id).first();Object.assign(data.ledger,receipts);data.ledger.balance_mode='manual_receipts';}
   const transferField=hasTransfers?",EXISTS(SELECT 1 FROM seller_payout_transfers t WHERE t.intent_id=i.id) AS simulated_transferred":",0 AS simulated_transferred";
-  const rows=(await db.prepare("SELECT e.order_id,e.amount,e.refund_reduction,e.net_commission,e.held,e.reserved,e.payable_amount,e.current_reserved,e.consumed,e.created_at,i.id AS intent_id,i.amount AS intent_amount,COALESCE(d.decision,CASE WHEN i.id IS NOT NULL THEN 'pending' ELSE NULL END) AS intent_state"+transferField+" FROM seller_payout_balance e LEFT JOIN seller_payout_intents i ON i.id=(SELECT x.id FROM seller_payout_intents x WHERE x.order_id=e.order_id ORDER BY x.created_at DESC,x.rowid DESC LIMIT 1) LEFT JOIN seller_payout_decisions d ON d.intent_id=i.id WHERE e.seller_id=? AND e.order_id>? ORDER BY e.order_id LIMIT 51").bind(id,after).all()).results;
-  return json({...data,items:rows.slice(0,50).map(x=>({...x,display_state:mode.manual&&x.consumed?'manual_paid':x.simulated_transferred?(x.held?'simulated_paid_hold':'simulated_paid'):x.payable_amount===0?'held_unpaid':x.intent_id&&x.intent_amount!==x.payable_amount?'refund_reapproval':x.intent_state||'unreserved'})),next:rows.length>50?rows[49].order_id:null});
+  const rows=(await db.prepare("SELECT e.order_id,e.amount,e.refund_reduction,e.net_commission,e.held,e.reserved,e.payable_amount,e.current_reserved,e.consumed,e.facts_valid,e.created_at,i.id AS intent_id,i.amount AS intent_amount,COALESCE(d.decision,CASE WHEN i.id IS NOT NULL THEN 'pending' ELSE NULL END) AS intent_state"+transferField+" FROM seller_payout_balance e LEFT JOIN seller_payout_intents i ON i.id=(SELECT x.id FROM seller_payout_intents x WHERE x.order_id=e.order_id ORDER BY CASE WHEN x.amount=e.payable_amount AND e.current_reserved=1 AND NOT EXISTS(SELECT 1 FROM seller_payout_decisions z WHERE z.intent_id=x.id AND z.decision='rejected') THEN 0 ELSE 1 END,x.created_at DESC,x.rowid DESC LIMIT 1) LEFT JOIN seller_payout_decisions d ON d.intent_id=i.id WHERE e.seller_id=? AND e.order_id>? ORDER BY e.order_id LIMIT 51").bind(id,after).all()).results;
+  return json({...data,items:rows.slice(0,50).map(x=>({...x,display_state:sellerLedgerDisplayState(x,mode)})),next:rows.length>50?rows[49].order_id:null});
  }
  const b=await readBody(r);
  if(self){
