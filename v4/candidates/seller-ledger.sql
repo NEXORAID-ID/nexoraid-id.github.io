@@ -41,3 +41,8 @@ CREATE TRIGGER seller_payout_intent_no_update BEFORE UPDATE ON seller_payout_int
 CREATE TRIGGER seller_payout_intent_no_delete BEFORE DELETE ON seller_payout_intents BEGIN SELECT RAISE(ABORT,'seller_payout_immutable'); END;
 CREATE TRIGGER seller_payout_decision_no_update BEFORE UPDATE ON seller_payout_decisions BEGIN SELECT RAISE(ABORT,'seller_payout_immutable'); END;
 CREATE TRIGGER seller_payout_decision_no_delete BEFORE DELETE ON seller_payout_decisions BEGIN SELECT RAISE(ABORT,'seller_payout_immutable'); END;
+
+-- Candidate data must never flow into the legacy actual-distribution ledger.
+-- This is deliberately unconditional while this isolated schema is installed.
+CREATE TRIGGER seller_candidate_investor_distribution_hold BEFORE INSERT ON investor_distributions
+BEGIN SELECT RAISE(ABORT,'investor_candidate_hold'); END;

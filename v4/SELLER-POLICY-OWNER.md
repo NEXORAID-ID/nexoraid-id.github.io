@@ -54,3 +54,7 @@ Owner-only read endpoint `/api/team/seller-financial-reconciliation?month=YYYY-M
 ### Monthly reconciliation timing and integrity
 
 The synthetic report now flags settlement-order duplication, costs and seller journals recorded after the selected month, invalid cash-event dates, and a cash opening not preceding the reporting interval. Late costs remain visible in the current recorded-cost margin; late journal amounts are informational for the original settlement month and recognized only in their actual journal period, not deducted twice. The report remains a current snapshot, not a locked historical financial statement. No new rounding, reversal, payout or investor policy, and no production writes. CI must verify the exact candidate commit.
+
+### Investor distribution isolation fence
+
+The Owner distribution API refuses actual-distribution writes when candidate ledger or transfer flags are enabled, or either candidate table is present (even after flag disable). Schema inspection failures hold the write, and the atomic INSERT checks candidate-table absence again. The isolated ledger schema adds an unconditional database trigger to reject direct distribution inserts. The Owner dashboard keeps historical distributions readable and hides the distribution form while held. Legacy noncandidate accounting remains unchanged; no actual profit certification, agreement, or distribution approval is implied. H05/H43/K40 remain blocked.

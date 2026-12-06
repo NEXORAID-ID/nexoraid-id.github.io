@@ -209,6 +209,15 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(beforeTransfer.investor_distribution_authorized,false);
   assert.equal(beforeTransfer.known_margin_before_unrecorded_costs,beforeTransfer.owner_share_before_resale-beforeTransfer.recorded_cost_basis-beforeTransfer.operating_expenses-beforeTransfer.completed_refund_cost-15000);
   const prior=sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net;
+  const candidateDistribution={capital_id:crypto.randomUUID(),period:month,profit:100000,reference:'candidate-distribution-denied'};
+  assert.equal((await call(owner,'business/distributions',candidateDistribution)).status,409);
+  env.SELLER_LEDGER_CANDIDATE_ENABLED='false';env.SELLER_TRANSFER_SIMULATION_ENABLED='false';
+  const hold=await call(owner,'business/distributions',candidateDistribution);
+  assert.equal(hold.status,409);assert.match((await hold.json()).error,/ledger Seller kandidat/);
+  env.SELLER_LEDGER_CANDIDATE_ENABLED='true';env.SELLER_TRANSFER_SIMULATION_ENABLED='true';
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM investor_distributions').get().n,0);
+  assert.throws(()=>sql.exec("INSERT INTO investor_distributions SELECT 'candidate-denied','missing-capital','2026-12',100000,70000,25000,5000,'candidate-ref',1,'missing-owner'"),/investor_candidate_hold/);
+  assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior);
   assert.equal((await call(owner,transferRoute,payload)).status,200);
   assert.equal((await call(owner,transferRoute,payload)).status,409);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-7500);

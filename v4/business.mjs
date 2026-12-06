@@ -10,6 +10,15 @@ const str=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.trim().lengt
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const err=(error,status=400)=>json({error},status);
 const now=()=>Math.floor(Date.now()/1000);
+// A simulated Seller ledger is never an approved basis for real distributions.
+// Inspect persisted schema as well as flags so disabling a flag cannot bypass it.
+export async function investorDistributionCandidateHold(db,env){
+ if(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'||env.SELLER_TRANSFER_SIMULATION_ENABLED==='true')return true;
+ try{
+  const row=await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('seller_earning_entries','seller_payout_transfers')) AS present").first();
+  return row?.present!==0;
+ }catch{return true;}
+}
 export function applyOverride(s,row,at=now(),quantity=1){
  if(s.orderable===false)return {...s,unit_amount:null,base_unit_amount:null,enabled:true,promo_percent:0};
  const n=row?.amount??fixedPriceValue(s.price),scheduled=row?.policy_exists===1,legacy=!scheduled&&(row?.promo_percent??0)>0;
@@ -53,6 +62,7 @@ async function record(db,stmt,user,action,id,t){
   const [x]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
   return x.meta.changes?json({ok:true,id}):err('Data sudah tercatat atau syarat tidak terpenuhi.',409);
  }catch(e){
+  if(/investor_candidate_hold/.test(String(e.message)))return err('Distribusi ditahan: ledger Seller kandidat belum diterima.',409);
   if(/cash_reference_conflict|cash_period_closed/.test(String(e.message)))return err('Referensi kas sudah digunakan atau periode ditutup. Rekonsiliasi sebelum mencatat ulang.',409);
   throw e;
  }
@@ -151,7 +161,7 @@ export async function business({p,m,url,user,env,readBody,r}){
   const distributions=(await db.prepare('SELECT capital_id,period,profit,owner_share,investor_share,principal_return,reference FROM investor_distributions ORDER BY period DESC LIMIT 100').all()).results;
   const policies=(await db.prepare('SELECT capital_id,investor_percent,agreement_reference FROM investor_post_policies').all()).results;
   const bonuses=(await db.prepare('SELECT id,capital_id,item,quantity,value_amount,reference,expense_id,created_at FROM investor_noncash_bonuses ORDER BY created_at DESC LIMIT 100').all()).results;
-  return json({capital,distributions,policies,bonuses});
+  return json({capital,distributions,policies,bonuses,distribution_candidate_hold:await investorDistributionCandidateHold(db,env)});
  }
  if(p==='/api/business/investors'&&post){
   const b=await readBody(r),name=str(b?.name,2,100),ref=str(b?.reference,4,80);
@@ -180,6 +190,7 @@ export async function business({p,m,url,user,env,readBody,r}){
   try{return await record(db,db.prepare('INSERT INTO investor_noncash_bonuses SELECT ?,c.id,?,?,?,?,?,?,? FROM investor_capital c WHERE c.id=? AND EXISTS(SELECT 1 FROM investor_attestations WHERE capital_id=c.id) ON CONFLICT(reference) DO NOTHING').bind(id,item,b.quantity,b.value_amount,ref,expense,user.id,t,b.capital_id),user,'investor:bonus',id,t);}catch(e){if(/bonus_expense_invalid|UNIQUE constraint/.test(String(e.message)))return err('Biaya sudah tertaut atau tidak valid.',409);throw e;}
  }
  if(p==='/api/business/distributions'&&post){
+  if(await investorDistributionCandidateHold(db,env))return err('Distribusi ditahan: ledger Seller kandidat bukan dasar laba aktual yang disetujui.',409);
   const b=await readBody(r),ref=str(b?.reference,4,80);
   if(!uuid.test(b?.capital_id||'')||!integer(b?.profit)||!ref||!/^\d{4}-(0[1-9]|1[0-2])$/.test(b?.period||''))return err('Data distribusi tidak valid.');
   const c=await db.prepare('SELECT c.amount-COALESCE(SUM(d.principal_return),0) AS remaining FROM investor_capital c LEFT JOIN investor_distributions d ON d.capital_id=c.id WHERE c.id=? AND EXISTS(SELECT 1 FROM investor_attestations a WHERE a.capital_id=c.id) GROUP BY c.id').bind(b.capital_id).first();
@@ -188,7 +199,7 @@ export async function business({p,m,url,user,env,readBody,r}){
   const split=c?.remaining===0&&postShare!==null?{owner_share:b.profit-postShare,investor_share:postShare,principal_return:0}:c&&splitInvestor(b.profit,c.remaining);if(!split)return err('Modal tidak aktif, belum diverifikasi perjanjiannya, atau sudah lunas.',409);
   const id=crypto.randomUUID();
   // A manually approved realized distributable profit, not an automatic claim on gross sales.
-  return record(db,db.prepare('INSERT INTO investor_distributions SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM investor_distributions WHERE period=? OR reference=?) AND ?=(SELECT amount FROM investor_capital WHERE id=?)-(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=?)').bind(id,b.capital_id,b.period,b.profit,split.owner_share,split.investor_share,split.principal_return,ref,t,user.id,b.period,ref,c.remaining,b.capital_id,b.capital_id),user,'investor:distribution',id,t);
+  return record(db,db.prepare('INSERT INTO investor_distributions SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name IN (\'seller_earning_entries\',\'seller_payout_transfers\')) AND NOT EXISTS(SELECT 1 FROM investor_distributions WHERE period=? OR reference=?) AND ?=(SELECT amount FROM investor_capital WHERE id=?)-(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=?)').bind(id,b.capital_id,b.period,b.profit,split.owner_share,split.investor_share,split.principal_return,ref,t,user.id,b.period,ref,c.remaining,b.capital_id,b.capital_id),user,'investor:distribution',id,t);
  }
  return null;
 }

@@ -534,3 +534,7 @@ Previous exact web fe147ae CI 47616461663 and D1 47616461626 success; bot ef4a1f
 ## Financial reconciliation candidate — 2026-12-06 WIB
 
 Exact web 14fd025 CI 47617107716 and D1 47617107624 passed, bot b964239 CI 47617128850 and cross-repo 47617128826 passed. Implemented separate Owner-only synthetic reconciliation snapshot for cost completeness, seller commission recognition vs cash payout, refund exposure, and audit flags. H05/H43/K40 remain B pending real costs, reconciled actual profit, and investor agreement; D22/H08/K39 remain B pending acceptance and real accounting. 338 T / 35 B unchanged. New-head CI pending.
+
+## Reconciliation hardening — 2026-12-06 WIB
+
+Exact web `f650e7c` [source/browser/security](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47618118300) passed; [local D1](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47618118288) still running at inspection. Added WIB month boundary and late recognition flags. Follow-up candidate commit adds a fail-closed actual investor distribution fence at API, atomic insert, isolated SQL trigger and Owner UI; regression covers disabled flags with persisted candidate schema and direct SQL bypass. No production migration or financial entries. New CI pending. 338 T / 35 B unchanged; H05/H43/K40 remain blocked pending actual financial acceptance.
