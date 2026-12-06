@@ -104,6 +104,11 @@ for (const page of [...pages.filter(p => p !== '404.html'),'login.html',...servi
   const content = await readFile(path.join(output, page), 'utf8');
   for (const [, value] of content.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(?:https?:|#|data:)/.test(value)) continue;
+    // A phone URI is an external device action, not a local asset.
+    if (/^tel:/.test(value)) {
+      if (!/^tel:\+[1-9]\d{6,14}$/.test(value)) throw new Error(`${page}: invalid telephone URI`);
+      continue;
+    }
     const filename = decodeURIComponent(value.split(/[?#]/)[0]);
     if (!filename) continue;
     if (filename.startsWith('/')) throw new Error(`${page}: root-relative link breaks project Pages: ${value}`);
