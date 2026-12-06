@@ -213,7 +213,7 @@ if (ticker) {
   ticker.nextElementSibling.insertAdjacentHTML('afterend', `<section class="showcase-section" id="showcaseSection" aria-labelledby="showcaseTitle"><div class="container">
     <div class="showcase-heading"><div><span class="kicker">PILIHAN LAYANAN</span><h2 id="showcaseTitle">Pilihan layanan unggulan</h2></div><a class="text-link" href="layanan.html">Jelajahi katalog ↗</a></div>
     <div class="showcase-grid">${showcaseCards}</div>
-    <p class="showcase-disclaimer">Ilustrasi kategori, bukan bukti pengerjaan. <a href="kontak.html">Tanyakan testimoni yang dapat dibagikan</a> · <a href="kebijakan.html">Ketentuan &amp; refund</a>.</p>
+    <p class="showcase-disclaimer">Butuh bantuan memilih paket? <a href="kontak.html">Hubungi tim NEXORAID</a>.</p>
   </div></section>`);
   reveal();
 }
