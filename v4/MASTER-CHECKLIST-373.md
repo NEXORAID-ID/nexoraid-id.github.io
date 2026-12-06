@@ -530,3 +530,7 @@ Prior exact web 072d873 source/browser/security CI 47615816506 and local D1 4761
 ## Seller payout transfer simulation — 2026-12-06 WIB
 
 Previous exact web fe147ae CI 47616461663 and D1 47616461626 success; bot ef4a1fb CI 47616488252 and cross-repo 47616488197 success. D21 moves to T based on scoped actual synthetic statistics assertions, not production approval. New synthetic paid record, independent flag, append-only audit, duplicate cross-ledger references, closed-period protection, refund exposure and candidate cash view added. No money transferred or production migration. New-head CI pending. 338 T / 35 B / 0 C / 0 U.
+
+## Financial reconciliation candidate — 2026-12-06 WIB
+
+Exact web 14fd025 CI 47617107716 and D1 47617107624 passed, bot b964239 CI 47617128850 and cross-repo 47617128826 passed. Implemented separate Owner-only synthetic reconciliation snapshot for cost completeness, seller commission recognition vs cash payout, refund exposure, and audit flags. H05/H43/K40 remain B pending real costs, reconciled actual profit, and investor agreement; D22/H08/K39 remain B pending acceptance and real accounting. 338 T / 35 B unchanged. New-head CI pending.

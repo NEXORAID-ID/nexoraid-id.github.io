@@ -10,13 +10,13 @@ export function sellerTransferEnabled(env){
  try{const u=new URL(env.PUBLIC_ORIGIN);return (u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password&&(u.hostname==='localhost'||u.hostname==='127.0.0.1'||u.hostname.endsWith('.example')||u.hostname.endsWith('.invalid'));}catch{return false;}
 }
 // This endpoint is explicitly for an isolated synthetic database. No bank integration.
-async function ready(db){try{return await sellerLedgerReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_payout_transfers') OR (type='view' AND name IN ('seller_payout_transfer_ready','seller_payout_transfer_history')) OR (type='trigger' AND name IN ('seller_payout_transfer_guard','seller_payout_transfer_no_update','seller_payout_transfer_no_delete'))").first())?.n===6&&(await db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='cash_movements'").first())?.sql.includes('seller_payout_transfers');}catch{return false;}}
+export async function sellerTransferReady(db){try{return await sellerLedgerReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_payout_transfers') OR (type='view' AND name IN ('seller_payout_transfer_ready','seller_payout_transfer_history')) OR (type='trigger' AND name IN ('seller_payout_transfer_guard','seller_payout_transfer_no_update','seller_payout_transfer_no_delete'))").first())?.n===6&&(await db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='cash_movements'").first())?.sql.includes('seller_payout_transfers');}catch{return false;}}
 export async function sellerTransfer({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
  const own=p==='/api/seller/transfer-simulation',admin=p==='/api/team/seller-transfer-simulation';
  if(!own&&!admin)return null;
  if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
  if(own&&m!=='GET'||admin&&!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
- const db=env.DB;if(!sellerTransferEnabled(env)||!await ready(db))return err('Simulasi pencairan belum tersedia.',503);
+ const db=env.DB;if(!sellerTransferEnabled(env)||!await sellerTransferReady(db))return err('Simulasi pencairan belum tersedia.',503);
  if(own&&!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
  if(m==='GET'){
   const id=own?user.id:url.searchParams.get('seller_id');if(!validId(id))return err('Seller tidak valid.',400);

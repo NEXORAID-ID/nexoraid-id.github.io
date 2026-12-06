@@ -1,0 +1,61 @@
+import {sellerTransferEnabled,sellerTransferReady} from './seller-transfer-simulation.mjs';
+import {json,err} from './seller-program-response.mjs';
+// WIB month, half-open interval. No implied distribution authorization.
+export function reconciliationPeriod(month){
+ if(typeof month!=='string'||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))return null;
+ const [y,m]=month.split('-').map(Number);
+ return {start:Date.UTC(y,m-1,1)/1000-25200,end:Date.UTC(y,m,1)/1000-25200};
+}
+export async function sellerFinancialReconciliation(db,{start,end}){
+ // Recognition dates intentionally differ: completed settlements, recorded costs
+ // tied to those settlements, journal recognition, and actual cash-event dates.
+ const data=await db.prepare(`WITH period(start_at,end_at) AS (VALUES(?,?)),
+ settlements AS (
+  SELECT s.*,c.amount AS cost_basis FROM all_order_settlements s LEFT JOIN order_cost_basis c ON c.order_id=s.order_id,period p
+  WHERE s.created_at>=p.start_at AND s.created_at<p.end_at
+ ),
+ earning_period AS (SELECT e.* FROM seller_earning_status e,period p WHERE e.created_at>=p.start_at AND e.created_at<p.end_at),
+ transfer_period AS (SELECT t.* FROM seller_payout_transfer_history t,period p WHERE t.created_at>=p.start_at AND t.created_at<p.end_at),
+ cash_period AS (SELECT c.* FROM cash_movements c,period p WHERE c.event_at>=p.start_at AND c.event_at<p.end_at)
+ SELECT
+ (SELECT COUNT(*) FROM settlements) AS settlement_count,
+ (SELECT COALESCE(SUM(gross),0) FROM settlements) AS gross,
+ (SELECT COALESCE(SUM(worker_share),0) FROM settlements) AS fulfillment_cost,
+ (SELECT COALESCE(SUM(owner_share),0) FROM settlements) AS owner_share_before_resale,
+ (SELECT COUNT(*) FROM settlements WHERE gross<>worker_share+owner_share) AS settlement_mismatches,
+ (SELECT COUNT(*) FROM settlements WHERE cost_basis IS NULL) AS missing_cost_count,
+ (SELECT COALESCE(SUM(cost_basis),0) FROM settlements) AS recorded_cost_basis,
+ (SELECT COALESCE(SUM(amount),0) FROM operating_expenses,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS operating_expenses,
+ (SELECT COALESCE(SUM(amount),0) FROM completed_refunds,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS completed_refund_cost,
+ (SELECT COALESCE(SUM(amount),0) FROM earning_period) AS seller_commission_recorded,
+ (SELECT COALESCE(SUM(amount),0) FROM transfer_period) AS seller_payout_simulated,
+ (SELECT COALESCE(SUM(CASE WHEN delta>0 THEN delta ELSE 0 END),0) FROM cash_period) AS cash_in,
+ (SELECT COALESCE(SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END),0) FROM cash_period) AS cash_out,
+ (SELECT COALESCE(SUM(delta),0) FROM cash_period) AS cash_net,
+ (SELECT COUNT(*) FROM cash_period WHERE reference IS NULL OR length(trim(reference))<4) AS missing_cash_reference_count,
+ (SELECT COUNT(*) FROM (SELECT trim(reference) FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1)) AS duplicate_cash_reference_groups,
+ (SELECT COUNT(*) FROM seller_commission_review_source v JOIN settlements s ON s.order_id=v.order_id LEFT JOIN seller_earning_entries e ON e.order_id=v.order_id WHERE e.order_id IS NULL) AS attributed_settlements_without_journal,
+ (SELECT COALESCE(SUM(amount),0) FROM seller_earning_status WHERE held=1) AS current_held_journal,
+ (SELECT COALESCE(SUM(amount),0) FROM seller_payout_transfer_history WHERE reconciliation_required=1) AS current_transfer_reconciliation_exposure,
+ (SELECT COALESCE(SUM(e.amount),0) FROM seller_earning_status e WHERE e.held=0 AND NOT EXISTS(SELECT 1 FROM seller_payout_transfer_history t WHERE t.order_id=e.order_id)) AS current_unpaid_eligible_journal,
+ EXISTS(SELECT 1 FROM cash_opening WHERE id=1) AS cash_opening_recorded
+ `).bind(start,end).first();
+ // Book commission once on journal recognition. Payment is a cash movement,
+ // not an additional expense. A later hold is exposure, not a silent reversal.
+ const margin=data.owner_share_before_resale-data.recorded_cost_basis-data.operating_expenses-data.completed_refund_cost-data.seller_commission_recorded;
+ const reasons=[];
+ for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_held_journal','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
+ if(!data.cash_opening_recorded)reasons.push('cash_opening_missing');
+ // Even if internally reconciled, a synthetic calculation cannot establish
+ // actual distributable profit or amend investor agreement / existing report.
+ return {...data,known_margin_before_unrecorded_costs:margin,reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:true};
+}
+export async function sellerReconciliation({p,m,url,user,env}){
+ if(p!=='/api/team/seller-financial-reconciliation')return null;
+ if(user.role!=='owner')return err('Khusus Owner.',403);
+ if(m!=='GET')return err('Metode tidak diizinkan.',405);
+ if(!sellerTransferEnabled(env)||!await sellerTransferReady(env.DB))return err('Rekonsiliasi simulasi belum tersedia.',503);
+ const month=url.searchParams.get('month'),period=reconciliationPeriod(month);
+ if(!period)return err('Periode YYYY-MM tidak valid.');
+ return json({month,...period,...await sellerFinancialReconciliation(env.DB,period)});
+}

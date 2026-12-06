@@ -6,6 +6,7 @@ import worker from '../v4/worker.mjs';
 import {dispatchAvailableOrder} from '../v4/worker-dispatch.mjs';
 import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
 import {sellerTransferEnabled} from '../v4/seller-transfer-simulation.mjs';
+import {reconciliationPeriod} from '../v4/seller-financial-reconciliation.mjs';
 const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
 const additional='996796760112513127',roleOwner='999999999999999998';
 const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
@@ -192,10 +193,30 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(owner,transferRoute,{...payload,simulation_only:false})).status,400);
   assert.equal((await call(owner,transferRoute,{...payload,amount:99999})).status,400);
   assert.equal((await call(owner,transferRoute,{...payload,reference:'actual-bank-reference-1'})).status,409);
+  const month=new Date((time+25200)*1000).toISOString().slice(0,7);
+  const reconciliationRoute='team/seller-financial-reconciliation?month='+month;
+  const reconciliation=async()=>{const r=await call(owner,reconciliationRoute);assert.equal(r.status,200);return r.json();};
+  assert.equal((await call(seller,reconciliationRoute)).status,403);
+  assert.equal((await call(customer,reconciliationRoute)).status,403);
+  assert.equal((await call(owner,'team/seller-financial-reconciliation?month=2026-13')).status,400);
+  const beforeTransfer=await reconciliation();
+  assert.equal(beforeTransfer.seller_commission_recorded,15000);
+  assert.equal(beforeTransfer.seller_payout_simulated,0);
+  assert.ok(beforeTransfer.missing_cost_count>0);
+  assert.ok(beforeTransfer.reconciliation_flags.includes('missing_order_cost'));
+  assert.ok(beforeTransfer.reconciliation_flags.includes('held_seller_commission'));
+  assert.equal(beforeTransfer.net_profit_certified,false);
+  assert.equal(beforeTransfer.investor_distribution_authorized,false);
+  assert.equal(beforeTransfer.known_margin_before_unrecorded_costs,beforeTransfer.owner_share_before_resale-beforeTransfer.recorded_cost_basis-beforeTransfer.operating_expenses-beforeTransfer.completed_refund_cost-15000);
   const prior=sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net;
   assert.equal((await call(owner,transferRoute,payload)).status,200);
   assert.equal((await call(owner,transferRoute,payload)).status,409);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-7500);
+  const afterTransfer=await reconciliation();
+  assert.equal(afterTransfer.seller_payout_simulated,7500);
+  assert.equal(afterTransfer.seller_commission_recorded,15000);
+  assert.equal(afterTransfer.known_margin_before_unrecorded_costs,beforeTransfer.known_margin_before_unrecorded_costs);
+  assert.equal(afterTransfer.cash_net,beforeTransfer.cash_net-7500);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM cash_movements WHERE kind='seller:payout'").get().n,1);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:payout_simulated'").get().n,1);
   assert.throws(()=>sql.exec('UPDATE seller_payout_transfers SET amount=1'),/seller_transfer_immutable/);
@@ -208,6 +229,13 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   history=await(await call(seller,selfTransfer)).json();
   assert.equal(history.summary.simulated_paid,7500);assert.equal(history.summary.reconciliation_exposure,7500);assert.equal(history.items[0].reconciliation_required,1);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-8500);
+  const afterRefund=await reconciliation();
+  assert.equal(afterRefund.current_transfer_reconciliation_exposure,7500);
+  assert.ok(afterRefund.reconciliation_flags.includes('refund_after_transfer'));
+  assert.equal(afterRefund.known_margin_before_unrecorded_costs,afterTransfer.known_margin_before_unrecorded_costs-1000);
+  assert.equal(afterRefund.cash_net,afterTransfer.cash_net-1000);
+  assert.equal(afterRefund.seller_commission_recorded,15000);
+  assert.equal(afterRefund.investor_distribution_authorized,false);
   assert.equal((await call(seller,'seller/ledger',{order_id:id2,confirmed:true})).status,409);
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM payout_requests WHERE worker_id=?').get(seller).n,0);
 
@@ -237,3 +265,5 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(c2,'orders?status=archived')).status,403);
  }finally{sql.close();}
 });
+
+test('Seller reconciliation uses half-open WIB month boundaries',()=>{assert.deepEqual(reconciliationPeriod('2026-12'),{start:Date.parse('2026-11-30T17:00:00Z')/1000,end:Date.parse('2026-12-31T17:00:00Z')/1000});for(const m of [null,'2026-00','2026-13','2026-1','2026-12-01','1999-12'])assert.equal(reconciliationPeriod(m),null);});

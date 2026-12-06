@@ -13,6 +13,7 @@ import {sellerAttributions,sellerAttributionEnabled} from './seller-attribution.
 import {sellerCommissionReview,sellerCommissionReviewEnabled} from './seller-commission-review.mjs';
 import {sellerLedger,sellerLedgerEnabled} from './seller-ledger.mjs';
 import {sellerTransfer,sellerTransferEnabled} from './seller-transfer-simulation.mjs';
+import {sellerReconciliation} from './seller-financial-reconciliation.mjs';
 import { workspace } from './workspace.mjs';
 import { business,memberCatalog,rateLimit } from './business.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,publicCatalogImage} from './catalog-product-images.mjs';
@@ -279,6 +280,7 @@ async function handle(r,env){
  if(p==='/api/me'&&m==='GET'){const earned=await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{}),...(sellerAttributionEnabled(env)?{seller_attribution_enabled:true}:{}),...(sellerCommissionReviewEnabled(env)?{seller_commission_review_enabled:true}:{}),...(sellerLedgerEnabled(env)?{seller_ledger_enabled:true}:{}),...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{})}});}
  if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));return response;}
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
+ if(!bot&&p==='/api/team/seller-financial-reconciliation')return sellerReconciliation({p,m,url,user,env});
  if(!bot&&(p==='/api/seller/transfer-simulation'||p==='/api/team/seller-transfer-simulation'))return sellerTransfer({p,m,url,user,env,readBody:body,r});
  if(!bot&&(p==='/api/seller/ledger'||p==='/api/team/seller-ledger'))return sellerLedger({p,m,url,user,env,readBody:body,r});
  if(!bot&&(p==='/api/seller/commission-review'||p==='/api/team/seller-commission-review'))return sellerCommissionReview({p,m,url,user,env,readBody:body,r});
