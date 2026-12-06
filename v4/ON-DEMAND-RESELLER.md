@@ -24,3 +24,5 @@ Owner clarification (2026-12-01): procure supplier products only when a customer
 ## Seller referral commission clarification (2026-12-06)
 
 Owner says sales commission for products/non-joki services averages 5% of selling price; it is not a guaranteed fixed rate for every SKU. This is distinct from supplier cost, non-joki fulfillment fee and the existing checkout service fee. Record approved per-SKU sales commission and separate attribution before earning; no automatic double payment. See SELLER-POLICY-OWNER.md. Normal joki commissions unchanged.
+
+Owner subsequent approval: use default 5% with Owner-editable per-SKU rate, superseding average-only rule. Keep server-side authorization and historic snapshots; calculation candidate only, no automatic ledger or payout activation.

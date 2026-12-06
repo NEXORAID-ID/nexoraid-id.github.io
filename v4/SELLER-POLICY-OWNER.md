@@ -5,16 +5,17 @@
 - Seller may choose to sell NEXORAID products only, or sell products and also work as Penjoki. Choice is optional.
 - NEXORAID provides one mod menu for each Seller who acts as Penjoki.
 - The existing normal joki split remains unchanged: 60% Penjoki / 40% Owner (the existing 40/60 arrangement). Existing separately approved transfer rules stay unchanged.
-- Sales commission for products or non-joki services averages 5% of selling price. "Average" is not a universal fixed rate or permission to invent a product-specific rate.
+- Sales commission for eligible products or non-joki services defaults to 5% of selling price; Owner explicitly approved editable per-product/service overrides in the Owner dashboard on 2026-12-06.
 - Join Seller fee remains Owner-defined.
+- Owner confirms both current Penjoki originated from Join Seller. Preserve their existing worker assignments, historic commissions, and Seller membership; map the two actual accounts from verified records before granting capabilities.
 
 ## Implementation constraints
 
 Current web role model uses one effective role; the existing Seller approval endpoint denies members with Penjoki role. Keep this restriction until independent Seller/worker capabilities, authoritative Discord validation, scoped dashboard/API authorization, session invalidation and dispatch checks are implemented and tested together. Do not turn a sales-only Seller into a worker or grant extra Owner privileges. Provide one auditable entitlement per eligible Seller-worker; no license credentials in logs or public tickets. No assignment capacity or entitlement duration policy inferred.
 
-A resale sale must be attributed to a specific eligible Seller, independently from the buyer and fulfillment worker. A Seller's own purchases are not proof of sales. Actual commission requires an explicitly approved rate for the product/service and immutable verified sale attribution; use item selling price, not checkout fee, supplier cost or gross invoice including fees. Do not automatically convert a joki sale to non-joki commission or double-pay. Earning trigger, rounding, refunds/reversals, attribution mechanism, and Seller payout rules must be confirmed and tested before activating ledger. The 5% reference is informative only.
+A resale sale must be attributed to a specific eligible Seller, independently from the buyer and fulfillment worker. A Seller's own purchases are not proof of sales. Actual commission requires the approved 5% default or an Owner-configured per-SKU override, snapshotted with immutable verified sale attribution; use item selling price, not checkout fee, supplier cost or gross invoice including fees. Do not automatically convert a joki sale to non-joki commission or double-pay. Earning trigger, rounding, refunds/reversals, attribution mechanism, and Seller payout rules must be confirmed and tested before activating ledger. No arbitrary override may be supplied by a buyer or Seller. Owner-only rate changes must be audited and affect future eligible sales only.
 
-The candidate quote helper validates an explicit rate in basis points and exact integer-rupiah multiplication. It deliberately returns null for a missing rate, non-eligible category, or a fractional-rupiah result pending a rounding decision. It does not authorize, persist, accrue, or pay commissions. No production migration, grant, mod menu provisioning or money movement is authorized by this document.
+The candidate quote helper validates an explicit rate in basis points and exact integer-rupiah multiplication. It defaults to 500 basis points when no override is supplied and deliberately returns null for invalid rates, non-eligible categories, or a fractional-rupiah result pending a rounding decision. The trusted server must resolve the effective rate; this helper is not an exposed API. It does not authorize, persist, accrue, or pay commissions. No production migration, grant, mod menu provisioning or money movement is authorized by this document.
 
 ## Open acceptance
 

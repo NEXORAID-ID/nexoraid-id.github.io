@@ -49,3 +49,7 @@ C19 is no longer blocked: Owner-confirmed static QR was decoded, CRC verified, a
 ## Seller policy clarification — 2026-12-06
 
 Owner confirmed two optional Seller modes, one mod menu for each Seller who works as Penjoki, unchanged normal joki split and average 5% product/non-joki selling commission on selling price. See SELLER-POLICY-OWNER.md. Existing mutually exclusive role handling needs a safe capability model; do not turn on either resale earnings or dual-role privileges through documentation. Four Seller blockers remain pending implementation and acceptance. No production data changed.
+
+## Approved Seller default — 2026-12-06
+
+5% default on selling price, Owner-editable per SKU. Both existing workers originated from Seller. Earlier average-only language superseded by this approval. Preserve existing roles, commissions, and orders while implementing independent capabilities. Actual account mapping, dashboard, attribution, immutable ledger and payout acceptance still required.
