@@ -43,7 +43,7 @@ test('actual OAuth callback creates verified worker session and /api/me resolves
  const r=await callback();assert.equal(r.status,303);assert.equal(r.headers.get('location'),'/');
  const session=r.headers.getSetCookie().find(x=>x.startsWith('nexo_session='));assert.ok(session);assert.match(session,/Max-Age=900/);
  const me=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:session.split(';')[0]}}),config);
- assert.equal(me.status,200);assert.equal((await me.json()).user.role,'worker');
+ assert.equal(me.status,200);assert.equal((await me.json()).user.role,'customer'); // OAuth alone is not a fresh bot membership check.
  calls=0;config.DISCORD_OAUTH_FETCH=async()=>++calls===1?Response.json({access_token:'fixture'}):calls===2?Response.json({id,username:'fixture'}):Response.json({},{status:429});
  const failed=await callback();assert.match(failed.headers.get('location'),/membership_unavailable/);
  assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'worker');

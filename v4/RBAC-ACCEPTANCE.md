@@ -50,3 +50,7 @@ O = Owner; M = Management; P = Penjoki (worker); S = Seller; C = Customer. Own =
 2. Check native Discord permissions and application command visibility as each of five roles. Native Administrator / Manage Channels can bypass bot application policy if incorrectly granted; review live channel overwrites, not just button handlers.
 3. Run positive and negative real-ticket payment, completion, close/delete, handoff and assigned-worker flows; verify historical obligations, transcript and earnings privacy. Do not close real historical tickets merely for testing.
 4. Complete exact final SHA CI, Cloudflare and Railway readiness and Fresh Start cutover acceptance. Keep maintenance on until authorized cutover. No claim of production stable or 373/373.
+
+## Fail-closed runtime and local OAuth UAT
+
+Effective authenticated web/bot actor role now requires current exact Discord membership; unverified staff sessions are restricted to customer, while explicitly configured Owner identities retain Owner access. Stored grant inspection is not runtime authorization. Existing D1-local UAT additionally exercises actual Worker PKCE entry, callback, hashed sessions, six synthetic identities (five roles and ungranted Seller-role member), nonmember login, privacy, role revocation/outage and logout. External Discord token and membership transport are mocked. No real OAuth, actual QRIS, Discord voice or production UAT claim. CI required for exact new revision.

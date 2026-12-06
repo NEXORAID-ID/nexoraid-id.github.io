@@ -52,7 +52,7 @@ export function roleFor(user,env,membership){
  if(staffRole&&(membership?.status===403||membership?.status===200&&!membership.roles?.includes(staffRole)))return 'customer';
  return user.role;
 }
-async function resolveActorRole(user,env,strict=false){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return strict&&membership.status!==200?'customer':roleFor(user,env,membership);}
+async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return membership.status!==200?'customer':roleFor(user,env,membership);}
 async function ownerTarget(id,env){if(explicitOwner(id,env))return true;if(!env.DISCORD_MEMBERSHIP_BOT_TOKEN)return false;const m=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return m.status===503?null:discordOwnerRole(m);}
 const teamRoleSql="CASE WHEN EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) THEN 'management' ELSE u.role END AS role";
 export const overseesOrders=role=>role==='owner'||role==='management';
@@ -75,7 +75,7 @@ async function session(r,env){
  const user=await read();
  if(!user)return null;
  if(explicitOwner(user.id,env))return {...user,role:'owner'};
- const role=await resolveActorRole(user,env,token.startsWith('p1.'));
+ const role=await resolveActorRole(user,env);
  // Recheck revocation, expiry, suspension and D1 grants after upstream lookup.
  const current=await read();
  if(!current||current.id!==user.id||current.role!==user.role)return null;

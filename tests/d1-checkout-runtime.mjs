@@ -221,6 +221,84 @@ export default {async fetch(request,bindings){
   eq(timeline.events.some(e=>e.action==='order:auto_assign'),true,'timeline includes automatic assignment');
   eq(timeline.events.some(e=>e.action==='invoice:auto_quote'),true,'timeline includes automatic invoice');
   await exerciseSeller({db,origin,owner,ownerToken,workerId,hash,eq});
+  // Full OAuth callback -> real local D1 session -> five effective roles.
+  // Only Discord transport is synthetic; never make an external provider request.
+  const oauthIds={owner,worker:'811111111111111111',management:'822222222222222222',seller:'833333333333333333',customer:'844444444444444444',ungranted:'855555555555555555'};
+  const staffRoles={worker:'1511392414516903966',management:'1503411734885568653',seller:'1553279763223814204'};
+  await db.batch([
+   db.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,'customer',1)").bind(oauthIds.management,'OAuth fixture management'),
+   db.prepare("INSERT INTO management_grants VALUES(?,1)").bind(oauthIds.management),
+   db.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,'seller',1)").bind(oauthIds.seller,'OAuth fixture seller')
+  ]);
+  const oauthRoles=new Map([[oauthIds.worker,[staffRoles.worker]],[oauthIds.management,[staffRoles.management]],[oauthIds.seller,[staffRoles.seller]],[oauthIds.ungranted,[staffRoles.seller]]]);
+  let providerCalls=0,oauthActor=oauthIds.customer,unavailable=false,verifierExpected='';
+  const oauthEnv={...dispatchEnv,DIRECT_CHECKOUT_ENABLED:'true',DISCORD_CLIENT_ID:'222222222222222222',DISCORD_CLIENT_SECRET:'synthetic-ci-only',
+   DISCORD_OAUTH_FETCH:async (url,opts)=>{
+    providerCalls++;
+    if(url==='https://discord.com/api/oauth2/token'){
+     const form=new URLSearchParams(opts.body);
+     if(opts.method!=='POST'||form.get('code_verifier')!==verifierExpected||form.get('redirect_uri')!==origin+'/api/auth/callback')throw Error('Invalid OAuth fixture exchange');
+     return Response.json({access_token:'synthetic-oauth-token'});
+    }
+    if(opts.headers.authorization!=='Bearer synthetic-oauth-token')throw Error('Invalid OAuth fixture bearer');
+    if(url==='https://discord.com/api/v10/users/@me')return Response.json({id:oauthActor,username:'Synthetic account'});
+    if(url==='https://discord.com/api/v10/users/@me/guilds/'+guild+'/member')return oauthActor===oauthIds.customer?Response.json({code:10007},{status:404}):Response.json({user:{id:oauthActor},roles:oauthRoles.get(oauthActor)||[]});
+    throw Error('Unexpected OAuth fixture transport');
+   },
+   DISCORD_MEMBERSHIP_FETCH:async url=>{
+    const id=url.split('/').at(-1);
+    if(url!=='https://discord.com/api/v10/guilds/'+guild+'/members/'+id)throw Error('Unexpected membership fixture transport');
+    if(unavailable)return Response.json({},{status:429});
+    return id===oauthIds.customer?Response.json({code:10007},{status:404}):Response.json({user:{id},roles:oauthRoles.get(id)||[]});
+   }};
+  const authCall=(path,cookie='',body,extra={})=>worker.fetch(new Request(origin+path,{method:body===undefined?'GET':'POST',headers:{origin,cookie,'content-type':'application/json','user-agent':'CI OAuth fixture'},...(body===undefined?{}:{body:JSON.stringify(body)})}),{...oauthEnv,...extra});
+  const cookieValue=(r,name)=>{
+   // Workers exposes getAll('Set-Cookie'); Node exposes getSetCookie().
+   const values=typeof r.headers.getSetCookie==='function'?r.headers.getSetCookie():r.headers.getAll('Set-Cookie');
+   const c=values.find(x=>x.startsWith(name+'='));
+   if(!c||!/; HttpOnly; Secure; SameSite=Lax;/.test(c))throw Error('Secure cookie absent: '+name);
+   return c.split(';')[0].slice(name.length+1);
+  };
+  const begin=async()=>{
+   const start=await authCall('/api/auth/login');
+   if(start.status!==303)throw Error('OAuth entry failed');
+   const url=new URL(start.headers.get('location')),state=cookieValue(start,'nexo_state');
+   verifierExpected=cookieValue(start,'nexo_pkce');
+   const challenge=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifierExpected))))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+   if(url.origin!=='https://discord.com'||url.pathname!=='/oauth2/authorize'||url.searchParams.get('state')!==state||url.searchParams.get('code_challenge_method')!=='S256'||url.searchParams.get('code_challenge')!==challenge||url.searchParams.get('redirect_uri')!==origin+'/api/auth/callback'||url.searchParams.get('scope')!=='identify guilds.members.read')throw Error('OAuth PKCE/state/scope mismatch');
+   return {state,cookie:'nexo_state='+state+'; nexo_pkce='+verifierExpected};
+  };
+  const invalid=await begin(),beforeProvider=providerCalls;
+  const invalidResponse=await authCall('/api/auth/callback?code=fixture&state=wrong',invalid.cookie);
+  eq(invalidResponse.headers.get('location'),'/portal.html?login_error=invalid_state','OAuth real D1 invalid state');
+  eq(providerCalls,beforeProvider,'OAuth invalid state no provider call');
+  eq((await authCall('/api/auth/login','',undefined,{MAINTENANCE_MODE:'true'})).status,503,'OAuth maintenance denies entry');
+  const sessions={};
+  for(const [expected,id] of Object.entries(oauthIds)){
+   oauthActor=id;const start=await begin();
+   const callback=await authCall('/api/auth/callback?code=fixture&state='+start.state,start.cookie);
+   eq(callback.status,303,'OAuth callback status '+expected);
+   eq(callback.headers.get('location'),'/','OAuth callback accepted '+expected);
+   const token=cookieValue(callback,'nexo_session');
+   sessions[expected]='nexo_session='+token;
+   const sessionRow=await db.prepare('SELECT user_id FROM sessions WHERE token_hash=?').bind(await hash(token)).first();
+   eq(sessionRow?.user_id,id,'OAuth session persisted hashed '+expected);
+   const me=await authCall('/api/me',sessions[expected]);
+   eq((await me.json()).user?.role,expected==='ungranted'?'customer':expected,'OAuth effective role '+expected);
+  }
+  eq((await (await authCall('/api/me/discord-membership',sessions.customer)).json()).membership,'not_joined','OAuth nonmember accepted without guild join');
+  for(const role of ['worker','management','seller','ungranted','customer'])eq((await authCall('/api/business/investors',sessions[role])).status,403,'OAuth denies private investor data '+role);
+  eq((await authCall('/api/business/investors',sessions.owner)).status,200,'OAuth explicit Owner private investor access');
+  unavailable=true;
+  for(const role of ['worker','management','seller'])eq((await (await authCall('/api/me',sessions[role])).json()).user?.role,'customer','OAuth stale staff fails closed '+role);
+  eq((await authCall('/api/business/investors',sessions.owner)).status,200,'Explicit Owner unaffected by Discord lookup failure');
+  unavailable=false;
+  eq((await (await authCall('/api/me',sessions.management)).json()).user?.role,'management','OAuth role restored after verified lookup');
+  oauthRoles.set(oauthIds.worker,[]);
+  eq((await (await authCall('/api/me',sessions.worker)).json()).user?.role,'customer','OAuth revoked worker access');
+  eq((await authCall('/api/auth/logout',sessions.customer,{})).status,200,'OAuth logout');
+  eq((await authCall('/api/me',sessions.customer)).status,401,'OAuth logged-out cookie denied');
+
   return Response.json({ok:true,checks});
  }catch(e){return Response.json({ok:false,checks,error:String(e.message).slice(0,400)},{status:500});}
 }};
