@@ -28,6 +28,19 @@ class BundleTests(unittest.TestCase):
                 bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=True,discard_trial_audit=True)
         finally:
             db.close()
+    def test_trial_bundle_cannot_discard_active_ticket_lease(self):
+        db=bundle.fixture()
+        try:
+            db.executescript("INSERT INTO users VALUES('c','fixture','customer',1); INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,status,created_at,updated_at) VALUES('terminal','c','gta-heist',1,'Rp100000','cancelled',1,1); UPDATE web_ticket_outbox SET lease_token='fixture',lease_until=1001 WHERE order_id='terminal';")
+            before=db.total_changes
+            with self.assertRaisesRegex(ValueError,"Ticket work remains in flight"):
+                bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=True,discard_trial_audit=True,now=1000)
+            self.assertEqual(db.total_changes,before)
+            sql,report=bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=True,discard_trial_audit=True,now=1001)
+            self.assertEqual(report["excluded_orders"],1)
+            self.assertFalse(report["production_changed"])
+        finally:
+            db.close()
     def test_finance_review_not_discarded(self):
         db=bundle.fixture()
         try:

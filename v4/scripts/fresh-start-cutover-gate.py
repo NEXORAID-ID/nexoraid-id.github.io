@@ -105,6 +105,7 @@ def compare(source_q,dest_q,e,migrations,expected):
     allowed=set(bundle.CONFIG)|({"cash_opening"} if real else set())
     if sc!=e.get("source_counts") or dc!=e.get("target_counts") or any(dc[t] for t in expected-allowed):
         raise ValueError("Cutover row count mismatch")
+    archive.require_quiescent(source_q)
     if real:
         archive.require_ready(source_q)
         if dc["cash_opening"]!=1 or target.row_digest(dest_q,["cash_opening"])!=e.get("target_opening_sha256") or archive.fingerprint(source_q,sc)!=e.get("source_durable_sha256"):

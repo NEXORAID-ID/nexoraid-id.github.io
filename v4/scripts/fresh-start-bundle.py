@@ -59,11 +59,13 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit, archive_app
             raise ValueError("Unclassified schema")
         if source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
             raise ValueError("Active orders require resolution")
+        source.row_factory=sqlite3.Row
+        # Trial classification cannot discard active ticket side effects either.
+        archive.require_quiescent(lambda q:[dict(r) for r in source.execute(q)],now)
         if real:
-            source.row_factory=sqlite3.Row
             archive.require_ready(lambda q:[dict(r) for r in source.execute(q)],at)
-            source.row_factory=None
-        else:
+        source.row_factory=None
+        if not real:
             if any(count(source, t) for t in REVIEW - {"audit_events"}):
                 raise ValueError("Nonempty financial review tables require separate migration")
             if count(source, "audit_events") and not discard_trial_audit:

@@ -29,11 +29,41 @@ def scalar(query,sql):
         raise ValueError("Invalid reconciliation result")
     return rows[0]["n"]
 
-def readiness(query,now=None):
+def reconciliation_time(now):
     at=int(time.time()) if now is None else now
     if type(at) is not int or at<0:
         raise ValueError("Invalid reconciliation time")
-    report={name:scalar(query,sql) for name,sql in CHECKS.items()}
+    return at
+
+def quiescence(query,now=None):
+    """Detect active or unresolved ticket work even when all orders are terminal.
+    Expired unclaimed dashboard requests cannot execute; a claimed request without
+    a terminal receipt remains unresolved regardless of its age.
+    """
+    at=reconciliation_time(now)
+    pending_commands=f"""SELECT COUNT(*) AS n FROM audit_events a
+      WHERE a.action LIKE 'ticket:owner-command:request:%'
+      AND NOT EXISTS(SELECT 1 FROM audit_events z
+        WHERE z.target_id=CAST(a.id AS TEXT)
+        AND z.action IN ('ticket:owner-command:done','ticket:owner-command:failed','ticket:owner-command:uncertain'))
+      AND (a.created_at>{at}-300 OR EXISTS(SELECT 1 FROM audit_events z
+        WHERE z.target_id=CAST(a.id AS TEXT) AND z.action='ticket:owner-command:claimed'))"""
+    return {
+        "active_delivery_leases":scalar(query,f"SELECT COUNT(*) AS n FROM web_ticket_outbox WHERE lease_token IS NOT NULL AND lease_until>{at}"),
+        "pending_owner_commands":scalar(query,pending_commands),
+        "pending_closures":scalar(query,CHECKS["pending_closures"]),
+    }
+
+def require_quiescent(query,now=None):
+    report=quiescence(query,now)
+    if any(report.values()):
+        raise ValueError("Ticket work remains in flight")
+    return report
+
+def readiness(query,now=None):
+    at=reconciliation_time(now)
+    report={name:scalar(query,sql) for name,sql in CHECKS.items() if name!="pending_closures"}
+    report.update(quiescence(query,at))
     report["active_rentals"]=scalar(query,f"SELECT COUNT(*) AS n FROM rental_reservations WHERE release_at IS NULL OR release_at>{at}")
     return report
 

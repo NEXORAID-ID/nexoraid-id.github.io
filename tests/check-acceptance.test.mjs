@@ -10,3 +10,17 @@ test('unknown IDs and malformed states fail closed',()=>{for(const line of ['| A
 test('related evidence does not count as live acceptance',()=>{const a=auditAcceptance(doc([rows[0].replace('U | —','T | isolated CI'),...rows.slice(1)],'1 T, 0 B, 0 C, 372 U'));assert.equal(a.ok,true);assert.equal(a.counts.T,1);assert.equal(a.allLive,false);});
 test('missing evidence and invented summary fail closed',()=>{assert.equal(auditAcceptance(doc([rows[0].replace('U | —','B | —'),...rows.slice(1)],'0 T, 1 B, 0 C, 372 U')).ok,false);assert.equal(auditAcceptance(doc(rows,'373 T, 0 B, 0 C, 0 U')).ok,false);});
 test('blockers remain individually listed; an unchecked note is not evidence',()=>{const a=auditAcceptance(doc([rows[0].replace('U | —','B | Owner approval pending'),...rows.slice(1)],'0 T, 1 B, 0 C, 372 U'));assert.equal(a.ok,true);assert.deepEqual(a.blockers,[{id:'A01',requirement:'requirement'}]);assert.equal(auditAcceptance(doc([rows[0].replace('—','assumed done'),...rows.slice(1)])).ok,false);});
+
+import {readFileSync} from 'node:fs';
+test('actual canonical register is structurally valid in CI',()=>{
+ const report=auditAcceptance(readFileSync(new URL('../v4/MASTER-CHECKLIST-373.md',import.meta.url),'utf8'));
+ assert.equal(report.ok,true,report.errors.join('; '));assert.equal(report.total,373);
+});
+test('live rows must be counted explicitly and cannot contradict zero production accepted',()=>{
+ const live=[rows[0].replace('U | —','L | recorded acceptance'),...rows.slice(1)];
+ assert.equal(auditAcceptance(doc(live,'0 T, 0 B, 0 C, 372 U')).ok,false);
+ assert.equal(auditAcceptance(doc(live,'0 T, 0 B, 0 C, 372 U, 1 L')).ok,false);
+ const valid=doc(live,'0 T, 0 B, 0 C, 372 U, 1 L').replace('zero production accepted.','one recorded acceptance.');
+ assert.equal(auditAcceptance(valid).ok,true);assert.equal(auditAcceptance(valid).allLive,false);
+});
+test('duplicate summary cannot hide a conflicting count',()=>assert.equal(auditAcceptance(doc()+'\nCurrent first-pass traceability: 373 T, 0 B, 0 C, 0 U;').ok,false));

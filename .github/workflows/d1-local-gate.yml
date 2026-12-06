@@ -35,6 +35,7 @@ jobs:
         run: |
           python3 tests/schema-guard.test.py
           python3 tests/fresh-start-target.test.py
+          python3 tests/fresh-start-archive.test.py
       - name: Verify separate binding cutover evidence
         run: python3 tests/fresh-start-cutover-gate.test.py
       - name: Apply migrations only to temporary local D1

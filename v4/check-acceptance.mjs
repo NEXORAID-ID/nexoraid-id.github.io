@@ -17,8 +17,10 @@ export function auditAcceptance(markdown){
  for(const id of expected)if(!rows.has(id))errors.push('missing ID: '+id);
  const counts={U:0,C:0,T:0,L:0,B:0};
  for(const row of rows.values())counts[row.state]++;
- const summary=markdown.match(/Current first-pass traceability: (\d+) T, (\d+) B, (\d+) C, (\d+) U;/);
- if(!summary||[counts.T,counts.B,counts.C,counts.U].some((n,i)=>n!==Number(summary[i+1])))errors.push('summary does not match item rows');
+ const summaries=[...markdown.matchAll(/Current first-pass traceability: (\d+) T, (\d+) B, (\d+) C, (\d+) U(?:, (\d+) L)?;/g)];
+ const summary=summaries[0];
+ if(summaries.length!==1||!summary||[counts.T,counts.B,counts.C,counts.U,counts.L].some((n,i)=>n!==Number(summary[i+1]??0)))errors.push('summary does not match item rows');
+ if(counts.L>0&&/zero production accepted/i.test(markdown.split('\n').find(line=>line.includes('Current first-pass traceability:'))||''))errors.push('live acceptance contradicts summary');
  return {ok:errors.length===0,total:rows.size,counts,errors,unchecked:[...rows.values()].filter(x=>x.state==='U').map(x=>x.id),blockers:[...rows.values()].filter(x=>x.state==='B').map(x=>({id:x.id,requirement:x.requirement})),allLive:errors.length===0&&counts.L===expected.size};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

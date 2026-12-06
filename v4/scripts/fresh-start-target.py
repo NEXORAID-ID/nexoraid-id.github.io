@@ -92,6 +92,7 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False):
     for t in ("orders","order_finance","checkout_groups","checkout_items","order_ticket_links","web_ticket_outbox","audit_events"):
         if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(source,t)):
             raise ValueError("Trial order or audit record changed since backup")
+    archive.require_quiescent(query)
     if real:
         archive.require_ready(query)
         source.row_factory=sqlite3.Row

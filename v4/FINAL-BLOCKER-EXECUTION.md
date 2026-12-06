@@ -35,3 +35,9 @@ Status: NO-GO for production. 336 related isolated evidence rows, 37 B, no C/U/L
 2. Run read-only source/target preflight and reconcile actual obligations. Obtain verified off-host backup/restore before financial migration or binding change.
 3. Stage live test-guild UAT using isolated resources. Capture aggregate evidence and approved sanitized proof; do not commit credentials or customer identifiers.
 4. Obtain explicit release/cutover approval and follow protected gates in sequence. Do not use this runbook as authorization.
+
+## 2026-12-06 — exact integrated baseline and additional freeze safety
+
+Web de9be57 passed CI 47611223183 and local D1 47611223142; bot 4a35b4c passed CI 47611241480 and exact cross-repo 47611241489. The new source changes strengthen both trial and real archive paths: active delivery leases, unexpired dashboard commands, unresolved claimed commands, and pending closure fences block preparation and cutover. Expired unclaimed commands cannot execute; terminal receipts remain in the historical archive and uncertain outcomes still need Owner archive review. Tests are isolated; new-head CI required. Canonical checklist is now tested directly in the source suite, including explicit live-count and duplicate summary rejection. This is structural validation, not K02/K03 full acceptance.
+
+Railway volume backup API attempted as supplemental protection on 2026-12-06: provider rejected it because workspace is not Pro; no backup, plan change, or mutation occurred. No upgrade was requested. Continue authorized encrypted off-volume procedure; an external private host and key custody are required. J15/J16/J19/J24/K41 remain B. No production dispatch, credentials, business policies, or data changed.
