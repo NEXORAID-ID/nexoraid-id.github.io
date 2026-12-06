@@ -600,3 +600,5 @@ Owner terminal receipt at c99ad00 confirms encrypted export from frozen live rec
 ## Durable external bot readback — 2026-12-06 WIB
 
 Owner terminal confirms verified private repository visibility, local bot ciphertext SHA-256 match, release upload, download to a fresh temporary directory, and independent downloaded SHA-256 match. J19 L on scoped Owner-provided evidence. Both production-derived recovery points are externally stored and read back; K41 remains B pending exact pending migration rehearsal. 338 T / 32 B / 3 L. No private backup contents, secret material or deployment authorization included.
+
+Offline recovery follow-up: added v4/scripts/rehearse-verified-backup.py and synthetic tests/verified-backup-rehearsal.test.py; reuses verified ciphertext, checks exact source schema/migration prefix and matching pending SQL digest, rehearses upgrade only in isolation and returns aggregate historical obligation counts. K41/J13 remain B pending Owner actual rehearsal and current live reconciliation. No production changes.

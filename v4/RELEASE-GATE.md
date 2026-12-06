@@ -89,3 +89,7 @@ From an Owner-operated authenticated Codespace on the exact reviewed remote cand
 ### Candidate Seller backup reconciliation
 
 If any Seller resale candidate tables exist, independent source and restored snapshots now include their counts, principal/commission/payout totals and deterministic per-table row digests (bounded ordered queries). This detects changes to references, decisions and rates even where cash totals agree. Simulated and manual receipt tables together fail closed. Existing schema-27/28 exports without these tables retain their prior snapshot shape. A restored migration may create empty new tables but may not change existing Seller records. No production migration or real backup is represented by these synthetic checks.
+
+### Rehearse an existing verified recovery point offline
+
+`v4/scripts/rehearse-verified-backup.py` accepts the exact backup-only evidence and encrypted external copy, verifies ciphertext hash and source migration prefix/schema contract, compares exact pending SQL bytes against the originally verified backup candidate, restores in private temporary SQLite, rehearses the upgrade and reports aggregate historical obligations. It does not contact Cloudflare, require its token, or authorize migration; source obligations are historical at backup time, not current live reconciliation. Recheck live binding, freeze, current inventory and protected deployment authorization separately. Never publish the evidence file or identity.
