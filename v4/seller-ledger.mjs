@@ -19,7 +19,7 @@ async function transferProjection(db){
 }
 export function sellerLedgerDisplayState(x,mode){
  if(x.consumed){
-  if(mode.manual)return x.net_commission<x.amount?'manual_paid_adjusted':'manual_paid';
+  if(mode.manual)return !Number.isSafeInteger(x.consumed_amount)?'consumed_review':x.net_commission<x.consumed_amount?'manual_paid_adjusted':'manual_paid';
   if(x.simulated_transferred)return x.held?'simulated_paid_hold':'simulated_paid';
   return 'consumed_review';
  }
@@ -62,7 +62,7 @@ export async function sellerLedger({p,m,url,user,env,readBody,r,verify=id=>guild
   const data=await summary(db,id,mode);
   if(mode.manual){const receipts=await db.prepare('SELECT COALESCE(SUM(amount),0) AS recorded_paid,COALESCE(SUM(overpaid_amount),0) AS manual_reconciliation_exposure FROM seller_manual_payout_history WHERE seller_id=?').bind(id).first();Object.assign(data.ledger,receipts);data.ledger.balance_mode='manual_receipts';}
   const transferField=hasTransfers?",EXISTS(SELECT 1 FROM seller_payout_transfers t WHERE t.intent_id=i.id) AS simulated_transferred":",0 AS simulated_transferred";
-  const rows=(await db.prepare("SELECT e.order_id,e.amount,e.refund_reduction,e.net_commission,e.held,e.reserved,e.payable_amount,e.current_reserved,e.consumed,e.facts_valid,e.created_at,i.id AS intent_id,i.amount AS intent_amount,COALESCE(d.decision,CASE WHEN i.id IS NOT NULL THEN 'pending' ELSE NULL END) AS intent_state"+transferField+" FROM seller_payout_balance e LEFT JOIN seller_payout_intents i ON i.id=(SELECT x.id FROM seller_payout_intents x WHERE x.order_id=e.order_id ORDER BY CASE WHEN x.amount=e.payable_amount AND e.current_reserved=1 AND NOT EXISTS(SELECT 1 FROM seller_payout_decisions z WHERE z.intent_id=x.id AND z.decision='rejected') THEN 0 ELSE 1 END,x.created_at DESC,x.rowid DESC LIMIT 1) LEFT JOIN seller_payout_decisions d ON d.intent_id=i.id WHERE e.seller_id=? AND e.order_id>? ORDER BY e.order_id LIMIT 51").bind(id,after).all()).results;
+  const rows=(await db.prepare("SELECT e.order_id,e.amount,e.refund_reduction,e.net_commission,e.held,e.reserved,e.payable_amount,e.current_reserved,e.consumed,(SELECT c.amount FROM seller_payout_consumed c WHERE c.order_id=e.order_id) AS consumed_amount,e.facts_valid,e.created_at,i.id AS intent_id,i.amount AS intent_amount,COALESCE(d.decision,CASE WHEN i.id IS NOT NULL THEN 'pending' ELSE NULL END) AS intent_state"+transferField+" FROM seller_payout_balance e LEFT JOIN seller_payout_intents i ON i.id=(SELECT x.id FROM seller_payout_intents x WHERE x.order_id=e.order_id ORDER BY CASE WHEN x.amount=e.payable_amount AND e.current_reserved=1 AND NOT EXISTS(SELECT 1 FROM seller_payout_decisions z WHERE z.intent_id=x.id AND z.decision='rejected') THEN 0 ELSE 1 END,x.created_at DESC,x.rowid DESC LIMIT 1) LEFT JOIN seller_payout_decisions d ON d.intent_id=i.id WHERE e.seller_id=? AND e.order_id>? ORDER BY e.order_id LIMIT 51").bind(id,after).all()).results;
   return json({...data,items:rows.slice(0,50).map(x=>({...x,display_state:sellerLedgerDisplayState(x,mode)})),next:rows.length>50?rows[49].order_id:null});
  }
  const b=await readBody(r);

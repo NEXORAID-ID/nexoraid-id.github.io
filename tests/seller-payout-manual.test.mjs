@@ -89,7 +89,9 @@ test('seller ledger distinguishes current liability, zero entitlement, refund re
  assert.equal(sellerLedgerDisplayState({...row,current_reserved:1,intent_amount:4950,intent_state:'pending'},mode),'pending');
  assert.equal(sellerLedgerDisplayState({...row,payable_amount:0,net_commission:0},mode),'zero_entitlement');
  assert.equal(sellerLedgerDisplayState({...row,facts_valid:0,payable_amount:0},mode),'held_unpaid');
- assert.equal(sellerLedgerDisplayState({...row,consumed:1,payable_amount:0},mode),'manual_paid_adjusted');
+ assert.equal(sellerLedgerDisplayState({...row,consumed:1,consumed_amount:5000,payable_amount:0},mode),'manual_paid_adjusted');
+ assert.equal(sellerLedgerDisplayState({...row,consumed:1,consumed_amount:4950,payable_amount:0},mode),'manual_paid');
+ assert.equal(sellerLedgerDisplayState({...row,consumed:1,payable_amount:0},mode),'consumed_review');
  assert.equal(sellerLedgerDisplayState({...row,consumed:1,payable_amount:0},{manual:false}),'consumed_review');
 });
 test('full refund does not mislabel zero seller entitlement as held',async()=>{
