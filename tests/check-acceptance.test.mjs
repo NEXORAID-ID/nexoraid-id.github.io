@@ -24,3 +24,12 @@ test('live rows must be counted explicitly and cannot contradict zero production
  assert.equal(auditAcceptance(valid).ok,true);assert.equal(auditAcceptance(valid).allLive,false);
 });
 test('duplicate summary cannot hide a conflicting count',()=>assert.equal(auditAcceptance(doc()+'\nCurrent first-pass traceability: 373 T, 0 B, 0 C, 0 U;').ok,false));
+
+test('traceability discovery exposes missing pointers without promoting related evidence',()=>{
+ const r=[rows[0].replace('U | —','T | v4/example.mjs; abc1234 / CI 47618555191: related result'),rows[1].replace('U | —','T | isolated CI'),...rows.slice(2)];
+ const a=auditAcceptance(doc(r,'2 T, 0 B, 0 C, 371 U'));
+ assert.equal(a.ok,true);assert.equal(a.allLive,false);assert.equal(a.traceability.verifiedEvidence,false);
+ assert.deepEqual(a.traceability.missing.source,['A02']);assert.deepEqual(a.traceability.missing.commit,['A02']);assert.deepEqual(a.traceability.missing.run,['A02']);assert.deepEqual(a.traceability.missing.test,['A01','A02']);
+ assert.deepEqual(a.traceability.groups.A,{total:19,related:2,live:0,blockers:0});
+});
+test('extraneous row IDs cannot be silently ignored',()=>{for(const bad of ['| Z01 | extra | U | — |','| A001 | extra | U | — |','| a01 | extra | U | — |'])assert.equal(auditAcceptance(doc()+'\n'+bad).ok,false);});

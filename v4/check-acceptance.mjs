@@ -2,10 +2,27 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const sizes={A:19,B:24,C:33,D:35,E:48,F:25,G:24,H:49,I:30,J:40,K:46};
 const expected=new Set(Object.entries(sizes).flatMap(([g,n])=>Array.from({length:n},(_,i)=>g+String(i+1).padStart(2,'0'))));
+// Discovery hints only: a textual pointer is not proof that the file, SHA,
+// run, or named test was independently verified, and never promotes a row.
+export function traceabilityHints(rows){
+ const source=/\b[\w.-]+(?:\/[\w.-]+)*\.(?:mjs|cjs|js|sql|py|ya?ml|json|md|sh|svg|html|css)\b/i;
+ const commit=/\b(?=[a-f0-9]{7,40}\b)(?=[a-f0-9]*[a-f])[a-f0-9]{7,40}\b/i;
+ const run=/\b\d{10,12}\b/;
+ const namedTest=/(?:\b(?:tests?|spec)\/[^\s`;,]+\.(?:mjs|cjs|js|py)\b|#\d+|\btest(?: case| name)?\s*[:=])/i;
+ const groups={};
+ for(const row of rows){
+  const g=groups[row.id[0]]??={total:0,related:0,live:0,blockers:0};
+  g.total++;if(row.state==='T')g.related++;if(row.state==='L')g.live++;if(row.state==='B')g.blockers++;
+ }
+ const related=rows.filter(r=>r.state==='T'||r.state==='L');
+ const missing={source:[],commit:[],run:[],test:[]};
+ for(const r of related)for(const [k,regex] of Object.entries({source,commit,run,test:namedTest}))if(!regex.test(r.evidence))missing[k].push(r.id);
+ return {scope:'textual_discovery_only',verifiedEvidence:false,groups,relatedOrLive:related.length,missing};
+}
 export function auditAcceptance(markdown){
  const rows=new Map(),errors=[];
  for(const line of markdown.split(/\r?\n/)){
-  if(!/^\|\s*[A-K]\d{2}\s*\|/.test(line))continue;
+  if(!/^\|\s*[A-Z]\d+\s*\|/i.test(line))continue;
   const match=line.match(/^\| ([A-K]\d{2}) \| (.+?) \| ([UCTLB]) \| (.+?) \|$/);
   if(!match){errors.push('malformed row: '+line.slice(0,12));continue;}
   const [,id,requirement,state,evidence]=match;
@@ -21,7 +38,7 @@ export function auditAcceptance(markdown){
  const summary=summaries[0];
  if(summaries.length!==1||!summary||[counts.T,counts.B,counts.C,counts.U,counts.L].some((n,i)=>n!==Number(summary[i+1]??0)))errors.push('summary does not match item rows');
  if(counts.L>0&&/zero production accepted/i.test(markdown.split('\n').find(line=>line.includes('Current first-pass traceability:'))||''))errors.push('live acceptance contradicts summary');
- return {ok:errors.length===0,total:rows.size,counts,errors,unchecked:[...rows.values()].filter(x=>x.state==='U').map(x=>x.id),blockers:[...rows.values()].filter(x=>x.state==='B').map(x=>({id:x.id,requirement:x.requirement})),allLive:errors.length===0&&counts.L===expected.size};
+ return {ok:errors.length===0,total:rows.size,counts,errors,traceability:traceabilityHints([...rows.values()]),unchecked:[...rows.values()].filter(x=>x.state==='U').map(x=>x.id),blockers:[...rows.values()].filter(x=>x.state==='B').map(x=>({id:x.id,requirement:x.requirement})),allLive:errors.length===0&&counts.L===expected.size};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const report=auditAcceptance(readFileSync(new URL('./MASTER-CHECKLIST-373.md',import.meta.url),'utf8'));
