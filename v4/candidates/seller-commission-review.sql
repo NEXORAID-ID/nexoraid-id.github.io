@@ -9,7 +9,10 @@ CREATE VIEW seller_commission_review_source AS
  OR EXISTS(SELECT 1 FROM receipt_refunds x WHERE x.order_id=a.order_id) THEN 1 ELSE 0 END AS refund_review,
  EXISTS(SELECT 1 FROM payment_claims x WHERE x.order_id=a.order_id) AS payment_claim,
  s.gross AS settled_gross,s.owner_share AS settled_owner_share,
- (a.base_amount*a.rate_bps+5000)/10000 AS exact_commission
+ (a.base_amount*a.rate_bps+5000)/10000 AS exact_commission,
+ COALESCE((SELECT SUM(r.amount) FROM completed_refunds r WHERE r.order_id=a.order_id),0) AS completed_refund_total,
+ COALESCE((SELECT SUM(r.amount) FROM receipt_refunds r WHERE r.order_id=a.order_id AND r.kind='overpayment'),0) AS excess_returned,
+ (MAX(0,a.base_amount-COALESCE((SELECT SUM(r.amount) FROM completed_refunds r WHERE r.order_id=a.order_id),0))*a.rate_bps+5000)/10000 AS retained_commission
  FROM seller_sale_attributions a JOIN orders o ON o.id=a.order_id
  JOIN order_finance f ON f.order_id=a.order_id AND f.kind='other'
  JOIN checkout_charge_components c ON c.order_id=a.order_id
@@ -18,7 +21,10 @@ CREATE VIEW seller_commission_review_source AS
  AND EXISTS(SELECT 1 FROM audit_events x WHERE x.target_id=o.id AND x.action='invoice:direct_checkout');
 CREATE VIEW seller_commission_review_ready AS
  SELECT * FROM seller_commission_review_source WHERE status='completed' AND payment_state='paid'
- AND invoice_base=base_amount AND actual_receipts=invoice_amount AND refund_review=0 AND payment_claim=0
+ AND invoice_base=base_amount AND actual_receipts-excess_returned=invoice_amount AND payment_claim=0
+ AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=seller_commission_review_source.order_id)
+ AND NOT EXISTS(SELECT 1 FROM receipt_refunds r WHERE r.order_id=seller_commission_review_source.order_id AND r.kind='partial_cancel')
+ AND completed_refund_total BETWEEN 0 AND invoice_amount
  AND settled_gross=invoice_amount AND exact_commission IS NOT NULL
  AND exact_commission<=settled_owner_share-service_fee;
 CREATE TABLE seller_commission_reviews(

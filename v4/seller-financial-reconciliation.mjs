@@ -33,7 +33,7 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  (SELECT COALESCE(SUM(amount),0) FROM operating_expenses,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS operating_expenses,
  (SELECT COALESCE(SUM(amount),0) FROM completed_refunds,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS completed_refund_cost,
  (SELECT COALESCE(SUM(amount),0) FROM earning_period) AS seller_commission_recorded,
- (SELECT COALESCE(SUM(reduction),0) FROM seller_refund_adjustments a,period p WHERE a.created_at>=p.start_at AND a.created_at<p.end_at) AS seller_commission_refund_reduction,
+ (SELECT COALESCE(SUM(reduction),0) FROM seller_refund_adjustments a,period p WHERE a.recognized_at>=p.start_at AND a.recognized_at<p.end_at) AS seller_commission_refund_reduction,
  (SELECT COALESCE(SUM(amount),0) FROM transfer_period) AS seller_payout_simulated,
  (SELECT COALESCE(SUM(CASE WHEN delta>0 THEN delta ELSE 0 END),0) FROM cash_period) AS cash_in,
  (SELECT COALESCE(SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END),0) FROM cash_period) AS cash_out,

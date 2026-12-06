@@ -32,13 +32,13 @@ CREATE TABLE seller_payout_decisions(
 -- Recompute cumulative entitlement to avoid per-refund rounding drift.
 CREATE VIEW seller_refund_adjustments AS
  WITH ordered AS (
-  SELECT r.id AS refund_id,r.order_id,r.created_at,r.amount,e.seller_id,e.amount AS original_commission,
+  SELECT r.id AS refund_id,r.order_id,r.created_at,MAX(r.created_at,e.created_at) AS recognized_at,r.amount,e.seller_id,e.amount AS original_commission,
    a.base_amount,a.rate_bps,
    SUM(r.amount) OVER(PARTITION BY r.order_id ORDER BY r.created_at,r.id ROWS UNBOUNDED PRECEDING) AS cumulative_refund
   FROM completed_refunds r JOIN seller_earning_entries e ON e.order_id=r.order_id
   JOIN seller_sale_attributions a ON a.order_id=e.order_id
  )
- SELECT refund_id,order_id,seller_id,created_at,amount AS refund_amount,
+ SELECT refund_id,order_id,seller_id,created_at,recognized_at,amount AS refund_amount,
   MIN(base_amount,cumulative_refund) AS cumulative_principal_refund,
   (MAX(0,base_amount-cumulative_refund)*rate_bps+5000)/10000 AS retained_commission,
   (MAX(0,base_amount-(cumulative_refund-amount))*rate_bps+5000)/10000
@@ -47,7 +47,7 @@ CREATE VIEW seller_refund_adjustments AS
 CREATE VIEW seller_earning_status AS
  SELECT e.*,COALESCE((SELECT SUM(x.reduction) FROM seller_refund_adjustments x WHERE x.order_id=e.order_id),0) AS refund_reduction,
  e.amount-COALESCE((SELECT SUM(x.reduction) FROM seller_refund_adjustments x WHERE x.order_id=e.order_id),0) AS net_commission,
- CASE WHEN q.order_id IS NULL THEN 1 ELSE 0 END AS held,
+ CASE WHEN q.order_id IS NULL OR q.refund_review=1 THEN 1 ELSE 0 END AS held,
  EXISTS(SELECT 1 FROM seller_payout_intents i LEFT JOIN seller_payout_decisions d ON d.intent_id=i.id WHERE i.order_id=e.order_id AND COALESCE(d.decision,'pending')<>'rejected') AS reserved
  FROM seller_earning_entries e LEFT JOIN seller_commission_review_ready q ON q.order_id=e.order_id;
 -- A permanent per-order consumption marker lives in the base schema, so
