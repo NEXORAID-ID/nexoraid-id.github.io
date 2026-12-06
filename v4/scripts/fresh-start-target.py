@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
+from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 def load(name):
@@ -52,11 +53,42 @@ def verify_target_identity(source_id,target_id,target_name,inventory):
     if len(source)!=1 or len(target)!=1:
         raise ValueError("Provider identity mismatch")
 
-def remote_query(config,name,sql):
-    response=json.loads(backup.run(backup.WRANGLER+["execute",name,"--remote","--config",str(config),"--json","--command",sql]))
-    if not isinstance(response,list) or len(response)!=1 or response[0].get("success") is not True or not isinstance(response[0].get("results"),list):
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
+_query_count=0
+
+def remote_query(config,name,sql,*,opener=None):
+    # All callers use internally constructed, single read-only statements.
+    # No CLI installation per query, no redirects, and no fallback to a write path.
+    if not isinstance(sql,str) or ";" in sql or not (re.match(r"^SELECT\\s",sql.lstrip(),re.I) or sql.strip().upper() in ("PRAGMA FOREIGN_KEY_CHECK","PRAGMA QUICK_CHECK")):
+        raise ValueError("Only single read-only queries permitted")
+    bindings=json.loads(config.read_text()).get("d1_databases",[])
+    if len(bindings)!=1 or bindings[0].get("binding")!="DB" or bindings[0].get("database_name")!=name:
+        raise ValueError("Exact query target required")
+    ident=bindings[0].get("database_id","")
+    account=os.environ.get("CLOUDFLARE_ACCOUNT_ID","")
+    token=os.environ.get("CLOUDFLARE_API_TOKEN","")
+    if not UUID.fullmatch(ident) or not re.fullmatch(r"[a-fA-F0-9]{32}",account) or not token or not (name=="nexoraid-v4" or TARGET.fullmatch(name)):
+        raise ValueError("Exact provider identity and credentials required")
+    url=f"https://api.cloudflare.com/client/v4/accounts/{account}/d1/database/{ident}/query"
+    req=Request(url,data=json.dumps({"sql":sql}).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json","Accept":"application/json"})
+    global _query_count
+    _query_count+=1
+    # stderr keeps machine-readable JSON stdout clean for all callers.
+    print(f"  D1 API read-only query #{_query_count}",file=sys.stderr,flush=True)
+    with (opener or build_opener(NoRedirect())).open(req,timeout=30) as response:
+        if response.status!=200 or response.geturl()!=url:
+            raise ValueError("Provider response unavailable")
+        raw=response.read(8388609)
+    if len(raw)>8388608:
+        raise ValueError("Provider response oversized")
+    envelope=json.loads(raw)
+    result=envelope.get("result")
+    if envelope.get("success") is not True or not isinstance(result,list) or len(result)!=1 or result[0].get("success") is not True or not isinstance(result[0].get("results"),list):
         raise ValueError("Remote inventory unavailable")
-    return response[0]["results"]
+    return result[0]["results"]
 
 def names(query):
     return {r["name"] for r in query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('d1_migrations','_cf_KV','_cf_METADATA')")}
@@ -80,6 +112,7 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False,st
     missing={t for n,t in [("0025_direct_checkout.sql","checkout_fee_charges"),("0026_customer_cart_drafts.sql","customer_cart_drafts"),("0027_worker_handoffs.sql","order_worker_handoffs")] if n not in history}
     if found!=expected-missing:
         raise ValueError("Unclassified live schema")
+    schema_guard.verify_replay(query,history)
     source_found=bundle.tables(source)
     for t in bundle.CONFIG:
         if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(source,t)):
@@ -199,6 +232,7 @@ def main():
             expected_db.executescript(config_sql)
             expected=bundle.tables(expected_db)
             phase="Provider identity and frozen source verification"
+            print(phase,flush=True)
             inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
             verify_target_identity(source_id,a.target_id,a.target_name,inventory)
             gate=load("fresh-start-cutover-gate")
@@ -215,6 +249,7 @@ def main():
                 target_query=lambda q:remote_query(target_config,a.target_name,q)
                 if a.reuse_prepared:
                     phase="Verify previously prepared target"
+                    print(phase,flush=True)
                     verify_clean_target(target_query,expected_db,migrations,without_opening=real)
                     if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                         raise ValueError("Target integrity failed")

@@ -19,7 +19,17 @@ git diff --quiet && git diff --cached --quiet || exit 1
 [[ -f "$EVIDENCE" && -f "$KEY" && "$(gh repo view "$BACKUP_REPO" --json visibility --jq .visibility)" == PRIVATE ]] || exit 1
 HASH="$(jq -er '.backup_sha256' "$EVIDENCE")"
 [[ "$HASH" =~ ^[a-f0-9]{64}$ ]] || exit 1
-WORK="$(mktemp -d "$STATE/archive-plan.XXXXXXXX")"
+if [[ $# == 0 ]]; then
+  WORK="$(mktemp -d "$STATE/archive-plan.XXXXXXXX")"
+  RESUME=false
+elif [[ $# == 2 && "$1" == --resume ]]; then
+  WORK="$(realpath -e "$2")"
+  [[ "$WORK" == "$STATE"/archive-plan.* && -d "$WORK" && ! -L "$WORK/ARCHIVE-APPROVAL.json" && -f "$WORK/ARCHIVE-APPROVAL.json" && "$(stat -c %a "$WORK")" == 700 && "$(stat -c %a "$WORK/ARCHIVE-APPROVAL.json")" == 600 ]] || { echo "Private approved archive plan required."; exit 1; }
+  RESUME=true
+else
+  echo "Usage: codespaces-archive-plan.sh [--resume PRIVATE_PLAN_DIRECTORY]"
+  exit 1
+fi
 DOWNLOAD="$(mktemp -d)"
 trap 'rm -rf "$DOWNLOAD"' EXIT
 FOUND=""
@@ -33,6 +43,7 @@ while read -r TAG; do
   done
 done < <(gh release list --repo "$BACKUP_REPO" --limit 100 --json tagName --jq '.[] | .tagName | select(startswith("backup-"))')
 [[ -n "$FOUND" ]] || { echo "Verified encrypted backup not found."; exit 1; }
+if [[ "$RESUME" == false ]]; then
 python3 v4/scripts/review-stale-archive.py --backup "$FOUND" --evidence "$EVIDENCE" --identity "$KEY" --orders 5 --claims 2 --output "$WORK/PRIVATE-REVIEW.json"
 echo "Private review: $WORK/PRIVATE-REVIEW.json"
 echo "Open that file privately in the Codespaces editor. Do not paste its contents into chat."
@@ -41,6 +52,10 @@ echo "Owner decision: new book cash Rp0, not a statement about historic bank bal
 read -rp "After checking all those items and confirming no other obligations or writers, type ARCHIVE-READY: " answer
 [[ "$answer" == ARCHIVE-READY ]] || { echo "No approval recorded. No writes."; exit 0; }
 jq -e '.approval_template | .confirmed_reconciled=true | .confirmed_historical_support=true | .confirmed_ticket_archive=true | .confirmed_archive_access=true | .opening_amount=0 | .opening_reference="owner-fresh-opening-zero-20261206" | .stale_status.confirmed_external_resolution=true' "$WORK/PRIVATE-REVIEW.json" > "$WORK/ARCHIVE-APPROVAL.json"
+else
+  jq -e --arg hash "$HASH" '.backup_sha256==$hash and .confirmed_reconciled==true and .confirmed_historical_support==true and .confirmed_ticket_archive==true and .confirmed_archive_access==true and .opening_amount==0 and .stale_status.confirmed_external_resolution==true and .stale_status.active_orders==5 and .stale_status.payment_claims==2' "$WORK/ARCHIVE-APPROVAL.json" >/dev/null
+  echo "Resuming previously confirmed private archive plan; exact live checks still required."
+fi
 for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_ID PUBLIC_ORIGIN MAINTENANCE_MODE; do
   value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO")"
   [[ -n "$value" ]] || exit 1

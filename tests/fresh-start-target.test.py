@@ -2,11 +2,37 @@ import importlib.util
 import pathlib
 import unittest
 import contextlib
+import json,os,tempfile,io
+from unittest.mock import patch
 p=pathlib.Path(__file__).resolve().parents[1]/"v4/scripts/fresh-start-target.py"
 spec=importlib.util.spec_from_file_location("target",p)
 target=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(target)
 class Tests(unittest.TestCase):
+    def test_direct_read_only_query_pins_identity_and_rejects_mutation(self):
+        from types import SimpleNamespace
+        ident="00000000-0000-4000-8000-000000000001"
+        name="nexoraid-v4"
+        class Response(io.BytesIO):
+            status=200
+            def geturl(self):return self.url
+        class Opener:
+            def __init__(self):self.calls=[]
+            def open(self,req,timeout):
+                self.calls.append((req.full_url,json.loads(req.data)))
+                out=Response(json.dumps({"success":True,"result":[{"success":True,"results":[{"n":1}]}]}).encode())
+                out.url=req.full_url
+                return out
+        opener=Opener()
+        with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,{"CLOUDFLARE_ACCOUNT_ID":"a"*32,"CLOUDFLARE_API_TOKEN":"fixture"}):
+            config=pathlib.Path(tmp)/"config.json"
+            config.write_text(json.dumps({"d1_databases":[{"binding":"DB","database_name":name,"database_id":ident}]}))
+            self.assertEqual(target.remote_query(config,name,"SELECT 1 AS n",opener=opener),[{"n":1}])
+            self.assertEqual(opener.calls,[(f"https://api.cloudflare.com/client/v4/accounts/{'a'*32}/d1/database/{ident}/query",{"sql":"SELECT 1 AS n"})])
+            for sql in ("DELETE FROM users","SELECT 1; DELETE FROM users","PRAGMA writable_schema=ON"):
+                with self.assertRaises(ValueError):target.remote_query(config,name,sql,opener=opener)
+            with self.assertRaises(ValueError):target.remote_query(config,"wrong","SELECT 1",opener=opener)
+            self.assertEqual(len(opener.calls),1)
     def test_provider_target_distinct(self):
         s="00000000-0000-4000-8000-000000000001"
         t="00000000-0000-4000-8000-000000000002"
