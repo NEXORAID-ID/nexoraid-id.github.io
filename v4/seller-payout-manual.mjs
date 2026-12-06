@@ -8,7 +8,7 @@ const validId=x=>typeof x==='string'&&/^\d{17,20}$/.test(x);
 export const sellerManualPayoutEnabled=env=>env.SELLER_MANUAL_PAYOUT_ENABLED==='true'&&env.SELLER_TRANSFER_SIMULATION_ENABLED!=='true'&&sellerLedgerEnabled(env);
 export async function sellerManualPayoutReady(db){try{return await sellerLedgerReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_payout_receipts') OR (type='view' AND name IN ('seller_manual_payout_ready','seller_manual_payout_history')) OR (type='trigger' AND name IN ('seller_manual_payout_guard','seller_manual_payout_no_update','seller_manual_payout_no_delete','seller_manual_payout_consume','seller_payout_consumed_guard'))").first())?.n===8&&(await db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='cash_movements'").first())?.sql.includes('seller_payout_receipts')&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('seller_payout_transfers','seller_payout_transfer_ready','seller_payout_transfer_consume')").first())?.n===0;}catch{return false;}}
 export async function sellerManualPayout({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
- const own=p==='/api/seller/payout-receipts',admin=p==='/api/team/seller-transfer-simulation';
+ const own=p==='/api/seller/payout-receipts',admin=p==='/api/team/seller-payout-receipts';
  if(!own&&!admin)return null;
  if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
  if(own&&m!=='GET'||admin&&!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
