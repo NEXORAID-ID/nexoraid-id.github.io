@@ -17,6 +17,9 @@ export function mergeLiveCatalog(baseline,response){
   if(rentalIds.has(s.id)||live.stock_managed===true)policy.availability=['available','sold_out','unconfigured'].includes(live.availability)?live.availability:'unconfigured';
   if(live.stock_managed===true)policy.stock_managed=true;
   const imageRevision=catalogImageRevision(live.image_revision);if(imageRevision)policy.image_revision=imageRevision;
+  // A blocked baseline remains informational even if a stale API exposes another price.
+  if(s.orderable===false)return [{...s,...policy}];
+  if(live.orderable===false)return [{...s,...policy,orderable:false,badge:'BELUM TERSEDIA',price:'Belum tersedia',desc:'Pemesanan belum dibuka.',details:s.details.filter(([k,v])=>!/Rp\s*[\d.]/i.test(String(k)+' '+String(v)))}];
   if(s.id==='gta-heist'){
    const active=id=>{const item=byId.get(id);if(!known.has(id)||item?.enabled!==true)return null;if(typeof item.price!=='string'||fixedPriceValue(item.price)===null)throw Error('Invalid heist variant price');return item.price;};
    const details=s.details.flatMap(([label,value])=>{

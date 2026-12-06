@@ -7757,30 +7757,30 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Fluorite",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "MENUNGGU KONFIRMASI",
+    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Harga belum terverifikasi",
     "orderable": false,
     "details": [
       [
-        "1 hari",
+        "1 hari (indikatif)",
         "Rp63.000"
       ],
       [
-        "7 hari",
+        "7 hari (indikatif)",
         "Rp188.000"
       ],
       [
-        "31 hari",
+        "31 hari (indikatif)",
         "Rp438.000"
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Menunggu konfirmasi — pemesanan belum dibuka."
       ],
       [
         "Keterangan",
-        "Maintenance; harga indikatif, checkout ditutup."
+        "Harga indikatif, bukan harga checkout."
       ]
     ]
   },
@@ -7954,9 +7954,9 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Velora",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
@@ -7965,7 +7965,7 @@ services.push(...[
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -8854,26 +8854,26 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Easy Victory",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "MENUNGGU KONFIRMASI",
+    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Harga belum terverifikasi",
     "orderable": false,
     "details": [
       [
-        "7 hari",
+        "7 hari (indikatif)",
         "Rp200.000"
       ],
       [
-        "30 hari",
+        "30 hari (indikatif)",
         "Rp500.000"
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Menunggu konfirmasi — pemesanan belum dibuka."
       ],
       [
         "Keterangan",
-        "Maintenance; harga indikatif, checkout ditutup."
+        "Harga indikatif, bukan harga checkout."
       ]
     ]
   },
@@ -9086,9 +9086,9 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Blood Strike — Ultra Plugin",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
@@ -9097,7 +9097,7 @@ services.push(...[
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9192,9 +9192,9 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Lost Saga Mods",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
@@ -9203,7 +9203,7 @@ services.push(...[
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9306,9 +9306,9 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Point Blank — Voucher Zepetto",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
@@ -9317,7 +9317,7 @@ services.push(...[
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9705,14 +9705,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Instagram",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9725,14 +9725,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — TikTok",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9745,14 +9745,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — YouTube",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9765,14 +9765,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Facebook",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9785,14 +9785,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — X / Twitter",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9805,14 +9805,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Telegram",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9825,14 +9825,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — SoundCloud",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9845,14 +9845,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Shopee",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9865,14 +9865,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Tokopedia",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9885,14 +9885,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — LinkedIn",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9905,14 +9905,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Snapchat",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9925,14 +9925,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Audiomack",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9945,14 +9945,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Tumblr",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9965,14 +9965,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Quora",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -9985,14 +9985,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — LINE",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -10005,14 +10005,14 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Website",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -17707,14 +17707,14 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Arena of Valor — Top-up",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -17727,14 +17727,14 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "DK Web Venture",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -17747,14 +17747,14 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends Promo",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "BELUM TERSEDIA",
+    "desc": "Pemesanan belum dibuka. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Belum tersedia",
     "orderable": false,
     "details": [
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Belum tersedia untuk dipesan."
       ],
       [
         "Keterangan",
@@ -18109,9 +18109,9 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Coppelia ML+",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Sistem target supplier belum terkonfigurasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "MENUNGGU KONFIRMASI",
+    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Sistem target supplier belum terkonfigurasi. Pemesanan belum dibuka.",
+    "price": "Harga belum terverifikasi",
     "orderable": false,
     "details": [
       [
@@ -18120,7 +18120,7 @@ services.push(...[
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Menunggu konfirmasi — pemesanan belum dibuka."
       ],
       [
         "Keterangan",
@@ -18133,9 +18133,9 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Room Info",
-    "badge": "MAINTENANCE",
-    "desc": "Maintenance NEXORAID — pemesanan sementara ditutup. Sumber harga lama; ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Maintenance",
+    "badge": "MENUNGGU KONFIRMASI",
+    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Sumber harga lama; ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
+    "price": "Harga belum terverifikasi",
     "orderable": false,
     "details": [
       [
@@ -18152,7 +18152,7 @@ services.push(...[
       ],
       [
         "Status",
-        "MAINTENANCE — pemesanan sementara ditutup."
+        "Menunggu konfirmasi — pemesanan belum dibuka."
       ],
       [
         "Keterangan",

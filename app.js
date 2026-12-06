@@ -32,7 +32,7 @@ function icon(category) {
 }
 function serviceCard(service, index = 0, compareEnabled = false) {
   const priceType=pricingInfo(service.price).type,requestPrice=priceType==='quote';
-  const priceLabel=({fixed:'Harga layanan',range:'Kisaran harga',starting:'Harga mulai',quote:'Minta penawaran'})[priceType];
+  const priceLabel=service.orderable===false&&!service.download_url?'Status layanan':({fixed:'Harga layanan',range:'Kisaran harga',starting:'Harga mulai',quote:'Minta penawaran'})[priceType];
   return `<article class="service-card reveal" style="--delay:${index % 3 * 60}ms">
     <div class="service-top"><div class="service-icon">${icon(service.category)}</div><span class="service-badge">${esc(categories[service.category])}</span></div>${productImageHTML(service)}
     <h3><a href="${serviceHref(service.id)}">${esc(service.name)}</a></h3><p>${esc(service.desc)}</p>
@@ -454,7 +454,7 @@ if (detail) {
     document.title = 'Layanan tidak ditemukan — NEXORAID';
   } else {
     document.title = `${service.name} — NEXORAID`;
-    $('meta[name="description"]').content = `${service.desc} Harga: ${service.price}. Pesan melalui website NEXORAID; bantuan melalui Discord.`;
+    $('meta[name="description"]').content = `${service.desc} ${service.orderable===false&&!service.download_url?'Status':'Harga'}: ${service.price}. ${service.orderable===false?'Informasi melalui NEXORAID.':'Pesan melalui website NEXORAID; bantuan melalui Discord.'}`;
     if(service.orderable===false||stockBlocked(service)){
       detail.innerHTML=`<h1>${esc(service.name)}</h1>${productImageHTML(service)}<p class="lead">${esc(service.desc)}</p><strong>${esc(service.price)}</strong>${stockLabel(service)?`<p>${esc(stockLabel(service))}. Pesanan rental belum tersedia.</p>`:''}<section class="detail-spec"><h2>Informasi</h2><dl class="spec-list">${service.details.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>${service.download_url?`<a class="btn btn-primary" href="${esc(service.download_url)}" target="_blank" rel="noopener noreferrer">Lihat rilis resmi ↗</a>`:''}<p><a href="layanan.html">Kembali ke katalog</a></p>`;
     } else {
