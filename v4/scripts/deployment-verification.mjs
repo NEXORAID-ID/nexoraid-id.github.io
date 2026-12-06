@@ -34,6 +34,14 @@ export function requireExplicitMaintenance(value){
  if(value!=='true'&&value!=='false')throw Error('Explicit MAINTENANCE_MODE true or false required');
  return value==='true';
 }
+// Final public launch must not silently fall back to legacy checkout or
+// manual assignment. A maintenance build may intentionally disable a flag.
+export function requirePublicLaunchPolicies(vars){
+ const maintenance=requireExplicitMaintenance(vars?.MAINTENANCE_MODE);
+ const keys=['WEB_RANDOM_ASSIGNMENT_EXCLUSIVE','AUTO_FIXED_INVOICE_ENABLED','DIRECT_CHECKOUT_ENABLED','SHARED_CART_ENABLED'];
+ if(!maintenance&&keys.some(key=>vars?.[key]!=='true'))throw Error('Public launch requires all canonical checkout, invoice, cart and assignment policies enabled');
+ return !maintenance;
+}
 export function requireProductionOrigin(origin){
  if(origin!==PRODUCTION_ORIGIN)throw Error('Unexpected production origin');
  return origin;

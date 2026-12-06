@@ -1,4 +1,4 @@
-import {validateProductionTarget,requireExplicitMaintenance} from './deployment-verification.mjs';
+import {validateProductionTarget,requireExplicitMaintenance,requirePublicLaunchPolicies} from './deployment-verification.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -58,6 +58,7 @@ async function main(){
  const config=JSON.parse(await readFile('v4/.generated/wrangler.json','utf8'));
  const databaseId=validateProductionTarget(config);
  requireExplicitMaintenance(config.vars?.MAINTENANCE_MODE);
+ requirePublicLaunchPolicies(config.vars);
  // Independently verify the live binding, or require the dedicated approved Fresh Start gate.
  execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py'],{stdio:'inherit',timeout:300000});
  // Query the actual migration inventory using the existing authorized D1 configuration.

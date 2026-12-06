@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifyMigrationHistory,readAppliedHistory,verifyReleaseHealth,verifyReleasePolicies,validateProductionTarget,requireProductionOrigin,PRODUCTION_ORIGIN,requireExplicitMaintenance} from '../v4/scripts/deployment-verification.mjs';
+import {verifyMigrationHistory,readAppliedHistory,verifyReleaseHealth,verifyReleasePolicies,validateProductionTarget,requireProductionOrigin,PRODUCTION_ORIGIN,requireExplicitMaintenance,requirePublicLaunchPolicies} from '../v4/scripts/deployment-verification.mjs';
 const files=['0001_initial.sql','0002_finance.sql','0003_settlement.sql'];
 test('exact migration inventory, sorted canonically',()=>{
  assert.equal(verifyMigrationHistory(files,[...files].reverse()),3);
@@ -57,4 +57,12 @@ test('production maintenance must be explicit; missing or malformed values canno
  assert.equal(requireExplicitMaintenance('true'),true);
  assert.equal(requireExplicitMaintenance('false'),false);
  for(const x of [undefined,null,'','TRUE','False','0','1',' true','false ',false,true,0,1,{}])assert.throws(()=>requireExplicitMaintenance(x),/Explicit MAINTENANCE_MODE/);
+});
+
+test('public launch requires all canonical business policies rather than merely matching disabled live flags',()=>{
+ const ready={MAINTENANCE_MODE:'false',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',AUTO_FIXED_INVOICE_ENABLED:'true',DIRECT_CHECKOUT_ENABLED:'true',SHARED_CART_ENABLED:'true'};
+ assert.equal(requirePublicLaunchPolicies(ready),true);
+ for(const key of Object.keys(ready).filter(k=>k!=='MAINTENANCE_MODE'))for(const value of ['false','',undefined,true])assert.throws(()=>requirePublicLaunchPolicies({...ready,[key]:value}),/Public launch requires/);
+ assert.equal(requirePublicLaunchPolicies({MAINTENANCE_MODE:'true'}),false);
+ assert.throws(()=>requirePublicLaunchPolicies({}),/Explicit MAINTENANCE_MODE/);
 });

@@ -74,3 +74,10 @@ test('routine manual redeploy and backup follow exact live Fresh Start binding, 
  assert.ok(before>=0&&before<exportAt&&after>exportAt&&after<backup.indexOf('age -r'));
  assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/backup.sh',import.meta.url).pathname]).status,0);
 });
+
+test('all production deployment paths refuse public launch with disabled required checkout policies',async()=>{
+ const prepare=await read('v4/scripts/prepare.mjs'),gate=await read('v4/scripts/financial-migration-gate.mjs'),verify=await read('v4/scripts/verify.mjs');
+ assert.ok(prepare.indexOf('requirePublicLaunchPolicies(process.env)')<prepare.indexOf("await mkdir('v4/.generated'"));
+ assert.ok(gate.indexOf('requirePublicLaunchPolicies(config.vars)')<gate.indexOf("execFileSync('python3'"));
+ assert.ok(verify.indexOf('requirePublicLaunchPolicies(config.vars)')<verify.indexOf("execFileSync('python3'"));
+});
