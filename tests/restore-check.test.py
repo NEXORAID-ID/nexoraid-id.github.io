@@ -244,6 +244,37 @@ class OwnerBackupTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Upgrade changed candidate catalog records"):
             restore.verify(dump,source,migrations=["UPDATE catalog_inventory SET on_hand=6;"])
 
+    def test_seller_record_digests_detect_same_count_and_total_changes(self):
+        fixture=RestoreTests("test_nonempty_finance_snapshot_and_session_cleanup")
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        db=fixture.db
+        db.row_factory=sqlite3.Row
+        for name in ("seller-rates","seller-program","seller-attribution","seller-commission-review","seller-ledger","seller-payout-manual"):
+            db.executescript((ROOT/"v4/candidates"/(name+".sql")).read_text())
+        db.execute("INSERT INTO seller_rate_versions(service_id,rate_bps,actor_id,reference,created_at) VALUES('optiwindows',500,'o','fixture rate',10)")
+        db.execute("INSERT INTO seller_program_versions(user_id,active,actor_id,reference,created_at) VALUES('w',1,'o','fixture program',10)")
+        db.commit()
+        with patch.object(self.helper,"query",side_effect=lambda q:[dict(r) for r in db.execute(q)]), \
+             patch.object(self.helper,"scalar",side_effect=lambda q:db.execute(q).fetchone()[0]):
+            source=self.helper.source_snapshot()
+        self.assertEqual(source,restore.snapshot(db))
+        self.assertEqual(len(source["seller_record_digests"]),9)
+        self.assertEqual(source["counts"]["seller_rate_versions"],1)
+        self.assertEqual(source["totals"]["seller_external_payout"],0)
+        dump="\n".join(db.iterdump())
+        self.assertEqual(restore.verify(dump,source)["seller_program_versions"],1)
+        # Change a revision reference without changing row count or any amount.
+        db.execute("DROP TRIGGER seller_rate_no_update")
+        db.execute("UPDATE seller_rate_versions SET reference='altered fixture rate'")
+        with self.assertRaisesRegex(ValueError,"Source snapshot mismatch"):
+            restore.verify("\n".join(db.iterdump()),source)
+        with self.assertRaisesRegex(ValueError,"Upgrade changed Seller records"):
+            restore.verify(dump,source,migrations=["DROP TRIGGER seller_rate_no_update; UPDATE seller_rate_versions SET reference='altered fixture rate';"])
+        with self.assertRaisesRegex(ValueError,"Ambiguous Seller payout mode"):
+            restore.seller_record_digests(lambda q:[],{"seller_payout_receipts","seller_payout_transfers"},{})
+
+
 
 
 class RecoveryDrill(unittest.TestCase):

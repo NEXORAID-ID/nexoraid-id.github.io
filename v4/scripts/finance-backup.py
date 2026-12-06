@@ -156,6 +156,8 @@ def source_snapshot():
         if len(stock)!=len(rows) or len(rows)!=counts["catalog_inventory"]:
             raise ValueError("Catalog stock inventory changed")
         result["catalog_stock"]=stock
+    if existing.intersection(restore.SELLER_KEYS):
+        result["seller_record_digests"]=restore.seller_record_digests(query,existing,counts)
     return result
 
 def pending_digest(ref,applied,*,allow_empty=False):

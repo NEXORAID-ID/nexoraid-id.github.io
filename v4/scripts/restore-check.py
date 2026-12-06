@@ -47,9 +47,54 @@ OPTIONAL_TOTALS = {
     "investor_noncash_bonuses": ("noncash_bonus_value", "SELECT COALESCE(SUM(value_amount),0) FROM investor_noncash_bonuses"),
 }
 OPTIONAL_NAMES = ("order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences", "catalog_product_images", "catalog_inventory")
+# Candidate Seller records are individually reconciled, including revisions,
+# attribution, payout decisions and consumption markers. No private rows are
+# printed or stored in the public release evidence; only in-process digests.
+SELLER_KEYS = {
+    "seller_rate_versions": "id", "seller_program_versions": "id",
+    "seller_sale_attributions": "order_id", "seller_commission_reviews": "order_id",
+    "seller_earning_entries": "order_id", "seller_payout_intents": "id",
+    "seller_payout_decisions": "intent_id", "seller_payout_consumed": "order_id",
+    "seller_payout_receipts": "intent_id", "seller_payout_transfers": "intent_id",
+}
+SELLER_TOTALS = {
+    "seller_sale_attributions": ("seller_attributed_base", "SELECT COALESCE(SUM(base_amount),0) FROM seller_sale_attributions"),
+    "seller_commission_reviews": ("seller_reviewed_commission", "SELECT COALESCE(SUM(commission),0) FROM seller_commission_reviews"),
+    "seller_earning_entries": ("seller_earned_commission", "SELECT COALESCE(SUM(amount),0) FROM seller_earning_entries"),
+    "seller_payout_intents": ("seller_requested_payout", "SELECT COALESCE(SUM(amount),0) FROM seller_payout_intents"),
+    "seller_payout_consumed": ("seller_consumed_payout", "SELECT COALESCE(SUM(amount),0) FROM seller_payout_consumed"),
+    "seller_payout_receipts": ("seller_external_payout", "SELECT COALESCE(SUM(amount),0) FROM seller_payout_receipts"),
+    "seller_payout_transfers": ("seller_simulated_payout", "SELECT COALESCE(SUM(amount),0) FROM seller_payout_transfers"),
+}
+def seller_record_digests(query, existing, counts):
+    if {"seller_payout_receipts", "seller_payout_transfers"} <= existing:
+        raise ValueError("Ambiguous Seller payout mode")
+    digests = {}
+    for table, key in SELLER_KEYS.items():
+        if table not in existing:
+            continue
+        count = counts[table]
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid Seller record count")
+        digest = hashlib.sha256()
+        # Explicit primary-key order, bounded result pages, identical local and
+        # independently queried D1 representation. Detect duplicate keys.
+        seen = set()
+        for offset in range(0, count, 100):
+            rows = query(f'SELECT * FROM "{table}" ORDER BY "{key}" LIMIT 100 OFFSET {offset}')
+            if len(rows) != min(100, count-offset):
+                raise ValueError("Seller record inventory changed")
+            for row in rows:
+                if not isinstance(row, dict) or key not in row or any(type(v) not in (int, str) for v in row.values()) or row[key] in seen:
+                    raise ValueError("Invalid Seller record")
+                seen.add(row[key])
+                digest.update(json.dumps(row, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")+b"\n")
+        digests[table] = digest.hexdigest()
+    return digests
+
 def snapshot_plan(existing):
-    return NAMES + tuple(n for n in OPTIONAL_NAMES if n in existing), {
-        **TOTALS, **{label: query for table, (label, query) in OPTIONAL_TOTALS.items() if table in existing}
+    return NAMES + tuple(n for n in (*OPTIONAL_NAMES, *SELLER_KEYS) if n in existing), {
+        **TOTALS, **{label: query for table, (label, query) in {**OPTIONAL_TOTALS, **SELLER_TOTALS}.items() if table in existing}
     }
 def snapshot(db):
     existing = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -76,6 +121,15 @@ def snapshot(db):
             for service_id,on_hand,reference,actor_id,updated_at in db.execute(
                 "SELECT service_id,on_hand,reference,actor_id,updated_at FROM catalog_inventory ORDER BY service_id")
         }
+    if existing.intersection(SELLER_KEYS):
+        def local_query(sql):
+            cursor = db.cursor()
+            cursor.row_factory = sqlite3.Row
+            try:
+                return [dict(row) for row in cursor.execute(sql)]
+            finally:
+                cursor.close()
+        result["seller_record_digests"] = seller_record_digests(local_query, existing, result["counts"])
     return result
 
 def verify(sql, expected=None, migrations=None):
@@ -118,6 +172,9 @@ def verify(sql, expected=None, migrations=None):
                 for section in ("catalog_images", "catalog_stock"):
                     if upgraded.get(section, {}) != summary.get(section, {}):
                         raise ValueError("Upgrade changed candidate catalog records")
+                if any(upgraded.get("seller_record_digests", {}).get(k)!=v
+                       for k,v in summary.get("seller_record_digests", {}).items()):
+                    raise ValueError("Upgrade changed Seller records")
                 for section in ("counts", "totals"):
                     before, after = summary[section], upgraded[section]
                     if any(k not in after or after[k] != value for k, value in before.items()):
