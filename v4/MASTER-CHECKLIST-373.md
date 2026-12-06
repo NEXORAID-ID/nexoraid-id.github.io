@@ -510,3 +510,7 @@ Owner explicitly approved default 5% editable per eligible SKU from Owner dashbo
 ## Seller rate management candidate — 2026-12-06 WIB
 
 Owner-only GET/POST `/api/business/seller-rates`, candidate append-only rate revisions, compare-and-set revision, audit event, default 500 basis points and per-SKU override including 0%, gated Owner dashboard. Uses existing canonical GTA classification and excludes Join Seller, parents and non-orderable catalog entries. Candidate schema and explicit flag are not production enabled. This does not accrue or pay commissions; no blocker closed. New CI pending.
+
+## Dual-role Seller program candidate — 2026-12-06 WIB
+
+Previous exact web 9ba7bde CI 47613815544 passed 365/365, D1 47613815525 passed 115/115; exact bot ab7aa6f CI 47614069631 passed 463/463 and contract 47614069637 passed 43/43. Added candidate program capability with append-only grant/revoke revision, fresh Discord verification, DB recheck, atomic audit/session revocation, separate worker role and one logical mod-menu entitlement. Owner and account candidate UI. Candidate only, no real grants, no revenue, no production migration. All 36 B remain pending; 337 T unchanged. New tests pending CI.

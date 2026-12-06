@@ -8,6 +8,7 @@ import { services } from '../services-data.js';
 import { fixedPriceValue } from '../catalog.js';
 import { operations,listOrders } from './operations.mjs';
 import {approveSellerEnrollment} from './seller-overview.mjs';
+import {sellerProgram,sellerProgramEnabled} from './seller-program.mjs';
 import { workspace } from './workspace.mjs';
 import { business,memberCatalog,rateLimit } from './business.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,publicCatalogImage} from './catalog-product-images.mjs';
@@ -271,9 +272,10 @@ async function handle(r,env){
   const check=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
  }
- if(p==='/api/me'&&m==='GET'){const earned=await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned)}});}
+ if(p==='/api/me'&&m==='GET'){const earned=await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{})}});}
  if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));return response;}
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
+ if(!bot&&(p==='/api/seller/program'||p==='/api/team/seller-program'))return sellerProgram({p,m,url,user,env,readBody:body,r});
  if(!bot&&p.startsWith('/api/customer/')){const extra=await customer({p,m,user,env,r,readBody:body,sessionHash:await hash(getCookie(r,'nexo_session'))});if(extra)return extra;}
  if(!bot&&p.startsWith('/api/business/')){const extra=await business({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
  if(p==='/api/orders'&&m==='GET')return listOrders(env.DB,user,url,exclusiveDispatch(env));
