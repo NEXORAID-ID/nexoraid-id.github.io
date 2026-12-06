@@ -17,6 +17,13 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  DISCORD_MEMBERSHIP_BOT_TOKEN:'synthetic-local',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===seller?['1553279763223814204']:id===workerId?['1511392414516903966']:[]});}};
  // Seed a new invoice using the real checkout endpoint with the current price.
  const call=(token,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{method:data===undefined?'GET':'POST',headers:{origin,cookie:'nexo_session='+token,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{body:raw?data:JSON.stringify(data)})}),env);
+ // The preceding stock scenario consumed the last free reservation. Replenish
+ // exactly one synthetic unit through the existing Owner inventory API.
+ const inventoryEnv={...env,CATALOG_INVENTORY_ENABLED:'true'};
+ const pool=await db.prepare("SELECT on_hand FROM catalog_inventory WHERE service_id='optiwindows'").first();
+ if(!pool)throw Error('Seller D1 inventory fixture missing');
+ const replenished=await worker.fetch(new Request(origin+'/api/business/catalog-inventory',{method:'POST',headers:{origin,cookie:'nexo_session='+ownerToken,'content-type':'application/json'},body:JSON.stringify({service_id:'optiwindows',on_hand:pool.on_hand+1,expected_on_hand:pool.on_hand,reference:'Synthetic Seller fixture restock',confirmed:true})}),inventoryEnv);
+ eq(replenished.status,200,'Seller D1 isolated inventory restock');
  const create=await call(buyerToken,'orders',{service_id:'optiwindows',quantity:1,request_id:'seller-d1-real-checkout-01'});
  eq(create.status,201,'Seller D1 direct invoice');
  const {order}=await create.json(),id=order.id,base=order.estimate;
