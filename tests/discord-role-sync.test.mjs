@@ -74,6 +74,17 @@ test('actual OAuth callback creates verified worker session and /api/me resolves
   const membership=()=>worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me/discord-membership',{headers:{cookie}}),config);
   assert.deepEqual(await (await membership()).json(),{membership:'not_joined'});
   config.DISCORD_MEMBERSHIP_FETCH=async()=>Response.json({user:{id:newcomer},roles:[]});assert.deepEqual(await (await membership()).json(),{membership:'joined'});
+  const out=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/logout',{method:'POST',headers:{origin:env.PUBLIC_ORIGIN,cookie}}),config);
+  assert.equal(out.status,200);
+  assert.equal((await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie}}),config)).status,401);
+  calls=0;
+  const relog=await callback();
+  assert.equal(relog.status,303);
+  const replacement=relog.headers.getSetCookie().find(x=>x.startsWith('nexo_session=')).split(';')[0];
+  assert.notEqual(replacement,cookie);
+  const after=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:replacement}}),config);
+  assert.equal(after.status,200);
+  assert.equal((await after.json()).user.role,'customer');
  }
  }finally{db.close();}
 });

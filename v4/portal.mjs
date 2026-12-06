@@ -456,8 +456,7 @@ else label.textContent='Keanggotaan belum terverifikasi. Checkout tetap tersedia
 }
 $('discordMembershipRefresh').onclick=()=>refreshDiscordMembership();
 async function init(){try{
- // Read identity immediately; health/schema probes must not delay the login button.
- const health=api('health').then(value=>({value}),error=>({error}));
+ const health=api('health').catch(error=>({error}));
  try{({user}=await api('me'));}catch(e){
   if(e.status!==401)throw e;
   $('login').hidden=false;
@@ -465,16 +464,17 @@ async function init(){try{
   status(code?loginMessages[code]||'Login gagal. Coba lagi.':'Masuk untuk mengakses dashboard.');
   if(code)history.replaceState(null,'',location.pathname+location.hash);
   if(handoffError)status(handoffError,true);
-  const check=await health;
-  if(check.value?.maintenance){$('login').hidden=true;status('Sistem sedang dalam pemeliharaan. Login sementara dinonaktifkan.');}
-  else if(check.value&&!check.value.login_configured){$('login').hidden=true;status('Portal belum dikonfigurasi. Gunakan tiket Discord.');}
+  const h=await health;
+  if(h.maintenance||h.login_configured===false){
+   $('login').hidden=true;
+   status(h.maintenance?'Sistem sedang dalam pemeliharaan. Login sementara dinonaktifkan.':'Portal belum dikonfigurasi. Gunakan tiket Discord.');
+  }
   return;
  }
- const check=await health;if(check.error)throw check.error;const h=check.value;
+ const h=await health;if(h.error)throw h.error;
  randomAssignmentExclusive=h.random_assignment_exclusive===true;directCheckoutActive=h.direct_checkout===true;sharedCartEnabled=h.shared_cart===true;
- if(h.maintenance)toast('Sistem dalam pemeliharaan: perubahan transaksi dinonaktifkan.');
- if(!h.login_configured){status('Portal belum dikonfigurasi. Gunakan tiket Discord.');return;}
-restoreDraft();await refreshCatalog();updateCustomerRequestPane();$('heading').textContent='Dasbor '+(roles[user.role]||'Pelanggan');$('intro').textContent=descriptions[user.role]||descriptions.customer;$('identity').textContent=user.display_name;$('roleBadge').textContent=roles[user.role]||'Pelanggan';$('account').hidden=false;document.body.classList.add('dashboard-mode');$('account').prepend($('status'));$('logout').hidden=false;$('themeToggle').hidden=false;document.body.dataset.role=user.role;refreshDiscordMembership();let light=false;try{light=localStorage.getItem('nexo-theme')==='light';}catch{}setTheme(light);$('orderTitle').textContent=oversees()?'Semua pesanan':user.role==='worker'?'Antrean & pekerjaan':'Pesanan saya';$('customerShopLink').hidden=!customerMode();if(user.role==='owner'){const archived=node('option','Arsip pesanan batal');archived.value='archived';$('filter').append(archived);}for(const b of document.querySelectorAll('[data-view]'))b.hidden=['finance','workspace'].includes(b.dataset.view)?!(['owner','worker'].includes(user.role)||user.finance_access):b.dataset.view==='report'?!oversees():b.dataset.view==='performance'?!oversees()&&user.role!=='worker':['audit','team','business'].includes(b.dataset.view)?user.role!=='owner':false;if(user.role==='worker'&&randomAssignmentExclusive)for(const b of document.querySelectorAll('[data-view]'))b.hidden=!['orders','finance','workspace','account','notifications'].includes(b.dataset.view);await load();syncConnection();status('Terhubung.');refreshWorkerAvailability();const requestedView=takeStorefrontView();if(importStorefrontCart()){checkoutFocus=true;await view('shop');}else if(requestedView)await view(requestedView);if(handoffError)status(handoffError,true);if(h.maintenance)toast('Sistem dalam pemeliharaan: perubahan transaksi dinonaktifkan.');notifications().catch(()=>{});setInterval(()=>{if(!document.hidden&&!sessionInvalid&&navigator.onLine!==false)notifications(!$('notificationsView').hidden).catch(()=>{});pollCustomerOrder();if(!document.hidden){refreshRole();refreshWorkerAvailability();}},15000);}catch(e){status('Portal belum dapat dimuat: '+e.message,true);if(!$('account').hidden)return;if(!$('loginPanel').querySelector('[data-retry-portal]')){const retry=document.createElement('button');retry.type='button';retry.dataset.retryPortal='true';retry.textContent='Coba lagi';retry.onclick=()=>location.reload();$('status').after(retry);}}}
+ if(!h.login_configured)throw Error('Portal belum dikonfigurasi. Gunakan tiket Discord.');
+restoreDraft();await refreshCatalog();updateCustomerRequestPane();$('heading').textContent='Dasbor '+(roles[user.role]||'Pelanggan');$('intro').textContent=descriptions[user.role]||descriptions.customer;$('identity').textContent=user.display_name;$('roleBadge').textContent=roles[user.role]||'Pelanggan';$('account').hidden=false;document.body.classList.add('dashboard-mode');$('account').prepend($('status'));$('logout').hidden=false;$('themeToggle').hidden=false;document.body.dataset.role=user.role;refreshDiscordMembership();let light=false;try{light=localStorage.getItem('nexo-theme')==='light';}catch{}setTheme(light);$('orderTitle').textContent=oversees()?'Semua pesanan':user.role==='worker'?'Antrean & pekerjaan':'Pesanan saya';$('customerShopLink').hidden=!customerMode();if(user.role==='owner'){const archived=node('option','Arsip pesanan batal');archived.value='archived';$('filter').append(archived);}for(const b of document.querySelectorAll('[data-view]'))b.hidden=['finance','workspace'].includes(b.dataset.view)?!(['owner','worker'].includes(user.role)||user.finance_access):b.dataset.view==='report'?!oversees():b.dataset.view==='performance'?!oversees()&&user.role!=='worker':['audit','team','business'].includes(b.dataset.view)?user.role!=='owner':false;if(user.role==='worker'&&randomAssignmentExclusive)for(const b of document.querySelectorAll('[data-view]'))b.hidden=!['orders','finance','workspace','account','notifications'].includes(b.dataset.view);await load();syncConnection();status('Terhubung.');refreshWorkerAvailability();const requestedView=takeStorefrontView();if(importStorefrontCart()){checkoutFocus=true;await view('shop');}else if(requestedView)await view(requestedView);if(handoffError)status(handoffError,true);if(h.maintenance)toast('Sistem dalam pemeliharaan: perubahan transaksi dinonaktifkan.');notifications().catch(()=>{});setInterval(()=>{if(!document.hidden&&!sessionInvalid&&navigator.onLine!==false)notifications(!$('notificationsView').hidden).catch(()=>{});pollCustomerOrder();if(!document.hidden){refreshRole();refreshWorkerAvailability();}},15000);}catch(e){status('Portal belum dapat dimuat: '+e.message,true);if($('account').hidden)button($('status').parentNode,'Coba lagi',()=>location.reload());}}
 $('request').onsubmit=async e=>{
 e.preventDefault();const form=$('request'),b=form.querySelector('button[type=submit],button:not([type])');if(!b||!form.reportValidity())return;if(checkoutBusy||cartKey){status(pendingMessage,true);return;}
 if(b.disabled)return;b.disabled=true;form.setAttribute('aria-busy','true');checkoutBusy=true;let sent=false,retry=Boolean(requestKey);

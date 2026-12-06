@@ -66,6 +66,36 @@ try{
   assert.ok(portalBytes<=150*1024,'Portal shell exceeds 150 KiB raw budget: '+portalBytes);
   console.log('Portal raw shell bytes:',portalBytes);
   for(const name of ['portal-business.mjs','portal-inventory.mjs','portal-catalog-images.mjs','portal-seller-review.mjs','portal-seller-payout.mjs']){portalFiles[name]=await readFile(new URL('../v4/'+name,import.meta.url),'utf8');assert.ok(Buffer.byteLength(portalFiles[name])<=16*1024,'Owner lazy module budget '+name);}
+  // Login must become available before a slow health probe completes.
+  // A failed identity check must offer recovery instead of hiding the login indefinitely.
+  {
+   const ctx=await browser.newContext({viewport:{width:390,height:844}});
+   try{
+    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
+    for(const name of ['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs'])
+     await p.route('**/'+name,r=>r.fulfill({contentType:name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':'text/html',body:portalFiles[name]}));
+    let releaseHealth;const healthGate=new Promise(resolve=>releaseHealth=resolve);
+    await p.route('**/api/health',async r=>{await healthGate;await r.fulfill({json:{login_configured:true,maintenance:false}});});
+    await p.route('**/api/me',r=>r.fulfill({status:401,json:{error:'Unauthenticated fixture'}}));
+    try{
+     await p.goto(url+'portal.html?login_error=invalid_state');
+     await p.locator('#login').waitFor({timeout:5000});
+     assert.match(await p.locator('#status').innerText(),/Sesi login kedaluwarsa/);
+     assert.equal(await p.locator('#login').getAttribute('href'),'/api/auth/login');
+    }finally{releaseHealth();}
+    await p.unroute('**/api/me');
+    await p.route('**/api/me',r=>r.fulfill({status:503,json:{error:'Koneksi sementara gagal.'}}));
+    await p.goto(url+'portal.html');
+    await p.getByRole('button',{name:'Coba lagi',exact:true}).waitFor();
+    assert.match(await p.locator('#status').innerText(),/Koneksi sementara gagal/);
+    assert.equal(await p.locator('#login').isVisible(),false);
+    await p.unroute('**/api/me');
+    await p.route('**/api/me',r=>r.fulfill({status:401,json:{error:'Unauthenticated fixture'}}));
+    await p.getByRole('button',{name:'Coba lagi',exact:true}).click();
+    await p.locator('#login').waitFor();
+    assert.deepEqual(errors,[]);
+   }finally{await ctx.close();}
+  }
   for(const role of ['owner','management','worker','seller','customer']){
    const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
