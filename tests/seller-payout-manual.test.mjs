@@ -69,3 +69,15 @@ test('refund before external recording invalidates stale approved amount; simula
   assert.equal((await f.call()).status,503);
  }finally{f.s.close()}
 });
+
+test('opposite payout schema fails before changing any schema object or cash view, both directions',()=>{
+ for(const [first,second] of [['seller-payout-manual','seller-payout-transfer'],['seller-payout-transfer','seller-payout-manual']]){
+  const db=new DatabaseSync(':memory:');try{
+   const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL(name,dir),'utf8'));
+   for(const file of ['seller-rates','seller-program','seller-attribution','seller-commission-review','seller-ledger',first])db.exec(readFileSync(new URL('../v4/candidates/'+file+'.sql',import.meta.url),'utf8'));
+   const snapshot=()=>db.prepare("SELECT type,name,sql FROM sqlite_master ORDER BY type,name").all();const before=snapshot();
+   assert.throws(()=>db.exec(readFileSync(new URL('../v4/candidates/'+second+'.sql',import.meta.url),'utf8')),/seller_payout_consumed_guard.*already exists/);
+   assert.deepEqual(snapshot(),before);
+  }finally{db.close()}
+ }
+});

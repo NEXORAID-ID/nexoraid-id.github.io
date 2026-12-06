@@ -6,11 +6,11 @@ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9
 const validId=x=>typeof x==='string'&&/^\d{17,20}$/.test(x);
 // Only reserved synthetic hostnames; no production domain or arbitrary staging URL.
 export function sellerTransferEnabled(env){
- if(env.SELLER_TRANSFER_SIMULATION_ENABLED!=='true'||!sellerLedgerEnabled(env))return false;
+ if(env.SELLER_TRANSFER_SIMULATION_ENABLED!=='true'||env.SELLER_MANUAL_PAYOUT_ENABLED==='true'||!sellerLedgerEnabled(env))return false;
  try{const u=new URL(env.PUBLIC_ORIGIN);return (u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password&&(u.hostname==='localhost'||u.hostname==='127.0.0.1'||u.hostname.endsWith('.example')||u.hostname.endsWith('.invalid'));}catch{return false;}
 }
 // This endpoint is explicitly for an isolated synthetic database. No bank integration.
-export async function sellerTransferReady(db){try{return await sellerLedgerReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_payout_transfers') OR (type='view' AND name IN ('seller_payout_transfer_ready','seller_payout_transfer_history')) OR (type='trigger' AND name IN ('seller_payout_transfer_guard','seller_payout_transfer_no_update','seller_payout_transfer_no_delete','seller_payout_transfer_consume','seller_payout_consumed_guard'))").first())?.n===8&&(await db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='cash_movements'").first())?.sql.includes('seller_payout_transfers');}catch{return false;}}
+export async function sellerTransferReady(db){try{return await sellerLedgerReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_payout_transfers') OR (type='view' AND name IN ('seller_payout_transfer_ready','seller_payout_transfer_history')) OR (type='trigger' AND name IN ('seller_payout_transfer_guard','seller_payout_transfer_no_update','seller_payout_transfer_no_delete','seller_payout_transfer_consume','seller_payout_consumed_guard'))").first())?.n===8&&(await db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='cash_movements'").first())?.sql.includes('seller_payout_transfers')&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name IN ('seller_payout_receipts','seller_manual_payout_ready','seller_manual_payout_consume')").first())?.n===0;}catch{return false;}}
 export async function sellerTransfer({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
  const own=p==='/api/seller/transfer-simulation',admin=p==='/api/team/seller-transfer-simulation';
  if(!own&&!admin)return null;

@@ -1,5 +1,10 @@
 -- ISOLATED CANDIDATE ONLY. Never apply to production without explicit approval.
 -- A recorded synthetic transfer is distinct from reservation approval.
+-- Install the shared exclusive-mode guard FIRST. A second payout mode fails
+-- before creating tables or replacing cash_movements, even on non-atomic SQL replay.
+CREATE TRIGGER seller_payout_consumed_guard BEFORE INSERT ON seller_payout_consumed
+WHEN NOT EXISTS(SELECT 1 FROM seller_payout_transfers t JOIN seller_payout_intents i ON i.id=t.intent_id WHERE t.intent_id=NEW.intent_id AND i.order_id=NEW.order_id AND t.amount=NEW.amount)
+BEGIN SELECT RAISE(ABORT,'seller_payout_consumed_invalid'); END;
 CREATE TABLE seller_payout_transfers(
  intent_id TEXT PRIMARY KEY REFERENCES seller_payout_intents(id),
  amount INTEGER NOT NULL CHECK(typeof(amount)='integer' AND amount>0),
@@ -31,8 +36,5 @@ CREATE TRIGGER seller_payout_transfer_no_update BEFORE UPDATE ON seller_payout_t
 CREATE TRIGGER seller_payout_transfer_no_delete BEFORE DELETE ON seller_payout_transfers BEGIN SELECT RAISE(ABORT,'seller_transfer_immutable'); END;
 
 -- Persist one consumption marker atomically with the synthetic cash record.
-CREATE TRIGGER seller_payout_consumed_guard BEFORE INSERT ON seller_payout_consumed
-WHEN NOT EXISTS(SELECT 1 FROM seller_payout_transfers t JOIN seller_payout_intents i ON i.id=t.intent_id WHERE t.intent_id=NEW.intent_id AND i.order_id=NEW.order_id AND t.amount=NEW.amount)
-BEGIN SELECT RAISE(ABORT,'seller_payout_consumed_invalid'); END;
 CREATE TRIGGER seller_payout_transfer_consume AFTER INSERT ON seller_payout_transfers
 BEGIN INSERT INTO seller_payout_consumed(order_id,intent_id,amount) SELECT order_id,NEW.intent_id,NEW.amount FROM seller_payout_intents WHERE id=NEW.intent_id; END;

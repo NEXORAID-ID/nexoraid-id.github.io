@@ -210,7 +210,11 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(beforeTransfer.seller_payout_simulated,0);
   assert.ok(beforeTransfer.missing_cost_count>0);
   assert.ok(beforeTransfer.reconciliation_flags.includes('missing_order_cost'));
-  assert.ok(beforeTransfer.reconciliation_flags.includes('held_seller_commission'));
+  assert.ok(!beforeTransfer.reconciliation_flags.includes('held_seller_commission'));
+  assert.equal(beforeTransfer.current_held_journal,0);
+  assert.equal(beforeTransfer.current_available_payable,7450);
+  assert.equal(beforeTransfer.current_reserved_payable,7500);
+  assert.equal(beforeTransfer.current_unpaid_eligible_journal,14950);
   assert.equal(beforeTransfer.net_profit_certified,false);
   assert.equal(beforeTransfer.investor_distribution_authorized,false);
   assert.equal(beforeTransfer.known_margin_before_unrecorded_costs,beforeTransfer.owner_share_before_resale-beforeTransfer.recorded_cost_basis-beforeTransfer.operating_expenses-beforeTransfer.completed_refund_cost-15000+50);
