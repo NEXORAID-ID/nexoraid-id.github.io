@@ -26,7 +26,9 @@ jobs:
           npm run build
           node v4/scripts/prepare.mjs
       - name: Verify seeded financial backup restore and session cleanup
-        run: python3 tests/restore-check.test.py
+        run: |
+          python3 tests/restore-check.test.py
+          python3 tests/verified-backup-rehearsal.test.py
       - name: Rehearse fresh-start configuration preservation in memory
         run: python3 tests/fresh-start.test.py
       - name: Verify offline Fresh Start bundle
