@@ -1,0 +1,31 @@
+-- ISOLATED CANDIDATE ONLY. Never apply to production without explicit approval.
+-- A recorded synthetic transfer is distinct from reservation approval.
+CREATE TABLE seller_payout_transfers(
+ intent_id TEXT PRIMARY KEY REFERENCES seller_payout_intents(id),
+ amount INTEGER NOT NULL CHECK(typeof(amount)='integer' AND amount>0),
+ reference TEXT NOT NULL UNIQUE CHECK(length(trim(reference)) BETWEEN 4 AND 80 AND reference=trim(reference)),
+ actor_id TEXT NOT NULL REFERENCES users(id),
+ created_at INTEGER NOT NULL CHECK(typeof(created_at)='integer' AND created_at>=0)
+);
+CREATE VIEW seller_payout_transfer_ready AS
+ SELECT i.id AS intent_id,i.order_id,i.seller_id,i.amount,d.created_at AS approved_at
+ FROM seller_payout_intents i JOIN seller_payout_decisions d ON d.intent_id=i.id AND d.decision='approved'
+ JOIN seller_earning_status e ON e.order_id=i.order_id AND e.seller_id=i.seller_id
+ WHERE e.held=0 AND e.amount=i.amount AND NOT EXISTS(SELECT 1 FROM seller_payout_transfers t WHERE t.intent_id=i.id);
+CREATE VIEW seller_payout_transfer_history AS
+ SELECT i.id AS intent_id,i.order_id,i.seller_id,t.amount,t.created_at,e.held AS reconciliation_required
+ FROM seller_payout_transfers t JOIN seller_payout_intents i ON i.id=t.intent_id
+ JOIN seller_earning_status e ON e.order_id=i.order_id;
+-- Existing cash guards and closing calculations see the synthetic transfer too.
+DROP VIEW cash_movements;
+CREATE VIEW cash_movements AS
+ SELECT id,kind,delta,reference,event_at FROM cash_order_movements
+ UNION ALL SELECT id,kind,delta,reference,event_at FROM cash_business_movements
+ UNION ALL SELECT 'seller-payout:'||intent_id,'seller:payout',-amount,reference,created_at FROM seller_payout_transfers;
+CREATE TRIGGER seller_payout_transfer_guard BEFORE INSERT ON seller_payout_transfers BEGIN
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM seller_payout_transfer_ready q WHERE q.intent_id=NEW.intent_id AND q.amount=NEW.amount AND NEW.created_at>=q.approved_at) THEN RAISE(ABORT,'seller_transfer_not_eligible') END;
+ SELECT CASE WHEN NEW.created_at<=COALESCE((SELECT MAX(end_at) FROM cash_period_closes),-1) THEN RAISE(ABORT,'cash_period_closed') END;
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM cash_movements WHERE trim(reference)=NEW.reference) THEN RAISE(ABORT,'cash_reference_conflict') END;
+END;
+CREATE TRIGGER seller_payout_transfer_no_update BEFORE UPDATE ON seller_payout_transfers BEGIN SELECT RAISE(ABORT,'seller_transfer_immutable'); END;
+CREATE TRIGGER seller_payout_transfer_no_delete BEFORE DELETE ON seller_payout_transfers BEGIN SELECT RAISE(ABORT,'seller_transfer_immutable'); END;

@@ -7,7 +7,7 @@ const discordId=x=>typeof x==='string'&&/^\d{17,20}$/.test(x);
 const valid=(b,keys)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).every(k=>keys.includes(k));
 const ref=x=>typeof x==='string'&&x.trim().length>=4&&x.trim().length<=120;
 export const sellerLedgerEnabled=env=>env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'&&sellerCommissionReviewEnabled(env);
-async function ready(db){
+export async function sellerLedgerReady(db){
  try{return await sellerCommissionReviewReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name IN ('seller_earning_entries','seller_payout_intents','seller_payout_decisions')) OR (type='view' AND name='seller_earning_status') OR (type='index' AND name='seller_payout_intent_order') OR (type='trigger' AND name IN ('seller_earning_guard','seller_earning_no_update','seller_earning_no_delete','seller_payout_intent_guard','seller_payout_decision_guard','seller_payout_intent_no_update','seller_payout_intent_no_delete','seller_payout_decision_no_update','seller_payout_decision_no_delete'))").first())?.n===14;}catch{return false;}
 }
 async function summary(db,id){
@@ -24,7 +24,7 @@ export async function sellerLedger({p,m,url,user,env,readBody,r,verify=id=>guild
  if(!self&&!admin)return null;
  if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
  if(!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
- const db=env.DB;if(!sellerLedgerEnabled(env)||!await ready(db))return err('Ledger kandidat belum diaktifkan.',503);
+ const db=env.DB;if(!sellerLedgerEnabled(env)||!await sellerLedgerReady(db))return err('Ledger kandidat belum diaktifkan.',503);
  const access=self?await sellerProgramStatus(db,user,env,verify):null;
  if(self&&!access)return err('Hak Seller belum terverifikasi.',403);
  if(m==='GET'){

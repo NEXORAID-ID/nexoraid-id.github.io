@@ -52,7 +52,7 @@ const program=an();program.append(hn('Program Seller'));button(program,'Periksa 
   button(card,'Muat review komisi',()=>load(true));host.append(card);
  }
  if(user.seller_ledger_enabled){
-  const panel=an();panel.append(hn('Ledger Seller — kandidat'),pn('Bukan saldo produksi atau pencairan uang.'));
+  const panel=an();panel.append(hn('Ledger Seller — kandidat'),pn('Bukan saldo produksi atau pencairan uang. Reservasi mencakup reservasi yang telah dicatat dalam simulasi transfer, jika diaktifkan.'));
   const body=an();panel.append(body);let cursor='',busy=false;
   async function read(reset=true){if(busy)return;busy=true;try{
    const d=await api('seller/ledger'+(!reset&&cursor?'?after='+encodeURIComponent(cursor):''));
@@ -63,14 +63,15 @@ const program=an();program.append(hn('Program Seller'));button(program,'Periksa 
     if(!x.held&&!x.reserved&&x.amount>0)button(row,'Ajukan reservasi kandidat',async()=>{if(!confirm('Ajukan reservasi pengujian, bukan transfer uang?'))return;await api('seller/ledger',{order_id:x.order_id,confirmed:true});await read();});body.append(row);}
    cursor=d.next||'';if(cursor){const more=an();more.dataset.ledgerMore='true';button(more,'Berikutnya',()=>read(false));body.append(more);}
   }finally{busy=false;}}
-  button(panel,'Muat statistik dan ledger',()=>read());host.append(panel);
+  button(panel,'Muat statistik dan ledger',()=>read());if(user.seller_transfer_simulation_enabled)button(panel,'Lihat histori simulasi pencairan',async()=>{const d=await api('seller/transfer-simulation');if(sessionInvalid()||!panel.isConnected)return;body.replaceChildren(pn('Simulasi tercatat: '+money(d.summary.simulated_paid)),pn('Perlu rekonsiliasi: '+money(d.summary.reconciliation_exposure)),...d.items.map(x=>pn(x.order_id+' · '+money(x.amount)+(x.reconciliation_required?' · Ditahan untuk rekonsiliasi':''))));if(d.next)body.append(pn('Histori ditampilkan hingga 50 entri; ringkasan mencakup seluruh entri.'));});host.append(panel);
  }
 
 }
 
-export function renderOwnerSellerLedger({host,api,fields,button,money,hn,pn,an,businessView}){
+export function renderOwnerSellerLedger({host,api,fields,button,money,hn,pn,an,businessView,transferSimulationEnabled=false}){
  const panel=an();panel.append(hn('Ledger & reservasi Seller — kandidat'),pn('Review dan reservasi terisolasi. Tidak ada transfer, saldo kas atau payout produksi.'));
  host.append(panel);
+ if(transferSimulationEnabled){fields(panel,'Catat transfer sintetis (bukan uang asli)',[{key:'intent_id',label:'ID reservasi disetujui',max:36},{key:'reference',label:'Referensi transfer fixture',max:80}],async b=>{if(!confirm('Hanya database pengujian. Tidak ada transfer uang asli. Lanjutkan?'))return;await api('team/seller-transfer-simulation',{...b,confirmed:true,simulation_only:true});await businessView();});fields(panel,'Rekonsiliasi transfer simulasi',[{key:'seller_id',label:'Discord ID Seller',max:20}],async b=>{const d=await api('team/seller-transfer-simulation?seller_id='+encodeURIComponent(b.seller_id));panel.append(pn('Simulasi tercatat: '+money(d.summary.simulated_paid)),pn('Perlu rekonsiliasi: '+money(d.summary.reconciliation_exposure)),...d.items.map(x=>pn(x.order_id+' · '+money(x.amount)+(x.reconciliation_required?' · Perlu review':''))));});}
  fields(panel,'Catat jurnal kandidat',[{key:'order_id',label:'ID order yang sudah ditinjau',max:36},{key:'reference',label:'Referensi Owner',max:120}],async b=>{if(!confirm('Catat komisi kandidat saja?'))return;await api('team/seller-ledger',{...b,action:'record',confirmed:true});await businessView();});
  fields(panel,'Lihat ledger Seller',[{key:'seller_id',label:'Discord ID Seller',max:20}],async b=>{
   const area=an();panel.append(area);let cursor='',busy=false;

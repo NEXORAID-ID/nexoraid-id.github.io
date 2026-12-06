@@ -14,13 +14,13 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
  const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
  const time=Math.floor(Date.now()/1000),cookies={};
  const seller='123456789012345678';
- for(const name of ['seller-rates.sql','seller-program.sql','seller-attribution.sql','seller-commission-review.sql','seller-ledger.sql'])sql.exec(await readFile(new URL('../v4/candidates/'+name,import.meta.url),'utf8'));
+ for(const name of ['seller-rates.sql','seller-program.sql','seller-attribution.sql','seller-commission-review.sql','seller-ledger.sql','seller-payout-transfer.sql'])sql.exec(await readFile(new URL('../v4/candidates/'+name,import.meta.url),'utf8'));
  try{
   for(const id of [owner,a,b,customer,management,additional,roleOwner,seller]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':id===seller?'seller':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
   sql.prepare('INSERT INTO management_grants VALUES(?,?)').run(management,1);
   for(const id of [a,b])sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,1,time);
   let roleGranted=true;
-  const env={DB:db,SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,NEXORAID_BOT_API_KEY:'a'.repeat(64),DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:id===management?['1503411734885568653']:id===seller?['1553279763223814204']:[]});}};
+  const env={DB:db,SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',SELLER_TRANSFER_SIMULATION_ENABLED:'true',PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,NEXORAID_BOT_API_KEY:'a'.repeat(64),DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:id===management?['1503411734885568653']:id===seller?['1553279763223814204']:[]});}};
   const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
   const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
   const id=await create('direct-payment-first-001');
@@ -58,6 +58,7 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(sql.prepare('SELECT state FROM order_finance WHERE order_id=?').get(id).state,'paid');
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM payment_claims WHERE order_id=?').get(id).n,0);
   const id2=await create('direct-payment-first-002');
+  assert.equal((await call(owner,'team/seller-attributions',{...attribution,order_id:id2})).status,200);
   const link=(order,n)=>{const channel='666666666666666666';sql.prepare('INSERT INTO order_ticket_links(order_id,customer_id,guild_id,channel_id,ticket_id,linked_at) VALUES(?,?,?,?,?,?)').run(order,customer,guild,channel,'0001',time);sql.prepare('UPDATE web_ticket_outbox SET channel_id=?,message_id=?,delivered_at=? WHERE order_id=?').run(channel,'77777777777777777'+n,time,order);};
   link(id,1);link(id2,2);
   const dispatch=()=>dispatchAvailableOrder(db,{now:time,owner,verifyWorker:async()=>true});
@@ -124,9 +125,9 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(owner,'team/seller-commission-review',review)).status,200);
   assert.equal((await call(owner,'team/seller-commission-review',review)).status,409);
   const personal=await(await call(seller,'seller/commission-review')).json();
-  assert.equal(personal.payout_enabled,false);assert.equal(personal.items.length,1);
-  assert.equal(personal.items[0].reviewed_commission,7500);
-  assert.equal(personal.items[0].review_state,'reviewed_not_payable');
+  assert.equal(personal.payout_enabled,false);assert.equal(personal.items.length,2);
+  const ownReviewed=personal.items.find(x=>x.order_id===id);assert.equal(ownReviewed.reviewed_commission,7500);
+  assert.equal(ownReviewed.review_state,'reviewed_not_payable');
   for(const key of ['customer_id','seller_id','actor_id','reference'])assert.equal(personal.items[0][key],undefined);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:commission_reviewed' AND target_id=?").get(id).n,1);
   assert.throws(()=>sql.exec('UPDATE seller_commission_reviews SET commission=0'),/seller_commission_review_immutable/);
@@ -134,8 +135,8 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM payout_requests WHERE worker_id=?').get(seller).n,0);
   const cashBefore=sql.prepare('SELECT COUNT(*) n,COALESCE(SUM(delta),0) net FROM cash_movements').get();
   const ledger=async()=>await (await call(seller,'seller/ledger')).json();
-  assert.equal((await ledger()).sales.completed_paid_orders,1);
-  assert.equal((await ledger()).sales.completed_paid_base,150000);
+  assert.equal((await ledger()).sales.completed_paid_orders,2);
+  assert.equal((await ledger()).sales.completed_paid_base,300000);
   assert.equal((await call(owner,'team/seller-ledger',{...earning,amount:999999})).status,400);
   assert.equal((await call(owner,'team/seller-ledger',earning)).status,200);
   assert.equal((await call(owner,'team/seller-ledger',earning)).status,409);
@@ -165,13 +166,47 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   // Actual synthetic refund is a real API transition, not a fake hold flag.
   assert.equal((await call(owner,'workspace/orders/'+id+'/completed-refund',{amount:1000,reference:'synthetic-seller-refund-01',reason:'Customer agreed synthetic refund',owner_bears_cost:true})).status,200);
   data=await ledger();assert.equal(data.ledger.held,7500);assert.equal(data.ledger.reserved,0);assert.equal(data.ledger.unreserved,0);
-  assert.equal(data.sales.refund_review_orders,1);assert.equal(data.sales.completed_paid_orders,0);
+  assert.equal(data.sales.refund_review_orders,1);assert.equal(data.sales.completed_paid_orders,1);
   assert.equal(data.items[0].held,1);assert.equal(data.items[0].intent_state,'approved');
   assert.equal((await call(seller,'seller/ledger',request)).status,409);
   assert.equal((await call(owner,'team/seller-ledger',earning)).status,409);
   assert.equal((await (await call(owner,'team/seller-commission-review?order_id='+id)).json()).item.review_state,'refund_hold');
   assert.equal(sql.prepare('SELECT amount FROM seller_earning_entries WHERE order_id=?').get(id).amount,7500);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,cashBefore.net-1000);
+  const transferRoute='team/seller-transfer-simulation',selfTransfer='seller/transfer-simulation';
+  const sim={intent_id:secondIntent,reference:'fixture-seller-transfer-01',confirmed:true,simulation_only:true};
+  assert.equal((await call(owner,transferRoute,sim)).status,409); // refund before transfer blocks approved intent
+  assert.equal((await call(seller,transferRoute,sim)).status,403);
+  assert.equal((await call(customer,selfTransfer)).status,403);
+  assert.equal((await call(owner,'team/seller-commission-review',{...review,order_id:id2})).status,200);
+  assert.equal((await call(owner,'team/seller-ledger',{...earning,order_id:id2})).status,200);
+  assert.equal((await call(seller,'seller/ledger',{order_id:id2,confirmed:true})).status,200);
+  const intent2=(await ledger()).items.find(x=>x.order_id===id2).intent_id;
+  const payload={...sim,intent_id:intent2};
+  assert.equal((await call(owner,transferRoute,payload)).status,409); // not approved
+  assert.equal((await call(owner,'team/seller-ledger',{...approve,intent_id:intent2})).status,200);
+  assert.equal((await call(owner,transferRoute,{...payload,simulation_only:false})).status,400);
+  assert.equal((await call(owner,transferRoute,{...payload,amount:99999})).status,400);
+  assert.equal((await call(owner,transferRoute,{...payload,reference:'actual-bank-reference-1'})).status,409);
+  const prior=sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net;
+  assert.equal((await call(owner,transferRoute,payload)).status,200);
+  assert.equal((await call(owner,transferRoute,payload)).status,409);
+  assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-7500);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM cash_movements WHERE kind='seller:payout'").get().n,1);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:payout_simulated'").get().n,1);
+  assert.throws(()=>sql.exec('UPDATE seller_payout_transfers SET amount=1'),/seller_transfer_immutable/);
+  assert.throws(()=>sql.exec('DELETE FROM seller_payout_transfers'),/seller_transfer_immutable/);
+  let history=await(await call(seller,selfTransfer)).json();
+  assert.equal(history.summary.simulated_paid,7500);assert.equal(history.summary.reconciliation_exposure,0);assert.equal(history.real_transfer_enabled,false);
+  for(const k of ['reference','actor_id','seller_id','customer_id'])assert.equal(history.items[0][k],undefined);
+  assert.equal((await call(owner,'workspace/orders/'+id2+'/completed-refund',{amount:1000,reference:payload.reference,reason:'Synthetic duplicate cross ledger reference',owner_bears_cost:true})).status,409);
+  assert.equal((await call(owner,'workspace/orders/'+id2+'/completed-refund',{amount:1000,reference:'synthetic-refund-after-transfer',reason:'Customer agreed synthetic refund',owner_bears_cost:true})).status,200);
+  history=await(await call(seller,selfTransfer)).json();
+  assert.equal(history.summary.simulated_paid,7500);assert.equal(history.summary.reconciliation_exposure,7500);assert.equal(history.items[0].reconciliation_required,1);
+  assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-8500);
+  assert.equal((await call(seller,'seller/ledger',{order_id:id2,confirmed:true})).status,409);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM payout_requests WHERE worker_id=?').get(seller).n,0);
+
 
 
   assert.equal((await dispatch()).assigned,true);assert.ok([a,b].includes(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(queued.id).assigned_to));
