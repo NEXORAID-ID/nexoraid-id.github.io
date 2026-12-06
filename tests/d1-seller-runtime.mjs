@@ -78,6 +78,7 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  eq(transfers.map(x=>x.status).sort().join(','),'200,409','Seller D1 concurrent transfer exactly once');
  eq((await db.prepare('SELECT COALESCE(SUM(delta),0) n FROM cash_movements').first()).n,cash-second.intent_amount,'Seller D1 cash moves once');
  eq((await db.prepare('SELECT amount FROM seller_payout_consumed WHERE order_id=?').bind(id).first()).amount,second.intent_amount,'Seller D1 consumed marker');
+ if(manual)eq((await get()).display_state,'manual_paid','Manual D1 reduced approved payout before later refund');
  const flag=manual?'SELLER_MANUAL_PAYOUT_ENABLED':'SELLER_TRANSFER_SIMULATION_ENABLED';env[flag]='false';
  eq((await call(sellerToken,'seller/ledger',request)).status,409,'Seller D1 flag off does not reopen payout');
  env[flag]='true';
@@ -85,7 +86,7 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  const history=await(await call(sellerToken,manual?'seller/payout-receipts':'seller/transfer-simulation')).json();
  if(manual){
   eq(history.manual_attestation_only,true,'Manual D1 no bank integration');
-  eq((await get()).display_state,'manual_paid','Manual D1 recorded status');
+  eq((await get()).display_state,'manual_paid_adjusted','Manual D1 post-payout refund requires reconciliation');
  }
  eq(history.summary.reconciliation_exposure,second.intent_amount-Math.floor(((base-4001)*500+5000)/10000),'Seller D1 exact overpaid exposure');
  eq((await call(sellerToken,'seller/ledger',request)).status,409,'Seller D1 no payout after consumption');
