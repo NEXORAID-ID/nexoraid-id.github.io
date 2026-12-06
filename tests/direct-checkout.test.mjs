@@ -175,7 +175,7 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   data=await ledger();assert.equal(data.ledger.held,7500);assert.equal(data.ledger.reserved,0);assert.equal(data.ledger.unreserved,0);
   assert.equal(data.sales.refund_review_orders,1);assert.equal(data.sales.completed_paid_orders,1);
   assert.equal(data.items[0].held,1);assert.equal(data.items[0].intent_state,'approved');
-  assert.equal((await call(seller,'seller/ledger',request)).status,409);
+  assert.equal(data.items[0].payable_amount,7450);assert.equal(data.items[0].current_reserved,0);assert.equal(data.items[0].display_state,'refund_reapproval');
   assert.equal((await call(owner,'team/seller-ledger',earning)).status,409);
   assert.equal((await (await call(owner,'team/seller-commission-review?order_id='+id)).json()).item.review_state,'refund_hold');
   assert.equal(sql.prepare('SELECT amount FROM seller_earning_entries WHERE order_id=?').get(id).amount,7500);
@@ -270,9 +270,23 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(afterRefund.investor_distribution_authorized,false);
   assert.equal((await call(seller,'seller/ledger',{order_id:id2,confirmed:true})).status,409);
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM payout_requests WHERE worker_id=?').get(seller).n,0);
-
-
-
+  // The first approved amount is stale after its refund. Re-request the exact
+  // retained amount, require fresh Owner approval, and consume only once.
+  assert.equal((await call(seller,'seller/ledger',request)).status,200);
+  assert.equal((await call(seller,'seller/ledger',request)).status,409);
+  const reduced=(await ledger()).items.find(x=>x.order_id===id);
+  assert.equal(reduced.intent_amount,7450);assert.equal(reduced.current_reserved,1);assert.notEqual(reduced.intent_id,secondIntent);
+  const reducedTransfer={...sim,intent_id:reduced.intent_id,reference:'fixture-reduced-transfer'};
+  assert.equal((await call(owner,transferRoute,reducedTransfer)).status,409);
+  assert.equal((await call(owner,'team/seller-ledger',{...approve,intent_id:reduced.intent_id})).status,200);
+  assert.equal((await call(owner,transferRoute,reducedTransfer)).status,200);
+  assert.equal((await call(owner,transferRoute,reducedTransfer)).status,409);
+  env.SELLER_TRANSFER_SIMULATION_ENABLED='false';
+  assert.equal((await call(seller,'seller/ledger',request)).status,409);
+  env.SELLER_TRANSFER_SIMULATION_ENABLED='true';
+  assert.equal(sql.prepare('SELECT amount FROM seller_payout_consumed WHERE order_id=?').get(id).amount,7450);
+  assert.throws(()=>sql.exec('DELETE FROM seller_payout_consumed'),/seller_payout_immutable/);
+  assert.equal((await call(owner,transferRoute,sim)).status,409);
   assert.equal((await dispatch()).assigned,true);assert.ok([a,b].includes(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(queued.id).assigned_to));
   // On-demand supplier products must not create a payable automatic invoice.
   const preorder=await call(c2,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'supplier-preorder-001'});

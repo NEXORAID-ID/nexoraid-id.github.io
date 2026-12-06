@@ -10,8 +10,8 @@ CREATE TABLE seller_payout_transfers(
 CREATE VIEW seller_payout_transfer_ready AS
  SELECT i.id AS intent_id,i.order_id,i.seller_id,i.amount,d.created_at AS approved_at
  FROM seller_payout_intents i JOIN seller_payout_decisions d ON d.intent_id=i.id AND d.decision='approved'
- JOIN seller_earning_status e ON e.order_id=i.order_id AND e.seller_id=i.seller_id
- WHERE e.held=0 AND e.amount=i.amount AND NOT EXISTS(SELECT 1 FROM seller_payout_transfers t WHERE t.intent_id=i.id);
+ JOIN seller_payout_balance e ON e.order_id=i.order_id AND e.seller_id=i.seller_id
+ WHERE e.payable_amount=i.amount AND e.payable_amount>0 AND NOT EXISTS(SELECT 1 FROM seller_payout_transfers t WHERE t.intent_id=i.id);
 CREATE VIEW seller_payout_transfer_history AS
  SELECT i.id AS intent_id,i.order_id,i.seller_id,t.amount,t.created_at,e.held AS reconciliation_required,MAX(0,t.amount-e.net_commission) AS overpaid_amount
  FROM seller_payout_transfers t JOIN seller_payout_intents i ON i.id=t.intent_id
@@ -29,3 +29,10 @@ CREATE TRIGGER seller_payout_transfer_guard BEFORE INSERT ON seller_payout_trans
 END;
 CREATE TRIGGER seller_payout_transfer_no_update BEFORE UPDATE ON seller_payout_transfers BEGIN SELECT RAISE(ABORT,'seller_transfer_immutable'); END;
 CREATE TRIGGER seller_payout_transfer_no_delete BEFORE DELETE ON seller_payout_transfers BEGIN SELECT RAISE(ABORT,'seller_transfer_immutable'); END;
+
+-- Persist one consumption marker atomically with the synthetic cash record.
+CREATE TRIGGER seller_payout_consumed_guard BEFORE INSERT ON seller_payout_consumed
+WHEN NOT EXISTS(SELECT 1 FROM seller_payout_transfers t JOIN seller_payout_intents i ON i.id=t.intent_id WHERE t.intent_id=NEW.intent_id AND i.order_id=NEW.order_id AND t.amount=NEW.amount)
+BEGIN SELECT RAISE(ABORT,'seller_payout_consumed_invalid'); END;
+CREATE TRIGGER seller_payout_transfer_consume AFTER INSERT ON seller_payout_transfers
+BEGIN INSERT INTO seller_payout_consumed(order_id,intent_id,amount) SELECT order_id,NEW.intent_id,NEW.amount FROM seller_payout_intents WHERE id=NEW.intent_id; END;
