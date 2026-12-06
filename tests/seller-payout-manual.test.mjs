@@ -91,6 +91,7 @@ test('seller ledger distinguishes current liability, zero entitlement, refund re
  assert.equal(sellerLedgerDisplayState({...row,facts_valid:0,payable_amount:0},mode),'held_unpaid');
  assert.equal(sellerLedgerDisplayState({...row,consumed:1,consumed_amount:5000,payable_amount:0},mode),'manual_paid_adjusted');
  assert.equal(sellerLedgerDisplayState({...row,consumed:1,consumed_amount:4950,payable_amount:0},mode),'manual_paid');
+ for(const invalid of [{facts_valid:0},{net_commission:5000},{net_commission:null},{net_commission:-1},{consumed_amount:0},{consumed_amount:-1}])assert.equal(sellerLedgerDisplayState({...row,consumed:1,consumed_amount:4950,payable_amount:0,...invalid},mode),'consumed_review');
  assert.equal(sellerLedgerDisplayState({...row,consumed:1,payable_amount:0},mode),'consumed_review');
  assert.equal(sellerLedgerDisplayState({...row,consumed:1,payable_amount:0},{manual:false}),'consumed_review');
 });

@@ -19,7 +19,10 @@ async function transferProjection(db){
 }
 export function sellerLedgerDisplayState(x,mode){
  if(x.consumed){
-  if(mode.manual)return !Number.isSafeInteger(x.consumed_amount)?'consumed_review':x.net_commission<x.consumed_amount?'manual_paid_adjusted':'manual_paid';
+  if(mode.manual){
+   if(x.facts_valid!==1||!Number.isSafeInteger(x.consumed_amount)||x.consumed_amount<=0||!Number.isSafeInteger(x.net_commission)||x.net_commission<0||x.net_commission>x.consumed_amount)return 'consumed_review';
+   return x.net_commission<x.consumed_amount?'manual_paid_adjusted':'manual_paid';
+  }
   if(x.simulated_transferred)return x.held?'simulated_paid_hold':'simulated_paid';
   return 'consumed_review';
  }
