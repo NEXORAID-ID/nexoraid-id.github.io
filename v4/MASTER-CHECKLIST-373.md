@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 336 T, 37 B, 0 C, 0 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 337 T, 36 B, 0 C, 0 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -85,7 +85,7 @@ Source navigation: web: v4/customer.mjs, v4/shared-cart.mjs, v4/operations.mjs, 
 | C16 | Biaya layanan Rp500 per invoice | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: one selected invoice carries exactly one fee; service amounts remain separate. Isolated scope only. |
 | C17 | Invoice otomatis | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment. Isolated scope only. |
 | C18 | Nomor invoice unik | T | Web 5a1b63e / CI 47609862778; tests/checkout-fee-invoice.test.mjs #96 one invoice fee anchor; tests/direct-checkout.test.mjs #151 immutable invoice and exactly-once issuance. Web 5a1b63e / D1 CI 47609862757: one invoice only; display-number format still to be checked. |
-| C19 | QRIS static resmi | B | Verify actual official QRIS and transfer UAT; no real transfer performed. |
+| C19 | QRIS static resmi | T | Owner supplied official static Shopee QRIS 2026-12-06; locally decoded EMV tag 01=11, merchant NEXORAID STORE, NMID ID1026637062856, currency 360, CRC16 5F17 verified; all 3249 modules match assets/nexoraid-qris.svg blob f9cedd5711afb041389f68a2a80fc35598a962ae exactly. Portal uses same asset; new asset integrity regression pending CI. No actual transfer; K32 remains B. |
 | C20 | Upload bukti pembayaran | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy. Synthetic Discord/payment only. |
 | C21 | Penyimpanan bukti privat | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Attachment acceptance passed: invalid PNG rejection, payment/work browser upload/download, byte integrity and five-role privacy. Synthetic Discord/payment only. |
 | C22 | Validasi nominal pembayaran | T | v4/operations.mjs; website CI 47552637881 (330/330): receipt cap protects installments and malformed refund history. Isolated scope. |
@@ -438,7 +438,7 @@ Source navigation: web: tests/browser.mjs, tests/portal-backend-e2e.mjs, tests/d
 | K29 | Actual Discord OAuth UAT | B | Live UAT pending. |
 | K30 | Actual nonmember checkout UAT | B | Live UAT pending. |
 | K31 | Actual Discord role matrix UAT | B | Live UAT pending. |
-| K32 | Actual QRIS verification UAT | B | Actual QRIS verification pending. |
+| K32 | Actual QRIS verification UAT | B | Owner-confirmed static QR and identical website asset verified (C19). Actual transfer, actual settlement readback and Owner invoice verification not performed. |
 | K33 | Actual auto-ticket UAT | B | Live Discord UAT pending. |
 | K34 | Actual assignment ON OFF UAT | B | Live assignment UAT pending. |
 | K35 | Actual ticket close reopen delete UAT | B | Live closure UAT pending. |
@@ -494,3 +494,7 @@ Exact baseline web `aa606bed47d2310d37f7e19e194af51fb259d556`, bot `f98e1aa9bd65
 Exact tested web `efb7a9114c290b2280fe4dedb3c8cbd1f64f4b94`: [source/browser/security](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47610886456) 351/351, [D1](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47610886521) 115/115, candidate deploy skipped. Prior web d4cf0c5 failed because archive fixture omitted service_id binding; fixed fixture without relaxing schema or assertions. Bot 2c88bf3 [CI](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47610795947) and [cross-repo](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47610795956) passed with web d4cf0c5; re-pin to latest website before final acceptance. All 336 non-blocked criteria now have related isolated evidence, not exhaustive acceptance. Inspected explicit test locations added for 26 rows; K02/K03 still blocked pending complete per-requirement acceptance. Railway read-only provider observation: 1/1 running, 500 MB live volume, no staged work; list-service-backups returned no registered volume backups and no schedules. This is not proof of absent external encrypted backups; J16/J19/K41 remain blocked. No changes to production.
 
 See [FINAL-BLOCKER-EXECUTION.md](FINAL-BLOCKER-EXECUTION.md) for the remaining dependency order and exact evidence requirements.
+
+## Owner QRIS verification — 2026-12-06 WIB
+
+Owner supplied the official static QRIS image in chat. The image was decoded locally using OpenCV and its EMV CRC16-CCITT was independently checked. Merchant identity and the entire 57×57 QR matrix exactly match the existing website SVG (zero differing modules). No new payment destination, QR payload, production setting, or financial transaction was introduced. Added regression pinning the verified asset bytes. C19 moves to T on direct evidence; K32 actual payment UAT remains B. 337 T / 36 B / 0 C / 0 U. New-head CI pending.
