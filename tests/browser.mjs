@@ -35,7 +35,7 @@ try{
 
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(url+'index.html');await page.locator('#homeSearchInput').waitFor({timeout:10000});assert.equal(await page.locator('#navMenu > a').count(),6);assert.deepEqual(errors,[]);assert.equal(await page.locator('#featuredServices [data-compare]').count(),0);assert.equal(await page.locator('.ticker-track a').count(),4);assert.equal(await page.locator('#copyDialog').isVisible(),false);
+  await page.goto(url+'index.html');await page.locator('#homeSearchInput').waitFor({timeout:10000});assert.equal(await page.locator('#navMenu > a').count(),6);assert.deepEqual(errors,[]);assert.equal(await page.locator('#featuredServices [data-compare]').count(),0);assert.equal(await page.locator('.ticker-track a').count(),4);assert.equal(await page.locator('#copyDialog').isVisible(),false);assert.deepEqual(await page.locator('#showcaseSection .showcase-card').evaluateAll(els=>els.map(el=>el.getAttribute('href'))),await page.locator('#featuredServices h3 a').evaluateAll(els=>els.map(el=>el.getAttribute('href'))));assert.ok((await page.locator('.directory-copy small').allTextContents()).every(s=>!/^0\d/.test(s)));assert.match(await page.locator('.home-price-note').innerText(),/Rp500/);
   await page.locator('#homeSearchInput').fill('OptiWindows');await page.locator('#homeSearchResults [data-suggestion]').first().waitFor();assert.match(await page.locator('#homeSearchResults').innerText(),/OptiWindows/i);await page.keyboard.press('Escape');
   await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');assert.ok(await page.locator('#accountNav').isVisible());assert.equal(await page.locator('#accountNav').getAttribute('href'),'https://nexoraid-v4.nexoraid.workers.dev/portal.html');await page.keyboard.press('Escape');
   await page.goto(url+'login.html');assert.ok(await page.locator('#login').isVisible());assert.equal(await page.locator('#login').getAttribute('href'),'https://nexoraid-v4.nexoraid.workers.dev/api/auth/login');assert.deepEqual(await page.locator('.role-grid strong').allTextContents(),['Pelanggan','Penjoki','Manajemen','Pemilik','Penjual']);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -325,7 +325,7 @@ try{
      await shortPage.locator('html.nav-ready').waitFor({state:'attached',timeout:2000});
      await shortPage.waitForFunction(()=>document.querySelector('#accountNav')?.textContent==='Masuk / Dasbor',null,{timeout:2000});
      assert.equal(accountSeen,true);
-     assert.equal(await shortPage.locator('#featuredServices article').count(),3);
+     assert.equal(await shortPage.locator('#featuredServices article').count(),4);
     }finally{releaseCatalog();}
     await shortPage.unroute('**/api/catalog');await shortPage.unroute('**/api/me');
     for(const origin of [fixtureOrigin,MARKETPLACE_ORIGIN]){
@@ -340,6 +340,8 @@ try{
         }else assert.equal(await dock.count(),0,'legacy origin must not mount Worker dock');
         await shortPage.locator('#navToggle').click();
         const menu=shortPage.locator('#navMenu');
+        assert.equal(await menu.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(11, 22, 39)');
+        if(origin===MARKETPLACE_ORIGIN&&width<=760)assert.equal(await dock.isVisible(),false,'dock hidden while navigation open');
         assert.ok(await menu.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'menu outside viewport '+width);
         await shortPage.locator('#accountNav').scrollIntoViewIfNeeded();
         assert.ok(await shortPage.locator('#accountNav').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'account CTA unreachable '+width);
@@ -354,7 +356,7 @@ try{
     }
   }finally{await shortScreen.close();}
   const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const staticPage=await noJS.newPage();
-  await staticPage.goto(url+'index.html');assert.equal(await staticPage.locator('#featuredServices article').count(),3);assert.equal(await staticPage.locator('.ticker-track a').count(),4);assert.ok(await staticPage.locator('#featuredServices .service-price strong').first().isVisible());assert.equal(await staticPage.locator('#copyDialog').isVisible(),false);assert.equal(await staticPage.locator('#featuredServices a').first().getAttribute('href'),'layanan-gta-nexo-spark.html');assert.ok(await staticPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await staticPage.goto(url+'index.html');assert.equal(await staticPage.locator('#featuredServices article').count(),4);assert.equal(await staticPage.locator('.ticker-track a').count(),4);assert.ok(await staticPage.locator('#featuredServices .service-price strong').first().isVisible());assert.equal(await staticPage.locator('#copyDialog').isVisible(),false);assert.equal(await staticPage.locator('#featuredServices a').first().getAttribute('href'),'layanan-gta-nexo-spark.html');assert.ok(await staticPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await staticPage.goto(url+'faq.html');assert.match(await staticPage.locator('main').textContent(),/QRIS resmi/);
   await staticPage.goto(url+'kebijakan.html');assert.match(await staticPage.locator('main').textContent(),/riwayat transaksi server/);
   await staticPage.goto(url+'layanan.html');assert.equal(await staticPage.locator('.static-catalog li').count(),services.length);

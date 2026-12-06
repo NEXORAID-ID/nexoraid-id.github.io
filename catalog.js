@@ -4,6 +4,7 @@ export const categories = {
 };
 
 export const PAGE_SIZE = 9;
+export const HOME_FEATURED_IDS=Object.freeze(['gta-nexo-spark','akun-game-premium','windows-license','custom-rom']);
 // The original 22 heist SKUs predate parent_id. Keep their IDs and prices intact.
 export function catalogParentId(service){return service.parent_id||(/^gta-heist-(login|mabar)-(1|5|10|20|30|40|50|80|100|120|150)$/.test(service.id)?'gta-heist':null);}
 // Navigation-only taxonomy derived from existing canonical IDs; never changes price or order eligibility.

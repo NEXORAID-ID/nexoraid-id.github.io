@@ -28,3 +28,7 @@
 @media(max-width:760px){
   .marketplace-mobile-ready .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
 }
+
+/* Keep the expanded mobile navigation opaque and prevent a competing dock. */
+@media(max-width:900px){html.menu-open .site-header{background:#0b1627;backdrop-filter:none}html.nav-ready .nav.open{background:#0b1627}html.menu-open .marketplace-mobile-nav{visibility:hidden;pointer-events:none}}
+.showcase-disclaimer a{text-decoration:underline;text-underline-offset:3px}

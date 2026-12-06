@@ -1,6 +1,6 @@
 import { CONFIG, services as baselineServices } from './services-data.js';
 import { getLiveCatalog } from './live-catalog.js';
-import { categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
+import { HOME_FEATURED_IDS, categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 const cataloguePromise=getLiveCatalog(baselineServices,location);
 let toastTimer;
@@ -31,12 +31,14 @@ function icon(category) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[category] || icons.gaming}</svg>`;
 }
 function serviceCard(service, index = 0, compareEnabled = false) {
+  const priceType=pricingInfo(service.price).type,requestPrice=priceType==='quote';
+  const priceLabel=({fixed:'Harga layanan',range:'Kisaran harga',starting:'Harga mulai',quote:'Minta penawaran'})[priceType];
   return `<article class="service-card reveal" style="--delay:${index % 3 * 60}ms">
     <div class="service-top"><div class="service-icon">${icon(service.category)}</div><span class="service-badge">${esc(categories[service.category])}</span></div>${productImageHTML(service)}
     <h3><a href="${serviceHref(service.id)}">${esc(service.name)}</a></h3><p>${esc(service.desc)}</p>
-    <div class="service-price"><small>${service.price === 'Sesuai Request' ? 'Harga sesuai kebutuhan' : 'Harga layanan'}</small><strong>${esc(service.price)}</strong>${stockLabel(service)?`<small>${esc(stockLabel(service))}</small>`:''}</div>
-    <div class="service-actions"><a class="text-link" href="${serviceHref(service.id)}" aria-label="Lihat detail ${esc(service.name)}">Lihat detail ↗</a>${service.orderable===false||stockBlocked(service)?'':`<a class="btn btn-primary btn-sm" href="${serviceHref(service.id)}#pesan" aria-label="Pesan ${esc(service.name)}">Pesan ↗</a>`}</div>
-    <div class="card-tools"><button type="button" class="compare-add" data-favorite="${esc(service.id)}" aria-pressed="${favorites.includes(service.id)}">${favorites.includes(service.id)?'♥ Tersimpan':'♡ Favorit'}</button>${service.orderable===false||stockBlocked(service)||service.id==='gta-heist'||baselineServices.some(s=>s.parent_id===service.id)?'':`<button type="button" class="compare-add" data-basket="${esc(service.id)}">+ Keranjang</button>`}</div>${compareEnabled ? `<button type="button" class="compare-add" data-compare="${esc(service.id)}" aria-pressed="false">+ Bandingkan</button>` : ''}</article>`;
+    <div class="service-price"><small>${priceLabel}</small><strong>${esc(service.price)}</strong>${stockLabel(service)?`<small>${esc(stockLabel(service))}</small>`:''}</div>
+    <div class="service-actions"><a class="text-link" href="${serviceHref(service.id)}" aria-label="Lihat detail ${esc(service.name)}">Lihat detail ↗</a>${service.orderable===false||stockBlocked(service)?'':`<a class="btn btn-primary btn-sm" href="${serviceHref(service.id)}#pesan" aria-label="${requestPrice?'Ajukan penawaran':'Pesan'} ${esc(service.name)}">${requestPrice?'Minta penawaran':'Pesan'} →</a>`}</div>
+    <div class="card-tools"><button type="button" class="compare-add" data-favorite="${esc(service.id)}" aria-pressed="${favorites.includes(service.id)}">${favorites.includes(service.id)?'♥ Tersimpan':'♡ Favorit'}</button>${service.orderable===false||stockBlocked(service)||service.id==='gta-heist'||baselineServices.some(s=>s.parent_id===service.id)?'':`<button type="button" class="compare-add" data-basket="${esc(service.id)}"${requestPrice?' aria-label="Tambahkan permintaan penawaran '+esc(service.name)+' ke keranjang"':''}>${requestPrice?'+ Request':'+ Keranjang'}</button>`}</div>${compareEnabled ? `<button type="button" class="compare-add" data-compare="${esc(service.id)}" aria-pressed="false">+ Bandingkan</button>` : ''}</article>`;
 }
 
 // Progressive enhancement: content remains visible without JavaScript.
@@ -57,9 +59,10 @@ $$('[data-year]').forEach(element => { element.textContent = new Date().getFullY
 if(!location.pathname.endsWith('/kontak.html')) $$('[data-discord-link]').forEach(link=>{link.href='kontak.html';link.removeAttribute('target');link.removeAttribute('rel');});
 const menuButton = $('#navToggle'), menu = $('#navMenu');
 if(menuButton && menu) document.documentElement.classList.add('nav-ready');
-function closeMenu() { menu?.classList.remove('open'); menuButton?.setAttribute('aria-expanded', 'false'); menuButton?.setAttribute('aria-label', 'Buka menu'); }
+function closeMenu() { menu?.classList.remove('open'); document.documentElement.classList.remove('menu-open'); menuButton?.setAttribute('aria-expanded', 'false'); menuButton?.setAttribute('aria-label', 'Buka menu'); }
 menuButton?.addEventListener('click', () => {
   const open = menu.classList.toggle('open');
+  document.documentElement.classList.toggle('menu-open',open);
   menuButton.setAttribute('aria-expanded', String(open)); menuButton.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
 });
 menu?.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
@@ -135,7 +138,7 @@ setupMarketplaceAccount();
 const catalogue=await cataloguePromise;
 const services=catalogue.services;
 const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
-if(catalogue.production){const notice=document.createElement('p');notice.className='catalog-source-notice';notice.textContent=catalogue.live?'Katalog aktif terhubung ke NEXORAID V4. Harga akhir mengikuti tagihan portal.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Konfirmasi melalui portal sebelum membayar.';document.querySelector('main')?.prepend(notice);}
+if(catalogue.production){const notice=document.createElement('p');notice.className='catalog-source-notice';notice.textContent=catalogue.live?'Harga tetap ditampilkan sesuai katalog aktif. Pilih varian dan periksa total saat checkout (termasuk Rp500 per checkout). Layanan request menunggu penawaran sebelum pembayaran.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Konfirmasi melalui portal sebelum membayar.';document.querySelector('main')?.prepend(notice);}
 let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);
 
 if(menu&&marketplaceAccountOrigin(location.origin)){
@@ -184,14 +187,14 @@ if (ticker) {
   const directoryLabels = {gaming: 'Gaming', accounts: 'Akun Game', software: 'Software', mobile: 'Mobile', seller: 'Mitra'};
   const directoryLinks = directoryIds.map((category, index) => {
     const count = services.filter(service => service.category === category).length;
-    return `<a class="directory-card" href="layanan.html?category=${encodeURIComponent(category)}"><span class="directory-index">${String(index + 1).padStart(2, '0')}</span><span class="directory-copy"><strong>${esc(directoryLabels[category])}</strong><small>${String(count).padStart(2, '0')} LAYANAN</small></span><span class="directory-arrow" aria-hidden="true">↗</span></a>`;
+    return `<a class="directory-card" href="layanan.html?category=${encodeURIComponent(category)}"><span class="directory-index">${String(index + 1).padStart(2, '0')}</span><span class="directory-copy"><strong>${esc(directoryLabels[category])}</strong><small>${count.toLocaleString('id-ID')} LAYANAN</small></span><span class="directory-arrow" aria-hidden="true">↗</span></a>`;
   }).join('');
   ticker.insertAdjacentHTML('afterend', `<section class="command-center reveal" aria-labelledby="commandCenterTitle"><div class="container">
     <div class="command-center-head"><div><span class="kicker">KATEGORI LAYANAN</span><h2 id="commandCenterTitle">Jelajahi kategori</h2></div><p>Pilih sesuai kebutuhan</p></div>
     <div class="directory-grid">${directoryLinks}</div>
     <div class="system-strip"><span class="system-online">KATALOG DIMUAT</span><span>KATALOG <b>${services.length}</b> LAYANAN</span><span>KATEGORI <b>${directoryIds.length}</b></span><span>BANTUAN MELALUI DISCORD</span></div>
   </div></section>`);
-  const showcaseIds = ['gta-nexo-spark', 'akun-game-premium', 'windows-license', 'custom-rom'];
+  const showcaseIds = HOME_FEATURED_IDS;
   const showcaseCards = showcaseIds.map(id => services.find(service => service.id === id)).filter(Boolean).map(service => `<a class="showcase-card" href="${serviceHref(service.id)}">
     <span class="showcase-visual showcase-visual--${esc(service.category)}" aria-hidden="true"><span class="showcase-gridlines"></span><span class="showcase-index">NEXO / ${esc(service.category.toUpperCase())}</span><span class="showcase-icon">${icon(service.category)}</span><span class="showcase-scan"></span></span>
     <span class="showcase-info"><span class="showcase-category">${esc(categories[service.category])}</span><strong>${esc(service.name)}</strong><span class="showcase-price">${esc(service.price)}</span></span><span class="showcase-open" aria-hidden="true">↗</span>
@@ -199,7 +202,7 @@ if (ticker) {
   ticker.nextElementSibling.insertAdjacentHTML('afterend', `<section class="showcase-section" id="showcaseSection" aria-labelledby="showcaseTitle"><div class="container">
     <div class="showcase-heading"><div><span class="kicker">PILIHAN LAYANAN</span><h2 id="showcaseTitle">Pilihan layanan unggulan</h2></div><a class="text-link" href="layanan.html">Jelajahi katalog ↗</a></div>
     <div class="showcase-grid">${showcaseCards}</div>
-    <p class="showcase-disclaimer">Visual ilustrasi untuk preview kategori, bukan foto bukti pengerjaan. Detail dan ketersediaan mengikuti halaman layanan.</p>
+    <p class="showcase-disclaimer">Ilustrasi kategori, bukan bukti pengerjaan. <a href="kontak.html">Tanyakan testimoni yang dapat dibagikan</a> · <a href="kebijakan.html">Ketentuan &amp; refund</a>.</p>
   </div></section>`);
   reveal();
 }
@@ -308,7 +311,7 @@ if('ResizeObserver' in window){const extentObserver=new ResizeObserver(invalidat
 else window.addEventListener('scroll',()=>{extentDirty=true;},{passive:true});
 scheduleScroll();
 $('#backToTop')?.addEventListener('click', () => { window.scrollTo({ top: 0, behavior: reducedMotion.matches || motionPaused ? 'instant' : 'smooth' }); $('.brand')?.focus({ preventScroll: true }); });
-if ($('#featuredServices')) $('#featuredServices').innerHTML = ['gta-nexo-spark', 'akun-game-random', 'windows-license'].map(id => services.find(s => s.id === id)).filter(Boolean).map((service,index)=>serviceCard(service,index,false)).join('');
+if ($('#featuredServices')) $('#featuredServices').innerHTML = HOME_FEATURED_IDS.map(id => services.find(s => s.id === id)).filter(Boolean).map((service,index)=>serviceCard(service,index,false)).join('');
 
 const grid = $('#serviceGrid');
 if (grid) {
@@ -500,7 +503,7 @@ function openMarketplaceCheckout(rows,{fromBasket=false}={}){
 function renderBasket(){
  const host=$('#basketItems');if(!host)return;
  host.innerHTML=basket.length?basket.map(row=>{const live=services.find(x=>x.id===row.id),s=live||baselineServices.find(x=>x.id===row.id),blocked=basketHasUnavailable([row],services);return '<article class="basket-row"><div><h3><a href="'+esc(serviceHref(s.id))+'">'+esc(s.name)+'</a></h3><p>'+esc(blocked?'Tidak tersedia — hapus atau muat ulang katalog':s.price)+'</p>'+(live&&stockLabel(live)?'<p>'+esc(stockLabel(live))+'</p>':'')+'</div><label>Jumlah <input type="number" min="1" max="99" value="'+row.quantity+'" data-quantity="'+esc(s.id)+'"></label><button type="button" class="btn btn-ghost" data-remove-basket="'+esc(s.id)+'">Hapus</button></article>';}).join(''):'<div class="empty-state"><h2>Keranjang masih kosong</h2><p>Pilih layanan yang ingin dikonsultasikan.</p><a class="btn btn-primary" href="layanan.html">Jelajahi katalog</a></div>';
- const sums=basketTotals(basket,services);$('#basketTotal').textContent=basket.length?'Subtotal indikatif: '+money(sums.total)+' · biaya checkout Rp500. '+(sums.needsQuote?'Total menunggu '+sums.needsQuote+' penawaran.':'Estimasi total: '+money(sums.total+500)+'.'):'Keranjang masih kosong. Pilih layanan dari katalog.';const unavailable=basketHasUnavailable(basket,services);if(unavailable)$('#basketTotal').textContent+=' Hapus layanan yang tidak tersedia sebelum menyalin atau checkout.';$('#basketCopy').disabled=!basket.length||unavailable;$('#basketClear').disabled=!basket.length;const checkout=$('#basketCheckout');if(checkout){checkout.disabled=!catalogue.live||!basket.length||basket.length>5||unavailable;const reason=$('#basketCheckoutReason');if(reason)reason.textContent=!basket.length?'Tambahkan layanan untuk melanjutkan.':!catalogue.live?'Katalog aktif belum terhubung. Muat ulang untuk checkout.':basket.length>5?'Kurangi pilihan menjadi maksimal lima layanan berbeda.':unavailable?'Hapus layanan yang tidak tersedia.':'Siap checkout. Harga akhir mengikuti invoice.';}
+ const sums=basketTotals(basket,services);$('#basketTotal').textContent=basket.length?'Subtotal indikatif: '+money(sums.total)+' · biaya checkout Rp500. '+(sums.needsQuote?'Total menunggu '+sums.needsQuote+' penawaran.':'Estimasi total: '+money(sums.total+500)+'.'):'Keranjang masih kosong. Pilih layanan dari katalog.';const unavailable=basketHasUnavailable(basket,services);if(unavailable)$('#basketTotal').textContent+=' Hapus layanan yang tidak tersedia sebelum menyalin atau checkout.';$('#basketCopy').disabled=!basket.length||unavailable;$('#basketClear').disabled=!basket.length;const checkout=$('#basketCheckout');if(checkout){checkout.disabled=!catalogue.live||!basket.length||basket.length>5||unavailable;const reason=$('#basketCheckoutReason');if(reason)reason.textContent=!basket.length?'Tambahkan layanan untuk melanjutkan.':!catalogue.live?'Katalog aktif belum terhubung. Muat ulang untuk checkout.':basket.length>5?'Kurangi pilihan menjadi maksimal lima layanan berbeda.':unavailable?'Hapus layanan yang tidak tersedia.':sums.needsQuote?'Ajukan penawaran untuk layanan request. Jangan bayar sebelum invoice resmi terbit.':'Siap checkout. Periksa total sebelum membuat invoice.';}
 }
 document.addEventListener('click',event=>{
  const fav=event.target.closest('[data-favorite]');const add=event.target.closest('[data-basket]');const rem=event.target.closest('[data-remove-basket]');
