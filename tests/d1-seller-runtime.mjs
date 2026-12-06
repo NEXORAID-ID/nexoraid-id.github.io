@@ -3,7 +3,7 @@
 import worker from '../v4/worker.mjs';
 export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,eq}){
  if(origin!=='https://staging.invalid')throw Error('Fixture origin required');
- const seller='123456789012345678',buyer='234567890123456789',sellerToken='e'.repeat(72),buyerToken='f'.repeat(72);
+ const seller='123456789012345678',buyer='234567890123456789',sellerToken='1'.repeat(72),buyerToken='2'.repeat(72);
  const now=Math.floor(Date.now()/1000);
  await db.batch([
   db.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,'seller',1)").bind(seller,'Synthetic seller'),
