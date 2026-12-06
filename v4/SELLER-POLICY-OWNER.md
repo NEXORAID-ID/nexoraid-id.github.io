@@ -82,3 +82,7 @@ Completed orders with verifiable full invoice receipts (net of overpayment retur
 ### Local D1 acceptance rehearsal
 
 Added 29 real local D1/workerd checks in tests/d1-seller-runtime.mjs, using synthetic accounts, a real local checkout and payment-proof endpoint, seeded work evidence and database-triggered settlement, pre-review refund, concurrent reservation and simulated payout, reduced reapproval, consumption and investor isolation. Six candidate schema files are applied only to temporary local state by the existing CI gate. New gate expected 144 checks; exact run must pass before relying on evidence. No remote D1 writes.
+
+### Alternate manual payout receipt candidate
+
+Separate from synthetic transfers: the Owner may attest an external transfer already made against a current approved intent, exact amount, unique bank reference and actual transfer timestamp. This route does not initiate or verify a bank transfer. It refuses simulation coexistence, invalid chronology, closed periods, stale amount and duplicate consumption. Journal cash event uses transfer time, audit uses record time. Candidate alternate schema only, no production migration/configuration or transfer. UI and release gate integration remain required. Tests use actual migration schema in memory with synthetic receipts. CI pending.

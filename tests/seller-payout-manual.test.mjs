@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import {sellerManualPayout,sellerManualPayoutReady} from '../v4/seller-payout-manual.mjs';
+const owner='111111111111111111',seller='222222222222222222',buyer='333333333333333333',worker='444444444444444444';
+const id='11111111-1111-4111-8111-111111111111',intent='22222222-2222-4222-8222-222222222222';
+const path='/api/team/seller-payout-receipts',body={intent_id:intent,amount:5000,reference:'fixture-external-payout',transferred_at:10,confirmed_external_transfer:true};
+function fixture(){
+ const s=new DatabaseSync(':memory:');s.exec('PRAGMA foreign_keys=ON');
+ const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())s.exec(readFileSync(new URL(name,dir),'utf8'));
+ for(const file of ['seller-rates','seller-program','seller-attribution','seller-commission-review','seller-ledger','seller-payout-manual'])s.exec(readFileSync(new URL('../v4/candidates/'+file+'.sql',import.meta.url),'utf8'));
+ for(const [uid,role] of [[owner,'customer'],[seller,'seller'],[buyer,'customer'],[worker,'worker']])s.prepare('INSERT INTO users VALUES(?,?,?,1)').run(uid,role,role);
+ s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp100000',100000,'requested',1,1)").run(id,buyer);
+ s.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES(?,100000,'other',?,1)").run(id,owner);
+ s.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'invoice:direct_checkout',?,1)").run(owner,id);
+ s.prepare("INSERT INTO seller_sale_attributions(order_id,seller_id,service_id,base_amount,rate_bps,rate_revision,program_revision,actor_id,reference,created_at) VALUES(?,?,'optiwindows',100000,500,0,0,?,'fixture attribution',2)").run(id,seller,owner);
+ s.prepare("INSERT INTO order_attachments VALUES('fixture-proof',?,?,'payment','image/png',?,3)").run(id,buyer,Buffer.alloc(16));
+ s.prepare("INSERT INTO payment_claims VALUES(?,?,?,100000,3)").run(id,buyer,'proof:'+'a'.repeat(64));
+ s.prepare("INSERT INTO order_receipts VALUES('fixture-receipt',?,100000,'fixture-customer-payment',?,4)").run(id,owner);
+ s.prepare("UPDATE orders SET assigned_to=? WHERE id=?").run(worker,id);
+ s.prepare("INSERT INTO order_work VALUES(?,?,'synthetic completion evidence',5)").run(id,worker);
+ s.prepare("UPDATE orders SET status='completed',updated_at=6 WHERE id=?").run(id);
+ s.prepare("INSERT INTO seller_commission_reviews VALUES(?,?,100000,500,5000,?,'fixture review',7)").run(id,seller,owner);
+ s.prepare("INSERT INTO seller_earning_entries VALUES(?,?,5000,?,'fixture earning',8)").run(id,seller,owner);
+ s.prepare("INSERT INTO seller_payout_intents VALUES(?,?,?,5000,9)").run(intent,id,seller);
+ s.prepare("INSERT INTO seller_payout_decisions VALUES(?,'approved',?,'fixture approved',10)").run(intent,owner);
+ const db={prepare(q){let args=[];return {bind(...v){args=v;return this},async first(){return s.prepare(q).get(...args)||null},async all(){return {results:s.prepare(q).all(...args)}},async run(){return {meta:{changes:Number(s.prepare(q).run(...args).changes)}}}}},async batch(stmts){s.exec('BEGIN');try{const out=[];for(const x of stmts)out.push(await x.run());s.exec('COMMIT');return out}catch(e){s.exec('ROLLBACK');throw e}}};
+ const env={DB:db,SELLER_MANUAL_PAYOUT_ENABLED:'true',SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true'};
+ const call=(b=body,opts={})=>sellerManualPayout({p:path,m:'POST',url:new URL('https://fixture.invalid'+path),user:{id:owner,role:'owner'},env,readBody:async()=>b,time:20,...opts});
+ return {s,db,env,call};
+}
+test('manual external payout requires Owner attestation, exact amount, approval and immutable one-time receipt',async()=>{
+ const f=fixture();try{
+  assert.equal(await sellerManualPayoutReady(f.db),true);
+  assert.equal((await f.call(body,{user:{id:seller,role:'seller'}})).status,403);
+  assert.equal((await f.call({...body,confirmed_external_transfer:false})).status,400);
+  assert.equal((await f.call({...body,amount:4999})).status,409);
+  assert.equal((await f.call({...body,transferred_at:9})).status,409);
+  assert.equal((await f.call({...body,transferred_at:21})).status,400);
+  assert.equal((await f.call({...body,reference:'fixture-customer-payment'})).status,409);
+  assert.equal((await f.call(body,{env:{...f.env,SELLER_TRANSFER_SIMULATION_ENABLED:'true'}})).status,503);
+  assert.equal((await f.call(body,{env:{...f.env,SELLER_MANUAL_PAYOUT_ENABLED:'false'}})).status,503);
+  const before=f.s.prepare('SELECT SUM(delta) n FROM cash_movements').get().n;
+  const response=await f.call();assert.equal(response.status,200);assert.equal((await response.json()).bank_transfer_enabled,false);
+  assert.equal((await f.call()).status,409);
+  assert.equal(f.s.prepare('SELECT SUM(delta) n FROM cash_movements').get().n,before-5000);
+  assert.equal(f.s.prepare('SELECT amount FROM seller_payout_consumed').get().amount,5000);
+  assert.equal(f.s.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:payout_external_recorded'").get().n,1);
+  assert.throws(()=>f.s.exec('UPDATE seller_payout_receipts SET amount=1'),/seller_payout_immutable/);
+  assert.throws(()=>f.s.exec('DELETE FROM seller_payout_receipts'),/seller_payout_immutable/);
+  f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,21)").run(id,owner);
+  assert.equal(f.s.prepare('SELECT overpaid_amount FROM seller_manual_payout_history').get().overpaid_amount,50);
+  assert.equal(f.s.prepare('SELECT payable_amount FROM seller_payout_balance').get().payable_amount,0);
+ }finally{f.s.close()}
+});
+test('refund before external recording invalidates stale approved amount; simulated mode cannot mix',async()=>{
+ const f=fixture();try{
+  f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,11)").run(id,owner);
+  assert.equal((await f.call()).status,409);
+  assert.equal(f.s.prepare('SELECT COUNT(*) n FROM seller_payout_receipts').get().n,0);
+  f.s.exec("CREATE TABLE seller_payout_transfers(dummy INTEGER)");
+  assert.equal(await sellerManualPayoutReady(f.db),false);
+  assert.equal((await f.call()).status,503);
+ }finally{f.s.close()}
+});
