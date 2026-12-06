@@ -442,8 +442,8 @@ Source navigation: web: tests/browser.mjs, tests/portal-backend-e2e.mjs, tests/d
 | K33 | Actual auto-ticket UAT | B | Live Discord UAT pending. |
 | K34 | Actual assignment ON OFF UAT | B | Live assignment UAT pending. |
 | K35 | Actual ticket close reopen delete UAT | B | Live closure UAT pending. |
-| K36 | Actual legacy ticket safety review | B | Live legacy safety review pending. |
-| K37 | Actual transcript archive UAT | B | Live transcript archive UAT pending. |
+| K36 | Actual legacy ticket safety review | B | Live legacy safety review pending. Actual Owner-operated read-only channel inventory at bot 54cfb8fef4b2d1ff579e507330fbb37d63d4b89a on 2026-12-06 WIB: 146 guild channels, 9 open category children (3 unmapped), 10 closed category children (5 unmapped), 4 name candidates, 5 missing tracked channels, 16 tracked records, 0 tracked outside categories. Private channel review retained by Owner. No channel mutations; names alone are not evidence of ticket ownership. Archive completeness and activation authorization explicitly false; keep B until per-channel archive/retention and safe lifecycle acceptance. |
+| K37 | Actual transcript archive UAT | B | Live transcript archive UAT pending. Actual inventory 54cfb8f confirms channel inventory only. Existing 12 referenced transcript files are not independent proof of complete messages and attachments for all legacy channels. Keep B; no delete until actual archive evidence or explicit protected retention. |
 | K38 | Actual music listener UAT | B | Actual listener UAT pending. |
 | K39 | Actual seller policy acceptance | B | Owner policy 5% default and optional dual role confirmed. Candidate grant, rate, attribution, review and earning/reservation workflow passed fe147ae CI 47616461663. New isolated transfer simulation pending CI; real accrual, fractional rounding, reversal, cash recording and policy/production acceptance remain open. Web f8634d8 / CI 47618555191: tests/direct-checkout.test.mjs covers synthetic transfer/refund and investor isolation; cross-repository CI 47618777197 passed. Actual ledger activation/rounding/reversal/policy remain open. |
 | K40 | Actual investor policy acceptance | B | Actual investor agreement and basis acceptance pending. |
@@ -626,3 +626,7 @@ Owner terminal at 4eab7b5 reports 163 read-only D1 API queries and ARCHIVE PLAN 
 ## Actual bot mounted storage preflight — 2026-12-06 WIB
 
 Owner terminal bot 464772b: FRESH BOT STORAGE READ-ONLY VERIFIED. Existing target fresh-20261205-v28 matches external authenticated recovery receipt and frozen source. Source retained; 16 historical ticket records and 27 backup-index entries excluded; one guild configuration preserved; zero old order/payment/settlement/queue rows. No authorization or binding switch. J09/J10/J20 advance from T to scoped L, not feature count increase: 334 T, 9 L, 30 B, 343/373 covered. Actual Discord channel and attachment lifecycle acceptance, protected deployment, opening balance write and coordinated activation remain pending.
+
+## Actual Discord inventory — 2026-12-06 WIB
+
+Owner terminal at bot 54cfb8f reports DISCORD CHANNEL INVENTORY VERIFIED — NO CHANNEL CHANGES. Counts: 146 guild channels, 9 open children, 10 closed children, 3 unmapped open, 5 unmapped closed, 4 name candidates, 5 missing tracked channels, 16 tracked ticket records, 0 tracked outside categories. Private review stored on Owner external terminal. ArchiveComplete=false, activationAuthorized=false. No full message or attachment archive claimed; no deletion or cutover. Counts unchanged: 334 T, 9 L, 30 B. Website zero-opening procedure implemented at dc8aede, target-only preparation still not executed.
