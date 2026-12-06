@@ -10,7 +10,8 @@ function fixture(){
  CREATE TABLE order_cost_basis(order_id TEXT,amount INTEGER,created_at INTEGER);
  CREATE TABLE seller_earning_entries(order_id TEXT,amount INTEGER,created_at INTEGER);
  CREATE VIEW seller_earning_status AS SELECT *,0 AS held FROM seller_earning_entries;
- CREATE TABLE seller_payout_transfer_history(order_id TEXT,amount INTEGER,created_at INTEGER,reconciliation_required INTEGER);
+ CREATE TABLE seller_payout_transfer_history(order_id TEXT,amount INTEGER,created_at INTEGER,reconciliation_required INTEGER,overpaid_amount INTEGER);
+ CREATE TABLE seller_refund_adjustments(reduction INTEGER,created_at INTEGER);
  CREATE TABLE cash_movements(delta INTEGER,reference TEXT,event_at INTEGER);
  CREATE TABLE operating_expenses(amount INTEGER,created_at INTEGER);
  CREATE TABLE completed_refunds(amount INTEGER,created_at INTEGER);
@@ -36,7 +37,7 @@ test('late cost and late journal are flagged, journal expense recognized only on
  sqlite.prepare("INSERT INTO seller_earning_entries VALUES('a',5000,?)").run(p.end);
  sqlite.prepare("INSERT INTO seller_commission_review_source VALUES('a')").run();
  sqlite.prepare("INSERT INTO cash_movements VALUES(-5000,'payout-a',?)").run(p.end);
- sqlite.prepare("INSERT INTO seller_payout_transfer_history VALUES('a',5000,?,0)").run(p.end);
+ sqlite.prepare("INSERT INTO seller_payout_transfer_history VALUES('a',5000,?,0,0)").run(p.end);
  const d=await sellerFinancialReconciliation(db,p);
  assert.equal(d.gross,100000);assert.equal(d.late_cost_count,1);assert.equal(d.late_cost_amount,20000);
  assert.equal(d.late_seller_journal_count,1);assert.equal(d.late_seller_journal_amount,5000);

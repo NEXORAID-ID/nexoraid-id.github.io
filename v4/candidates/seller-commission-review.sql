@@ -9,7 +9,7 @@ CREATE VIEW seller_commission_review_source AS
  OR EXISTS(SELECT 1 FROM receipt_refunds x WHERE x.order_id=a.order_id) THEN 1 ELSE 0 END AS refund_review,
  EXISTS(SELECT 1 FROM payment_claims x WHERE x.order_id=a.order_id) AS payment_claim,
  s.gross AS settled_gross,s.owner_share AS settled_owner_share,
- CASE WHEN (a.base_amount*a.rate_bps)%10000=0 THEN (a.base_amount*a.rate_bps)/10000 ELSE NULL END AS exact_commission
+ (a.base_amount*a.rate_bps+5000)/10000 AS exact_commission
  FROM seller_sale_attributions a JOIN orders o ON o.id=a.order_id
  JOIN order_finance f ON f.order_id=a.order_id AND f.kind='other'
  JOIN checkout_charge_components c ON c.order_id=a.order_id
@@ -26,7 +26,7 @@ CREATE TABLE seller_commission_reviews(
  seller_id TEXT NOT NULL REFERENCES users(id),
  base_amount INTEGER NOT NULL CHECK(typeof(base_amount)='integer' AND base_amount BETWEEN 1 AND 999999999),
  rate_bps INTEGER NOT NULL CHECK(typeof(rate_bps)='integer' AND rate_bps BETWEEN 0 AND 10000),
- commission INTEGER NOT NULL CHECK(typeof(commission)='integer' AND commission>=0 AND commission*10000=base_amount*rate_bps),
+ commission INTEGER NOT NULL CHECK(typeof(commission)='integer' AND commission>=0 AND commission=(base_amount*rate_bps+5000)/10000),
  actor_id TEXT NOT NULL REFERENCES users(id),
  reference TEXT NOT NULL CHECK(length(trim(reference)) BETWEEN 4 AND 120),
  created_at INTEGER NOT NULL CHECK(typeof(created_at)='integer' AND created_at>=0)

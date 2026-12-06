@@ -212,7 +212,7 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.ok(beforeTransfer.reconciliation_flags.includes('held_seller_commission'));
   assert.equal(beforeTransfer.net_profit_certified,false);
   assert.equal(beforeTransfer.investor_distribution_authorized,false);
-  assert.equal(beforeTransfer.known_margin_before_unrecorded_costs,beforeTransfer.owner_share_before_resale-beforeTransfer.recorded_cost_basis-beforeTransfer.operating_expenses-beforeTransfer.completed_refund_cost-15000);
+  assert.equal(beforeTransfer.known_margin_before_unrecorded_costs,beforeTransfer.owner_share_before_resale-beforeTransfer.recorded_cost_basis-beforeTransfer.operating_expenses-beforeTransfer.completed_refund_cost-15000+50);
   const prior=sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net;
   const candidateDistribution={capital_id:crypto.randomUUID(),period:month,profit:100000,reference:'candidate-distribution-denied'};
   assert.equal((await call(owner,'business/distributions',candidateDistribution)).status,409);
@@ -250,7 +250,7 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(owner,'workspace/orders/'+id2+'/completed-refund',{amount:1000,reference:payload.reference,reason:'Synthetic duplicate cross ledger reference',owner_bears_cost:true})).status,409);
   assert.equal((await call(owner,'workspace/orders/'+id2+'/completed-refund',{amount:1000,reference:'synthetic-refund-after-transfer',reason:'Customer agreed synthetic refund',owner_bears_cost:true})).status,200);
   history=await(await call(seller,selfTransfer)).json();
-  assert.equal(history.summary.simulated_paid,7500);assert.equal(history.summary.reconciliation_exposure,7500);assert.equal(history.items[0].reconciliation_required,1);
+  assert.equal(history.summary.simulated_paid,7500);assert.equal(history.summary.reconciliation_exposure,50);assert.equal(history.items[0].reconciliation_required,1);
   assert.equal(sql.prepare('SELECT COALESCE(SUM(delta),0) net FROM cash_movements').get().net,prior-8500);
   const heldLedger=await ledger();
   assert.equal(heldLedger.ledger.simulated_paid_clear,0);
@@ -259,9 +259,12 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal(heldLedger.items.find(x=>x.order_id===id2).display_state,'simulated_paid_hold');
   assert.equal(['simulated_paid_clear','simulated_paid_held','held_unpaid','reserved_unpaid','unreserved_unpaid'].reduce((n,k)=>n+heldLedger.ledger[k],0),heldLedger.ledger.recorded_candidate);
   const afterRefund=await reconciliation();
-  assert.equal(afterRefund.current_transfer_reconciliation_exposure,7500);
+  assert.equal(afterRefund.current_transfer_reconciliation_exposure,50);
+  assert.equal(afterRefund.seller_commission_refund_reduction,100);
+  assert.equal(heldLedger.ledger.refund_reduction,100);assert.equal(heldLedger.ledger.net_commission,14900);
+  assert.equal(history.items[0].overpaid_amount,50);
   assert.ok(afterRefund.reconciliation_flags.includes('refund_after_transfer'));
-  assert.equal(afterRefund.known_margin_before_unrecorded_costs,afterTransfer.known_margin_before_unrecorded_costs-1000);
+  assert.equal(afterRefund.known_margin_before_unrecorded_costs,afterTransfer.known_margin_before_unrecorded_costs-950);
   assert.equal(afterRefund.cash_net,afterTransfer.cash_net-1000);
   assert.equal(afterRefund.seller_commission_recorded,15000);
   assert.equal(afterRefund.investor_distribution_authorized,false);

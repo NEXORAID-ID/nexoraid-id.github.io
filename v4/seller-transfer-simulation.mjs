@@ -21,8 +21,8 @@ export async function sellerTransfer({p,m,url,user,env,readBody,r,verify=id=>gui
  if(m==='GET'){
   const id=own?user.id:url.searchParams.get('seller_id');if(!validId(id))return err('Seller tidak valid.',400);
   const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
-  const summary=await db.prepare("SELECT COALESCE(SUM(amount),0) AS simulated_paid,COALESCE(SUM(CASE WHEN reconciliation_required=1 THEN amount ELSE 0 END),0) AS reconciliation_exposure FROM seller_payout_transfer_history WHERE seller_id=?").bind(id).first();
-  const items=(await db.prepare("SELECT intent_id,order_id,amount,created_at,reconciliation_required FROM seller_payout_transfer_history WHERE seller_id=? AND intent_id>? ORDER BY intent_id LIMIT 51").bind(id,after).all()).results;
+  const summary=await db.prepare("SELECT COALESCE(SUM(amount),0) AS simulated_paid,COALESCE(SUM(overpaid_amount),0) AS reconciliation_exposure FROM seller_payout_transfer_history WHERE seller_id=?").bind(id).first();
+  const items=(await db.prepare("SELECT intent_id,order_id,amount,created_at,reconciliation_required,overpaid_amount FROM seller_payout_transfer_history WHERE seller_id=? AND intent_id>? ORDER BY intent_id LIMIT 51").bind(id,after).all()).results;
   return json({summary,items:items.slice(0,50),next:items.length>50?items[49].intent_id:null,simulation_only:true,real_transfer_enabled:false});
  }
  const b=await readBody(r);
