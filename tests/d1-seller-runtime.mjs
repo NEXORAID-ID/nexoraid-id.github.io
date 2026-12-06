@@ -3,6 +3,7 @@
 import worker from '../v4/worker.mjs';
 export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,eq}){
  if(origin!=='https://staging.invalid')throw Error('Fixture origin required');
+ const manual=(await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='seller_payout_receipts') AS present").first()).present===1;
  const seller='123456789012345678',buyer='234567890123456789',sellerToken='1'.repeat(72),buyerToken='2'.repeat(72);
  const now=Math.floor(Date.now()/1000);
  await db.batch([
@@ -13,7 +14,7 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  ]);
  const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',
  SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',
- SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',SELLER_TRANSFER_SIMULATION_ENABLED:'true',
+ SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',SELLER_TRANSFER_SIMULATION_ENABLED:manual?'false':'true',SELLER_MANUAL_PAYOUT_ENABLED:manual?'true':'false',
  DISCORD_MEMBERSHIP_BOT_TOKEN:'synthetic-local',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===seller?['1553279763223814204']:id===workerId?['1511392414516903966']:[]});}};
  // Seed a new invoice using the real checkout endpoint with the current price.
  const call=(token,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{method:data===undefined?'GET':'POST',headers:{origin,cookie:'nexo_session='+token,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{body:raw?data:JSON.stringify(data)})}),env);
@@ -54,7 +55,11 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  const approve=intent_id=>call(ownerToken,'team/seller-ledger',{intent_id,action:'approved',reference:'Synthetic D1 approval',confirmed:true});
  eq((await approve(first)).status,200,'Seller D1 owner approval');
  eq((await refund(2000,'fixture-seller-d1-refund-2')).status,200,'Seller D1 refund after approval');
- const transfer=(intent_id,reference)=>call(ownerToken,'team/seller-transfer-simulation',{intent_id,reference,confirmed:true,simulation_only:true});
+ const transfer=async(intent_id,reference)=>{
+  if(!manual)return call(ownerToken,'team/seller-transfer-simulation',{intent_id,reference,confirmed:true,simulation_only:true});
+  const amount=(await db.prepare('SELECT amount FROM seller_payout_intents WHERE id=?').bind(intent_id).first()).amount;
+  return call(ownerToken,'team/seller-payout-receipts',{intent_id,reference,amount,transferred_at:Math.floor(Date.now()/1000),confirmed_external_transfer:true});
+ };
  eq((await transfer(first,'fixture-stale-seller-d1-transfer')).status,409,'Seller D1 stale approval blocked');
  eq((await call(sellerToken,'seller/ledger',request)).status,200,'Seller D1 reduced reservation');
  const second=await get();
@@ -62,16 +67,26 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  eq(second.intent_amount,Math.floor(((base-3001)*500+5000)/10000),'Seller D1 exact reduced intent');
  eq((await transfer(second.intent_id,'fixture-seller-d1-transfer')).status,409,'Seller D1 unapproved transfer blocked');
  eq((await approve(second.intent_id)).status,200,'Seller D1 fresh approval');
+ if(manual){
+  const receipt={intent_id:second.intent_id,amount:second.intent_amount,reference:'fixture-seller-d1-external-receipt',transferred_at:Math.floor(Date.now()/1000),confirmed_external_transfer:true};
+  eq((await call(sellerToken,'team/seller-payout-receipts',receipt)).status,403,'Manual D1 Owner only');
+  eq((await call(ownerToken,'team/seller-payout-receipts',{...receipt,amount:receipt.amount-1})).status,409,'Manual D1 exact actual amount');
+  eq((await call(ownerToken,'team/seller-transfer-simulation',{intent_id:second.intent_id,reference:'fixture-mixed-mode',confirmed:true,simulation_only:true})).status,503,'Manual D1 simulation disabled');
+ }
  const cash=(await db.prepare('SELECT COALESCE(SUM(delta),0) n FROM cash_movements').first()).n;
  const transfers=await Promise.all([transfer(second.intent_id,'fixture-seller-d1-transfer'),transfer(second.intent_id,'fixture-seller-d1-transfer')]);
  eq(transfers.map(x=>x.status).sort().join(','),'200,409','Seller D1 concurrent transfer exactly once');
  eq((await db.prepare('SELECT COALESCE(SUM(delta),0) n FROM cash_movements').first()).n,cash-second.intent_amount,'Seller D1 cash moves once');
  eq((await db.prepare('SELECT amount FROM seller_payout_consumed WHERE order_id=?').bind(id).first()).amount,second.intent_amount,'Seller D1 consumed marker');
- env.SELLER_TRANSFER_SIMULATION_ENABLED='false';
+ const flag=manual?'SELLER_MANUAL_PAYOUT_ENABLED':'SELLER_TRANSFER_SIMULATION_ENABLED';env[flag]='false';
  eq((await call(sellerToken,'seller/ledger',request)).status,409,'Seller D1 flag off does not reopen payout');
- env.SELLER_TRANSFER_SIMULATION_ENABLED='true';
+ env[flag]='true';
  eq((await refund(1000,'fixture-seller-d1-refund-3')).status,200,'Seller D1 refund after transfer');
- const history=await(await call(sellerToken,'seller/transfer-simulation')).json();
+ const history=await(await call(sellerToken,manual?'seller/payout-receipts':'seller/transfer-simulation')).json();
+ if(manual){
+  eq(history.manual_attestation_only,true,'Manual D1 no bank integration');
+  eq((await get()).display_state,'manual_paid','Manual D1 recorded status');
+ }
  eq(history.summary.reconciliation_exposure,second.intent_amount-Math.floor(((base-4001)*500+5000)/10000),'Seller D1 exact overpaid exposure');
  eq((await call(sellerToken,'seller/ledger',request)).status,409,'Seller D1 no payout after consumption');
  eq((await call(ownerToken,'business/distributions',{capital_id:crypto.randomUUID(),period:'2026-12',profit:100000,reference:'fixture-d1-blocked-investor'})).status,409,'Seller D1 investor isolation');
