@@ -11,6 +11,7 @@ function fixture(){
  CREATE TABLE seller_earning_entries(order_id TEXT,amount INTEGER,created_at INTEGER);
  CREATE VIEW seller_earning_status AS SELECT *,0 AS held FROM seller_earning_entries;
  CREATE TABLE seller_payout_transfer_history(order_id TEXT,amount INTEGER,created_at INTEGER,reconciliation_required INTEGER,overpaid_amount INTEGER);
+ CREATE TABLE seller_manual_payout_history(order_id TEXT,amount INTEGER,transferred_at INTEGER,recorded_at INTEGER,reconciliation_required INTEGER,overpaid_amount INTEGER);
  CREATE TABLE seller_refund_adjustments(reduction INTEGER,created_at INTEGER,recognized_at INTEGER);
  CREATE TABLE cash_movements(delta INTEGER,reference TEXT,event_at INTEGER);
  CREATE TABLE operating_expenses(amount INTEGER,created_at INTEGER);
@@ -73,5 +74,15 @@ test('pre-accrual refund reduction is recognized with the expense, never as an e
   const earlier=await sellerFinancialReconciliation(db,dec),later=await sellerFinancialReconciliation(db,jan);
   assert.equal(earlier.seller_commission_refund_reduction,0);assert.equal(earlier.known_margin_before_unrecorded_costs,0);
   assert.equal(later.seller_commission_recorded,7500);assert.equal(later.seller_commission_refund_reduction,2500);assert.equal(later.known_margin_before_unrecorded_costs,-5000);
+ }finally{sqlite.close()}
+});
+
+test('manual payout is cash on transfer date and never a second expense or simulation',async()=>{
+ const {sqlite,db}=fixture(),dec=reconciliationPeriod('2026-12'),jan=reconciliationPeriod('2027-01');try{
+  sqlite.prepare("INSERT INTO seller_earning_entries VALUES('a',5000,?)").run(dec.end-10);
+  sqlite.prepare("INSERT INTO seller_manual_payout_history VALUES('a',5000,?,?,0,0)").run(dec.end-1,jan.start+10);
+  sqlite.prepare("INSERT INTO cash_movements VALUES(-5000,'manual-reference',?)").run(dec.end-1);
+  const d=await sellerFinancialReconciliation(db,dec,'manual'),j=await sellerFinancialReconciliation(db,jan,'manual');
+  assert.equal(d.seller_payout_external,5000);assert.equal(d.seller_payout_simulated,0);assert.equal(d.cash_net,-5000);assert.equal(d.known_margin_before_unrecorded_costs,-5000);assert.equal(d.simulation_only,false);assert.equal(d.investor_distribution_authorized,false);assert.equal(j.seller_payout_external,0);assert.equal(j.known_margin_before_unrecorded_costs,0);
  }finally{sqlite.close()}
 });

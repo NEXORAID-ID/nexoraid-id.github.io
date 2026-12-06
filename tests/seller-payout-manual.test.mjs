@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
+import {sellerFinancialReconciliation} from '../v4/seller-financial-reconciliation.mjs';
 import {sellerManualPayout,sellerManualPayoutReady} from '../v4/seller-payout-manual.mjs';
 const owner='111111111111111111',seller='222222222222222222',buyer='333333333333333333',worker='444444444444444444';
 const id='11111111-1111-4111-8111-111111111111',intent='22222222-2222-4222-8222-222222222222';
@@ -52,6 +53,7 @@ test('manual external payout requires Owner attestation, exact amount, approval 
   f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,21)").run(id,owner);
   assert.equal(f.s.prepare('SELECT overpaid_amount FROM seller_manual_payout_history').get().overpaid_amount,50);
   assert.equal(f.s.prepare('SELECT payable_amount FROM seller_payout_balance').get().payable_amount,0);
+  const report=await sellerFinancialReconciliation(f.db,{start:0,end:100},'manual');assert.equal(report.seller_payout_external,5000);assert.equal(report.seller_payout_simulated,0);assert.equal(report.current_transfer_reconciliation_exposure,50);assert.equal(report.investor_distribution_authorized,false);
  }finally{f.s.close()}
 });
 test('refund before external recording invalidates stale approved amount; simulated mode cannot mix',async()=>{

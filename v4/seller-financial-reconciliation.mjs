@@ -1,4 +1,5 @@
 import {sellerTransferEnabled,sellerTransferReady} from './seller-transfer-simulation.mjs';
+import {sellerManualPayoutEnabled,sellerManualPayoutReady} from './seller-payout-manual.mjs';
 import {json,err} from './seller-program-response.mjs';
 // WIB month, half-open interval. No implied distribution authorization.
 export function reconciliationPeriod(month){
@@ -6,7 +7,9 @@ export function reconciliationPeriod(month){
  const [y,m]=month.split('-').map(Number);
  return {start:Date.UTC(y,m-1,1)/1000-25200,end:Date.UTC(y,m,1)/1000-25200};
 }
-export async function sellerFinancialReconciliation(db,{start,end}){
+export async function sellerFinancialReconciliation(db,{start,end},mode='simulation'){
+ if(!['simulation','manual'].includes(mode))throw Error('Invalid payout mode');
+ const history=mode==='manual'?'seller_manual_payout_history':'seller_payout_transfer_history',eventTime=mode==='manual'?'transferred_at':'created_at';
  // Recognition dates intentionally differ: completed settlements, recorded costs
  // tied to those settlements, journal recognition, and actual cash-event dates.
  const data=await db.prepare(`WITH period(start_at,end_at) AS (VALUES(?,?)),
@@ -15,7 +18,7 @@ export async function sellerFinancialReconciliation(db,{start,end}){
   WHERE s.created_at>=p.start_at AND s.created_at<p.end_at
  ),
  earning_period AS (SELECT e.* FROM seller_earning_status e,period p WHERE e.created_at>=p.start_at AND e.created_at<p.end_at),
- transfer_period AS (SELECT t.* FROM seller_payout_transfer_history t,period p WHERE t.created_at>=p.start_at AND t.created_at<p.end_at),
+ transfer_period AS (SELECT t.* FROM ${history} t,period p WHERE t.${eventTime}>=p.start_at AND t.${eventTime}<p.end_at),
  cash_period AS (SELECT c.* FROM cash_movements c,period p WHERE c.event_at>=p.start_at AND c.event_at<p.end_at)
  SELECT
  (SELECT COUNT(*) FROM settlements) AS settlement_count,
@@ -34,7 +37,7 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  (SELECT COALESCE(SUM(amount),0) FROM completed_refunds,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS completed_refund_cost,
  (SELECT COALESCE(SUM(amount),0) FROM earning_period) AS seller_commission_recorded,
  (SELECT COALESCE(SUM(reduction),0) FROM seller_refund_adjustments a,period p WHERE a.recognized_at>=p.start_at AND a.recognized_at<p.end_at) AS seller_commission_refund_reduction,
- (SELECT COALESCE(SUM(amount),0) FROM transfer_period) AS seller_payout_simulated,
+ (SELECT COALESCE(SUM(amount),0) FROM transfer_period) AS seller_payout_recorded,
  (SELECT COALESCE(SUM(CASE WHEN delta>0 THEN delta ELSE 0 END),0) FROM cash_period) AS cash_in,
  (SELECT COALESCE(SUM(CASE WHEN delta<0 THEN -delta ELSE 0 END),0) FROM cash_period) AS cash_out,
  (SELECT COALESCE(SUM(delta),0) FROM cash_period) AS cash_net,
@@ -42,8 +45,8 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  (SELECT COUNT(*) FROM (SELECT trim(reference) FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1)) AS duplicate_cash_reference_groups,
  (SELECT COUNT(*) FROM seller_commission_review_source v JOIN settlements s ON s.order_id=v.order_id LEFT JOIN seller_earning_entries e ON e.order_id=v.order_id WHERE e.order_id IS NULL) AS attributed_settlements_without_journal,
  (SELECT COALESCE(SUM(amount),0) FROM seller_earning_status WHERE held=1) AS current_held_journal,
- (SELECT COALESCE(SUM(overpaid_amount),0) FROM seller_payout_transfer_history WHERE reconciliation_required=1) AS current_transfer_reconciliation_exposure,
- (SELECT COALESCE(SUM(e.amount),0) FROM seller_earning_status e WHERE e.held=0 AND NOT EXISTS(SELECT 1 FROM seller_payout_transfer_history t WHERE t.order_id=e.order_id)) AS current_unpaid_eligible_journal,
+ (SELECT COALESCE(SUM(overpaid_amount),0) FROM ${history} WHERE reconciliation_required=1) AS current_transfer_reconciliation_exposure,
+ (SELECT COALESCE(SUM(e.amount),0) FROM seller_earning_status e WHERE e.held=0 AND NOT EXISTS(SELECT 1 FROM ${history} t WHERE t.order_id=e.order_id)) AS current_unpaid_eligible_journal,
  EXISTS(SELECT 1 FROM cash_opening WHERE id=1) AS cash_opening_recorded,
  (SELECT effective_at FROM cash_opening WHERE id=1) AS cash_opening_effective_at,
  (SELECT COUNT(*) FROM cash_movements WHERE event_at IS NULL OR typeof(event_at)<>'integer' OR event_at<0) AS invalid_cash_date_count
@@ -57,14 +60,16 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  else if(data.cash_opening_effective_at>=start)reasons.push('cash_opening_not_before_period');
  // Even if internally reconciled, a synthetic calculation cannot establish
  // actual distributable profit or amend investor agreement / existing report.
- return {...data,known_margin_before_unrecorded_costs:margin,reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:true,recognition_basis:'current_recorded_costs_and_journal_event_dates',historical_snapshot_certified:false};
+ return {...data,seller_payout_simulated:mode==='simulation'?data.seller_payout_recorded:0,seller_payout_external:mode==='manual'?data.seller_payout_recorded:0,payout_mode:mode,known_margin_before_unrecorded_costs:margin,reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:mode==='simulation',recognition_basis:'current_recorded_costs_and_journal_event_dates',historical_snapshot_certified:false};
 }
 export async function sellerReconciliation({p,m,url,user,env}){
  if(p!=='/api/team/seller-financial-reconciliation')return null;
  if(user.role!=='owner')return err('Khusus Owner.',403);
  if(m!=='GET')return err('Metode tidak diizinkan.',405);
- if(!sellerTransferEnabled(env)||!await sellerTransferReady(env.DB))return err('Rekonsiliasi simulasi belum tersedia.',503);
+ const manual=sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(env.DB);
+ const simulation=sellerTransferEnabled(env)&&await sellerTransferReady(env.DB);
+ if(manual===simulation)return err('Mode rekonsiliasi belum tersedia atau tidak valid.',503);
  const month=url.searchParams.get('month'),period=reconciliationPeriod(month);
  if(!period)return err('Periode YYYY-MM tidak valid.');
- return json({month,...period,...await sellerFinancialReconciliation(env.DB,period)});
+ return json({month,...period,...await sellerFinancialReconciliation(env.DB,period,manual?'manual':'simulation')});
 }
