@@ -11,7 +11,7 @@ function fixture(){
  CREATE TABLE seller_earning_entries(order_id TEXT,amount INTEGER,created_at INTEGER);
  CREATE VIEW seller_earning_status AS SELECT *,0 AS held FROM seller_earning_entries;
  CREATE TABLE seller_payout_transfer_history(order_id TEXT,amount INTEGER,created_at INTEGER,reconciliation_required INTEGER,overpaid_amount INTEGER);
- CREATE TABLE seller_refund_adjustments(reduction INTEGER,created_at INTEGER);
+ CREATE TABLE seller_refund_adjustments(reduction INTEGER,created_at INTEGER,recognized_at INTEGER);
  CREATE TABLE cash_movements(delta INTEGER,reference TEXT,event_at INTEGER);
  CREATE TABLE operating_expenses(amount INTEGER,created_at INTEGER);
  CREATE TABLE completed_refunds(amount INTEGER,created_at INTEGER);
@@ -62,5 +62,16 @@ test('duplicate settlements, invalid cash dates and late opening fail reconcilia
  assert.equal(d.invalid_cash_date_count,1);
  for(const reason of ['duplicate_settlement_order','invalid_cash_event_date','cash_opening_not_before_period'])assert.ok(d.reconciliation_flags.includes(reason));
  assert.equal(d.requires_reconciliation,true);assert.equal(d.net_profit_certified,false);
+ }finally{sqlite.close()}
+});
+
+test('pre-accrual refund reduction is recognized with the expense, never as an earlier credit',async()=>{
+ const {sqlite,db}=fixture(),dec=reconciliationPeriod('2026-12'),jan=reconciliationPeriod('2027-01');
+ try{
+  sqlite.prepare("INSERT INTO seller_earning_entries VALUES('a',7500,?)").run(jan.start);
+  sqlite.prepare('INSERT INTO seller_refund_adjustments VALUES(2500,?,?)').run(dec.end-1,jan.start);
+  const earlier=await sellerFinancialReconciliation(db,dec),later=await sellerFinancialReconciliation(db,jan);
+  assert.equal(earlier.seller_commission_refund_reduction,0);assert.equal(earlier.known_margin_before_unrecorded_costs,0);
+  assert.equal(later.seller_commission_recorded,7500);assert.equal(later.seller_commission_refund_reduction,2500);assert.equal(later.known_margin_before_unrecorded_costs,-5000);
  }finally{sqlite.close()}
 });
