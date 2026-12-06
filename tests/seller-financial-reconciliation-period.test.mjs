@@ -107,3 +107,12 @@ test('consumed payout with invalid facts and no known overpayment still blocks r
   assert.equal(d.net_profit_certified,false);assert.equal(d.investor_distribution_authorized,false);
  }finally{sqlite.close()}
 });
+
+test('overpaid and separately invalid consumed payouts are both visible in reconciliation',async()=>{
+ const {sqlite,db}=fixture();try{
+  sqlite.exec("INSERT INTO seller_manual_payout_history VALUES('overpaid',5000,10,10,1,50),('invalid',2000,11,11,1,0),('clear',3000,12,12,0,0)");
+  const d=await sellerFinancialReconciliation(db,{start:0,end:100},'manual');
+  assert.equal(d.current_transfer_review_count,2);assert.equal(d.current_transfer_review_without_known_exposure_count,1);assert.equal(d.current_transfer_reconciliation_exposure,50);
+  assert.ok(d.reconciliation_flags.includes('refund_after_transfer'));assert.ok(d.reconciliation_flags.includes('consumed_payout_requires_review'));assert.equal(d.requires_reconciliation,true);assert.equal(d.investor_distribution_authorized,false);
+ }finally{sqlite.close()}
+});

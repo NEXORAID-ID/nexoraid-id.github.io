@@ -5,6 +5,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {sellerFinancialReconciliation} from '../v4/seller-financial-reconciliation.mjs';
 import {sellerLedger,sellerLedgerDisplayState} from '../v4/seller-ledger.mjs';
 import {sellerManualPayout,sellerManualPayoutReady} from '../v4/seller-payout-manual.mjs';
+import {manualPayoutHistoryLabel} from '../v4/portal-seller-payout.mjs';
 const owner='111111111111111111',seller='222222222222222222',buyer='333333333333333333',worker='444444444444444444';
 const id='11111111-1111-4111-8111-111111111111',intent='22222222-2222-4222-8222-222222222222';
 const path='/api/team/seller-payout-receipts',body={intent_id:intent,amount:5000,reference:'fixture-external-payout',transferred_at:10,confirmed_external_transfer:true};
@@ -118,5 +119,17 @@ test('refund before reduced reapproved payout does not create a false reconcilia
   f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-later-refund',?,1000,'fixture-later-refund-reference','synthetic later refund',?,21)").run(id,owner);
   const later=f.s.prepare('SELECT reconciliation_required,overpaid_amount FROM seller_manual_payout_history').get();
   assert.equal(later.reconciliation_required,1);assert.equal(later.overpaid_amount,50);
+ }finally{f.s.close()}
+});
+
+test('manual receipt history distinguishes cleared payouts and invalid facts from known excess',async()=>{
+ const f=fixture();try{
+  assert.equal((await f.call()).status,200);
+  const get=async()=>{const r=await f.call(undefined,{m:'GET',url:new URL('https://fixture.invalid'+path+'?seller_id='+seller)});assert.equal(r.status,200);return r.json();};
+  const before=await get();assert.equal(before.summary.reconciliation_count,0);assert.equal(manualPayoutHistoryLabel(before.items[0],String),'Tercatat');
+  f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,21)").run(id,owner);
+  const after=await get();assert.equal(after.summary.reconciliation_count,1);assert.equal(after.summary.reconciliation_exposure,50);assert.match(manualPayoutHistoryLabel(after.items[0],String),/50 — perlu rekonsiliasi/);
+  assert.equal(manualPayoutHistoryLabel({reconciliation_required:1,overpaid_amount:0},String),'Perlu review fakta payout');
+  assert.equal(manualPayoutHistoryLabel({},String),'Perlu review fakta payout');
  }finally{f.s.close()}
 });

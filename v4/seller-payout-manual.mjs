@@ -17,7 +17,7 @@ export async function sellerManualPayout({p,m,url,user,env,readBody,r,verify=id=
  if(m==='GET'){
   const id=own?user.id:url.searchParams.get('seller_id');if(!validId(id))return err('Seller tidak valid.',400);
   const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
-  const summary=await db.prepare("SELECT COALESCE(SUM(amount),0) AS recorded_paid,COALESCE(SUM(overpaid_amount),0) AS reconciliation_exposure FROM seller_manual_payout_history WHERE seller_id=?").bind(id).first();
+  const summary=await db.prepare("SELECT COALESCE(SUM(amount),0) AS recorded_paid,COALESCE(SUM(overpaid_amount),0) AS reconciliation_exposure,COUNT(CASE WHEN reconciliation_required=1 THEN 1 END) AS reconciliation_count FROM seller_manual_payout_history WHERE seller_id=?").bind(id).first();
   const items=(await db.prepare("SELECT intent_id,order_id,amount,transferred_at,recorded_at,reconciliation_required,overpaid_amount FROM seller_manual_payout_history WHERE seller_id=? AND intent_id>? ORDER BY intent_id LIMIT 51").bind(id,after).all()).results;
   return json({summary,items:items.slice(0,50),next:items.length>50?items[49].intent_id:null,manual_attestation_only:true,bank_transfer_enabled:false});
  }

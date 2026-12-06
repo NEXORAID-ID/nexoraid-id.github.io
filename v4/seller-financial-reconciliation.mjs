@@ -50,6 +50,7 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  (SELECT COALESCE(SUM(payable_amount),0) FROM seller_payout_balance WHERE current_reserved=0) AS current_available_payable,
  (SELECT COALESCE(SUM(overpaid_amount),0) FROM ${history} WHERE reconciliation_required=1) AS current_transfer_reconciliation_exposure,
  (SELECT COUNT(*) FROM ${history} WHERE reconciliation_required=1) AS current_transfer_review_count,
+ (SELECT COUNT(*) FROM ${history} WHERE reconciliation_required=1 AND COALESCE(overpaid_amount,0)=0) AS current_transfer_review_without_known_exposure_count,
  (SELECT COALESCE(SUM(payable_amount),0) FROM seller_payout_balance) AS current_unpaid_eligible_journal,
  EXISTS(SELECT 1 FROM cash_opening WHERE id=1) AS cash_opening_recorded,
  (SELECT effective_at FROM cash_opening WHERE id=1) AS cash_opening_effective_at,
@@ -60,7 +61,7 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  const margin=data.owner_share_before_resale-data.recorded_cost_basis-data.operating_expenses-data.completed_refund_cost-data.seller_commission_recorded+data.seller_commission_refund_reduction;
  const reasons=[];
  for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['duplicate_settlement_orders','duplicate_settlement_order'],['late_cost_count','cost_recorded_after_period'],['late_seller_journal_count','seller_commission_recorded_after_period'],['invalid_cash_date_count','invalid_cash_event_date'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_invalid_unpaid_count','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
- if(data.current_transfer_review_count>0&&data.current_transfer_reconciliation_exposure===0)reasons.push('consumed_payout_requires_review');
+ if(data.current_transfer_review_without_known_exposure_count>0)reasons.push('consumed_payout_requires_review');
  if(!data.cash_opening_recorded)reasons.push('cash_opening_missing');
  else if(data.cash_opening_effective_at>=start)reasons.push('cash_opening_not_before_period');
  // Even if internally reconciled, a synthetic calculation cannot establish
