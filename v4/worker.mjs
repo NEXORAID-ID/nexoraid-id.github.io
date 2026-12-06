@@ -85,15 +85,37 @@ export function oauthFailure(status,value){
  const known=['invalid_client','invalid_grant','invalid_request','unauthorized_client','unsupported_grant_type','invalid_scope'];
  return status===429?'rate_limited':known.includes(value?.error)?value.error:status===401?'invalid_client':'provider_error';
 }
+// Bound both response headers and body. Some embedded browsers or upstream
+// connections can stall after sending headers; do not leave OAuth hanging.
+export async function boundedDiscordResponse(request,url,options={},timeoutMs=8000){
+ const controller=new AbortController();
+ const upstream=options.signal;
+ let timer,abortUpstream;
+ const deadline=new Promise((_,reject)=>{
+  const abort=()=>{controller.abort();reject(new DOMException('Discord request timed out','TimeoutError'));};
+  abortUpstream=abort;
+  timer=setTimeout(abort,timeoutMs);
+  if(upstream?.aborted)abort();else upstream?.addEventListener('abort',abort,{once:true});
+ });
+ try{
+  return await Promise.race([deadline,(async()=>{
+   if(controller.signal.aborted)throw new DOMException('Discord request aborted','AbortError');
+   const response=await request(url,{...options,redirect:'manual',signal:controller.signal});
+   // Read while the deadline is active, even for an error response.
+   let value;
+   try{value=await response.json();}catch(error){if(controller.signal.aborted)throw error;value=null;}
+   return {ok:response.ok,status:response.status,json:async()=>value};
+  })()]);
+ }finally{clearTimeout(timer);upstream?.removeEventListener('abort',abortUpstream);}
+}
 // Never log the request, response body, authorization code, token or secret.
 export async function discordIdentity(env,code,request=fetch,report=(details)=>console.warn('Discord OAuth diagnostic',details),verifier=null,checkGuild=false){
  let stage='token_request';
  const fail=(reason,details={})=>{report({stage,reason,...details});return {error:reason};};
  const kind=e=>['AbortError','TimeoutError','TypeError','NetworkError'].includes(e?.name)?e.name:'Error';
+ const deadline=Date.now()+18000;
  async function send(url,options){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),15000);
-  try{return await request(url,{...options,redirect:'manual',signal:controller.signal});}finally{clearTimeout(timer);}
+  return boundedDiscordResponse(request,url,options,Math.max(1,Math.min(stage==='guild_member'?5000:8000,deadline-Date.now())));
  }
  const headers={'accept':'application/json','user-agent':'NEXORAID/4.0 (https://nexoraid-v4.nexoraid.workers.dev)'};
  try{
@@ -106,13 +128,13 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
    return fail(reason,{status:response.status,format:value?'json':'non-json'});
   }
   const token=await response.json();
-  if(typeof token.access_token!=='string'||!token.access_token)return fail('provider_error');
+  if(typeof token?.access_token!=='string'||!token.access_token)return fail('provider_error');
   stage='identity_request';
   const identity=await send('https://discord.com/api/v10/users/@me',{headers:{...headers,authorization:'Bearer '+token.access_token}});
   stage='identity_response';
   if(!identity.ok)return fail('identity_error',{status:identity.status});
   const user=await identity.json();
-  if(!validId(user.id))return fail('identity_error');
+  if(!validId(user?.id))return fail('identity_error');
   if(checkGuild&&!explicitOwner(user.id,env)){
    stage='guild_member';
    const membership=await oauthGuildMember(user.id,token.access_token,send);

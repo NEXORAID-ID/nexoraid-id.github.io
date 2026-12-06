@@ -89,31 +89,47 @@ function setupMarketplaceAccount(){
  const logout=document.createElement('button');logout.type='button';logout.textContent='Keluar akun';logout.className='marketplace-account-logout';panel.append(logout);
  profile.append(summary,panel);link.after(profile);
  const roleNames={customer:'Pelanggan',owner:'Pemilik',worker:'Penjoki',management:'Manajemen',seller:'Penjual'};
- let serial=0,busy=false,accountRequest=null;
+ let serial=0,busy=false,accountRequest=null,retryTimer=null;
+ function cancelAccountRetry(){clearTimeout(retryTimer);retryTimer=null;}
  function renderAccount(account){
   profile.open=false;profile.hidden=!account;link.hidden=Boolean(account);
   summary.textContent=account?'Akun: '+account.display_name:'Akun';
   identity.textContent=account?roleNames[account.role]:'';
   link.textContent=account?'Dashboard':'Masuk / Dasbor';
  }
- async function refreshAccount(){
+ async function refreshAccount(retry=false){
   if(busy||document.hidden||accountRequest)return;
+  cancelAccountRetry();
   const seq=++serial,controller=new AbortController();accountRequest=controller;
-  // Never persist an identity or reuse a response across a visibility/logout boundary.
-  renderAccount(null);
-  try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])});const account=r.ok?marketplaceAccountState(await r.json()):null;if(seq===serial&&!busy&&!document.hidden)renderAccount(account);}catch{if(seq===serial&&!busy)renderAccount(null);}
-  finally{if(accountRequest===controller)accountRequest=null;}
+  // One controller works on older mobile browsers without AbortSignal.any.
+  const timeout=setTimeout(()=>controller.abort(),15000);
+  renderAccount(null);link.textContent='Memeriksa akun…';
+  try{
+   const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store',signal:controller.signal});
+   if(r.status===401){if(seq===serial&&!busy&&!document.hidden)renderAccount(null);return;}
+   if(!r.ok)throw Error('Pemeriksaan akun gagal');
+   const account=marketplaceAccountState(await r.json());
+   if(!account)throw Error('Respons akun tidak valid');
+   if(seq===serial&&!busy&&!document.hidden)renderAccount(account);
+  }catch{
+   if(seq===serial&&!busy&&!document.hidden){
+    renderAccount(null);link.textContent='Periksa akun / Masuk';
+    // Retry a transient read once, never retry a confirmed 401 or a mutation.
+    if(retry!==true)retryTimer=setTimeout(()=>{retryTimer=null;refreshAccount(true);},1200);
+   }
+  }finally{clearTimeout(timeout);if(accountRequest===controller)accountRequest=null;}
  }
  logout.addEventListener('click',async()=>{
-  if(busy)return;busy=true;serial++;accountRequest?.abort();accountRequest=null;logout.disabled=true;
-  try{const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok&&r.status!==401)throw Error('Logout gagal');renderAccount(null);showToast('Akun telah keluar.');}
+  if(busy)return;busy=true;serial++;cancelAccountRetry();accountRequest?.abort();accountRequest=null;logout.disabled=true;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  try{const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',cache:'no-store',signal:controller.signal});if(!r.ok&&r.status!==401)throw Error('Logout gagal');renderAccount(null);showToast('Akun telah keluar.');}
   catch{showToast('Keluar akun belum berhasil dikonfirmasi. Coba lagi.');}
-  finally{busy=false;logout.disabled=false;refreshAccount();}
+  finally{clearTimeout(timeout);busy=false;logout.disabled=false;refreshAccount();}
  });
  document.addEventListener('click',e=>{if(!profile.contains(e.target))profile.open=false;});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&profile.open){profile.open=false;summary.focus();}});
  addEventListener('pageshow',e=>{if(e.persisted)refreshAccount();});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccount();else{serial++;accountRequest?.abort();accountRequest=null;renderAccount(null);}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAccount();else{serial++;cancelAccountRetry();accountRequest?.abort();accountRequest=null;renderAccount(null);}});
  addEventListener('online',refreshAccount);
  refreshAccount();
 }

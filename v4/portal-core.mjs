@@ -12,14 +12,18 @@ export function createPortalApi({isExpired,expiredError,hasUser,expireSession,is
  return async (path,data)=>{
   if(isExpired())throw expiredError();
   if(!isOnline())throw Error('Tidak ada koneksi internet. Coba lagi setelah terhubung.');
-  const options={cache:'no-store',signal:AbortSignal.timeout(15000)};
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  const options={cache:'no-store',signal:controller.signal};
   if(data!==undefined)Object.assign(options,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
-  const r=await fetcher('/api/'+path,options);
-  if(r.status===401&&hasUser()){expireSession();throw expiredError();}
-  const j=await r.json().catch(()=>null);
-  if(isExpired())throw expiredError();
-  if(!r.ok||!j){const e=Error(j?.error||'Respons server tidak valid.');e.status=r.status;e.validError=typeof j?.error==='string';throw e;}
-  return j;
+  try{
+   const r=await fetcher('/api/'+path,options);
+   if(r.status===401&&hasUser()){expireSession();throw expiredError();}
+   const j=await r.json().catch(error=>{if(controller.signal.aborted)throw error;return null;});
+   if(isExpired())throw expiredError();
+   if(!r.ok||!j){const e=Error(j?.error||'Respons server tidak valid.');e.status=r.status;e.validError=typeof j?.error==='string';throw e;}
+   return j;
+  }catch(error){if(controller.signal.aborted)throw Error('Server terlalu lama merespons. Coba lagi.');throw error;}
+  finally{clearTimeout(timer);}
  };
 }
 

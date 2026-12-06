@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';import {readFile,readdir} from 'node:fs/promises';
-import worker,{discordIdentity} from '../v4/worker.mjs';
+import worker,{discordIdentity,boundedDiscordResponse} from '../v4/worker.mjs';
 import {oauthGuildMember,discordWorkerRole,workerRoleSyncStatements,guildMembership} from '../v4/membership.mjs';
 const id='444444444444444444',role='1511392414516903966',env={DISCORD_CLIENT_ID:'111111111111111111',DISCORD_CLIENT_SECRET:'test',PUBLIC_ORIGIN:'https://nexoraid.example'};
 test('OAuth requests exact guild membership scope and trusted member endpoint',async()=>{
@@ -104,4 +104,17 @@ test('session authorization rechecks revocation and role change after asynchrono
    if(!change)assert.equal((await res.json()).user.role,'worker');
   }
  }finally{db.close();}
+});
+
+test('OAuth deadline covers stalled headers and stalled response body, with abort',async()=>{
+ for(const body of [false,true]){
+  let signal;
+  const request=async(_url,options)=>{signal=options.signal;return body?{ok:true,status:200,json:()=>new Promise(()=>{})}:new Promise(()=>{});};
+  await assert.rejects(boundedDiscordResponse(request,'https://discord.com/api/oauth2/token',{},20),{name:'TimeoutError'});
+  assert.equal(signal.aborted,true);
+ }
+ const response=await boundedDiscordResponse(async()=>Response.json({ok:true}),'https://discord.com/api/v10/users/@me',{},1000);
+ assert.deepEqual(await response.json(),{ok:true});
+ const controller=new AbortController();controller.abort();
+ await assert.rejects(boundedDiscordResponse(async()=>{throw Error('must not call upstream');},'https://discord.com/api/v10/users/@me',{signal:controller.signal},1000),{name:'TimeoutError'});
 });
