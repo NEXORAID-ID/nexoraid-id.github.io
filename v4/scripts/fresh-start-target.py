@@ -109,7 +109,7 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False,st
     history=[r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]
     if history!=migrations[:len(history)] or len(history)<24:
         raise ValueError("Unexpected live migration history")
-    missing={t for n,t in [("0025_direct_checkout.sql","checkout_fee_charges"),("0026_customer_cart_drafts.sql","customer_cart_drafts"),("0027_worker_handoffs.sql","order_worker_handoffs")] if n not in history}
+    missing=bundle.missing_tables(history)
     if found!=expected-missing:
         raise ValueError("Unclassified live schema")
     schema_guard.verify_replay(query,history)
@@ -118,6 +118,8 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False,st
         if canonical(query(f'SELECT * FROM "{t}"'))!=canonical(config_rows(source,t)):
             raise ValueError("Configuration changed since backup")
     report=counts(query,found-bundle.TRANSIENT)
+    if any(report.get(t,0) for t in bundle.SELLER_REVIEW):
+        raise ValueError("Seller records require separate preservation and reconciliation")
     for t,n in report.items():
         before=bundle.count(source,t) if t in source_found else 0
         if n!=before:
@@ -132,7 +134,7 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False,st
         local=lambda q:[dict(r) for r in source.execute(q)]
         if archive.fingerprint(query,report)!=archive.fingerprint(local,report):
             raise ValueError("Durable source differs from verified backup")
-    elif any(report[t] for t in bundle.REVIEW-{"audit_events"}):
+    elif any(report.get(t,0) for t in bundle.REVIEW-{"audit_events"}):
         raise ValueError("Financial review required")
     if stale_status is None and query("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
         raise ValueError("Active order")

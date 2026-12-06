@@ -20,6 +20,15 @@ TRANSIENT = {"sessions", "session_metadata", "worker_presence", "api_rate_limits
 ORDERS = {"orders", "order_finance", "order_work", "order_settlements", "support_cases", "payment_claims", "order_reviews", "order_refunds", "order_ticket_links", "rejected_payment_claims", "order_attachments", "order_messages", "order_plans", "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox", "rental_reservations", "order_policy_snapshots", "order_receipts", "receipt_refunds", "ticket_closure_fences", "seller_order_fees", "seller_settlements", "order_cost_basis", "order_worker_handoffs"}
 REVIEW = {"audit_events", "payout_requests", "operating_expenses", "supplier_movements", "investor_capital", "investor_distributions", "cash_opening", "investor_attestations", "cash_period_closes", "payout_approvals", "investor_post_policies", "investor_noncash_bonuses"}
 
+# Seller configuration and financial rows must not be silently discarded by a reset.
+SELLER_REVIEW = set(["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"])
+REVIEW |= SELLER_REVIEW
+SELLER_MIGRATION = "0029_seller_finance.sql"
+
+def missing_tables(history):
+    introduced = [("0025_direct_checkout.sql", {"checkout_fee_charges"}), ("0026_customer_cart_drafts.sql", {"customer_cart_drafts"}), ("0027_worker_handoffs.sql", {"order_worker_handoffs"}), (SELLER_MIGRATION, SELLER_REVIEW)]
+    return set().union(*(t for n,t in introduced if n not in history))
+
 def tables(db):
     return {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")} - {"d1_migrations", "_cf_KV", "_cf_METADATA"}
 
@@ -27,11 +36,12 @@ def checked(db):
     if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute("PRAGMA foreign_key_check").fetchone():
         raise ValueError("Integrity or foreign keys failed")
 
-def fixture():
+def fixture(max_version=None):
     db = sqlite3.connect(":memory:")
     db.execute("PRAGMA foreign_keys=ON")
     for path in sorted((ROOT / "migrations").glob("*.sql")):
-        db.executescript(path.read_text())
+        if max_version is None or int(path.name[:4]) <= max_version:
+            db.executescript(path.read_text())
     return db
 
 def count(db, name):
@@ -55,8 +65,11 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit, archive_app
         checked(source)
         expected = set(CONFIG) | TRANSIENT | ORDERS | REVIEW
         found = tables(source)
-        if tables(target) != expected or found not in (expected, expected - {"order_worker_handoffs"}, expected - {"order_worker_handoffs", "customer_cart_drafts"}, expected - {"order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges"}):
+        base = expected - SELLER_REVIEW
+        if tables(target) != expected or found not in (expected, base, base - {"order_worker_handoffs"}, base - {"order_worker_handoffs", "customer_cart_drafts"}, base - {"order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges"}):
             raise ValueError("Unclassified schema")
+        if any(count(source,t) for t in SELLER_REVIEW & found):
+            raise ValueError("Seller records require separate preservation and reconciliation")
         stale=archive_approval.get("stale_status") if real else None
         if stale is None and source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
             raise ValueError("Active orders require resolution")
@@ -67,7 +80,7 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit, archive_app
             archive.require_ready(lambda q:[dict(r) for r in source.execute(q)],at,stale_status=stale)
         source.row_factory=None
         if not real:
-            if any(count(source, t) for t in REVIEW - {"audit_events"}):
+            if any(count(source, t) for t in (REVIEW & found) - {"audit_events"}):
                 raise ValueError("Nonempty financial review tables require separate migration")
             if count(source, "audit_events") and not discard_trial_audit:
                 raise ValueError("Audit classification required")

@@ -39,6 +39,7 @@ jobs:
       D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
       PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
       MAINTENANCE_MODE: ${{ vars.MAINTENANCE_MODE }}
+      SELLER_FINANCE_ENABLED: ${{ vars.SELLER_FINANCE_ENABLED || 'false' }}
       WORKER_MAX_ACTIVE_TICKETS: ${{ vars.WORKER_MAX_ACTIVE_TICKETS || '2' }}
       WEB_RANDOM_ASSIGNMENT_EXCLUSIVE: ${{ vars.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE || 'true' }}
       HANDOFF_FADLY_ID: ${{ vars.HANDOFF_FADLY_ID }}
@@ -76,7 +77,7 @@ jobs:
             echo "::error::Invalid or reused machine and actor credentials. No production changes."
             exit 1
           fi
-          for name in MAINTENANCE_MODE WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED; do
+          for name in MAINTENANCE_MODE WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED SELLER_FINANCE_ENABLED; do
             if [ "${!name}" != true ] && [ "${!name}" != false ]; then
               echo "::error::Invalid boolean deployment policy: $name"
               exit 1

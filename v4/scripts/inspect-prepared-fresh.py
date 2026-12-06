@@ -26,7 +26,7 @@ def inspect(source_q,dest_q,migrations):
         raise ValueError("Source history mismatch")
     # Do not report readiness if a durable table is outside the classified archive
     # inventory. Source migrations may legitimately lag the prepared target.
-    missing={t for n,t in [("0025_direct_checkout.sql","checkout_fee_charges"),("0026_customer_cart_drafts.sql","customer_cart_drafts"),("0027_worker_handoffs.sql","order_worker_handoffs")] if n not in history}
+    missing=bundle.missing_tables(history)
     if target.names(source_q)!=expected-missing:
         raise ValueError("Unclassified source schema")
     target.schema_guard.verify_replay(source_q,history)

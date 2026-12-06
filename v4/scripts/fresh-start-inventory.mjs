@@ -5,16 +5,19 @@ import {pathToFileURL} from 'node:url';
 import {pendingFinancialMigrations} from './financial-migration-gate.mjs';
 import {validateProductionTarget} from './deployment-verification.mjs';
 const groups={"configuration":["users","management_grants","account_suspensions","catalog_overrides","service_policies","rental_capacity","suppliers","saved_services"],"transient":["sessions","session_metadata","worker_presence","api_rate_limits","notification_reads","customer_cart_drafts"],"transaction":["orders","order_finance","order_work","order_settlements","support_cases","payment_claims","order_reviews","order_refunds","order_ticket_links","rejected_payment_claims","order_attachments","order_messages","order_plans","checkout_groups","checkout_items","checkout_fee_charges","completed_refunds","web_ticket_outbox","rental_reservations","order_policy_snapshots","order_receipts","receipt_refunds","ticket_closure_fences","seller_order_fees","seller_settlements","order_cost_basis","order_worker_handoffs"],"review":["audit_events","payout_requests","operating_expenses","supplier_movements","investor_capital","investor_distributions","cash_opening","investor_attestations","cash_period_closes","payout_approvals","investor_post_policies","investor_noncash_bonuses"]};
+const sellerTables=["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"];
+groups.review.push(...sellerTables);
 const config='v4/.generated/wrangler.json';
 let databaseName;
-// Only the known schema-24 through 28 boundary is supported.
+// Only the known schema-24 through 29 boundary is supported.
 // Missing tables are allowed only when the exact migration that introduces them
 // has not been applied. Divergent histories and unexpected tables fail closed.
 export function classifiedInventory(local,applied,found){
  const pending=pendingFinancialMigrations(local,applied);
- const supported=['0025_direct_checkout.sql','0026_customer_cart_drafts.sql','0027_worker_handoffs.sql','0028_direct_payment_corrections.sql'];
- if(pending.length>supported.length||pending.some((x,i)=>x!==supported[supported.length-pending.length+i]))throw Error('Unsupported migration baseline');
- const tables=Object.values(groups).flat().filter(x=>!(x==='checkout_fee_charges'&&pending.includes(supported[0]))&&!(x==='customer_cart_drafts'&&pending.includes(supported[1]))&&!(x==='order_worker_handoffs'&&pending.includes(supported[2])));
+ const supported=['0025_direct_checkout.sql','0026_customer_cart_drafts.sql','0027_worker_handoffs.sql','0028_direct_payment_corrections.sql','0029_seller_finance.sql'];
+ const known=supported.filter(n=>local.includes(n));
+ if(pending.length>known.length||pending.some((x,i)=>x!==known[known.length-pending.length+i]))throw Error('Unsupported migration baseline');
+ const tables=Object.values(groups).flat().filter(x=>!(x==='checkout_fee_charges'&&pending.includes(supported[0]))&&!(x==='customer_cart_drafts'&&pending.includes(supported[1]))&&!(x==='order_worker_handoffs'&&pending.includes(supported[2]))&&!(sellerTables.includes(x)&&pending.includes(supported[4]))&&!(sellerTables.includes(x)&&!local.includes(supported[4])));
  if(!Array.isArray(found)||new Set(found).size!==found.length||tables.some(x=>!found.includes(x))||found.some(x=>!tables.includes(x)))throw Error('Unclassified schema');
  return {tables,pending};
 }

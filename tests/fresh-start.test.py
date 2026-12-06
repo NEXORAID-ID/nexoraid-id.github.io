@@ -18,7 +18,7 @@ ORDER = {"orders", "order_finance", "order_work", "order_settlements", "support_
 REVIEW = {"audit_events", "payout_requests", "operating_expenses", "supplier_movements",
           "investor_capital", "investor_distributions", "cash_opening", "investor_attestations",
           "cash_period_closes", "payout_approvals", "investor_post_policies",
-          "investor_noncash_bonuses"}
+          "investor_noncash_bonuses"} | set(["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"])
 def new_fixture():
     db = sqlite3.connect(":memory:")
     db.execute("PRAGMA foreign_keys=ON")

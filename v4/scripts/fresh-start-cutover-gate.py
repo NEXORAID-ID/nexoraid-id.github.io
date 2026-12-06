@@ -96,7 +96,7 @@ def compare(source_q,dest_q,e,migrations,expected):
     history=[r["name"] for r in source_q("SELECT name FROM d1_migrations ORDER BY name")]
     if history!=migrations[:len(history)] or len(history)<24:
         raise ValueError("Source migration mismatch")
-    missing={t for n,t in [("0025_direct_checkout.sql","checkout_fee_charges"),("0026_customer_cart_drafts.sql","customer_cart_drafts"),("0027_worker_handoffs.sql","order_worker_handoffs")] if n not in history}
+    missing=bundle.missing_tables(history)
     if source_names!=expected-missing or target.names(dest_q)!=expected:
         raise ValueError("Schema classification mismatch")
     if [r["name"] for r in dest_q("SELECT name FROM d1_migrations ORDER BY name")]!=migrations or e.get("schema")!=migrations:
@@ -105,6 +105,8 @@ def compare(source_q,dest_q,e,migrations,expected):
     target.schema_guard.verify_replay(dest_q,migrations)
     sc=target.counts(source_q,source_names-bundle.TRANSIENT)
     dc=target.counts(dest_q,expected)
+    if any(sc.get(t,0) for t in bundle.SELLER_REVIEW):
+        raise ValueError("Seller records require separate preservation and reconciliation")
     real=e.get("confirmed_archive") is True
     allowed=set(bundle.CONFIG)|({"cash_opening"} if real else set())
     if sc!=e.get("source_counts") or dc!=e.get("target_counts") or any(dc[t] for t in expected-allowed):
@@ -114,7 +116,7 @@ def compare(source_q,dest_q,e,migrations,expected):
         archive.require_ready(source_q,stale_status=e.get("stale_status"))
         if dc["cash_opening"]!=1 or target.row_digest(dest_q,["cash_opening"])!=e.get("target_opening_sha256") or archive.fingerprint(source_q,sc)!=e.get("source_durable_sha256"):
             raise ValueError("Historical source or opening cash changed")
-    elif any(sc[t] for t in bundle.REVIEW-{"audit_events"}):
+    elif any(sc.get(t,0) for t in bundle.REVIEW-{"audit_events"}):
         raise ValueError("Financial review required")
     if e.get("stale_status") is None and source_q("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
         raise ValueError("Active orders")
