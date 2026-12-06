@@ -20,7 +20,10 @@ test('resampling ignores hidden RGB and retains premultiplied edges',()=>{
 test('storefront category navigation is accessible, non-repetitive and uses internal category links',async()=>{
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const nav=html.match(/<nav class="ticker" aria-label="Kategori layanan utama">([\s\S]*?)<\/nav>/);
- assert.ok(nav);assert.doesNotMatch(nav[0],/aria-hidden|role="marquee"/);
+ assert.ok(nav);assert.doesNotMatch(nav[0],/role="marquee"/);
+ const copy=nav[1].match(/<div class="ticker-group ticker-copy" aria-hidden="true" inert>([\s\S]*?)<\/div>/);
+ assert.ok(copy);assert.doesNotMatch(copy[1],/<a\b/);
+ assert.deepEqual([...copy[1].matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]),['GAMING','AKUN GAME','SOFTWARE','MOBILE']);
  const links=[...nav[1].matchAll(/<a href="layanan\.html\?category=([a-z]+)">/g)].map(m=>m[1]);
  assert.deepEqual(links,['gaming','accounts','software','mobile']);
 });

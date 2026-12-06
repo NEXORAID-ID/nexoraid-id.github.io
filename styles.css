@@ -103,10 +103,6 @@ p { color: var(--muted); line-height: 1.75; }
 .orbit-dot:after { content: ''; position: absolute; left: 15%; top: 10%; width: 5px; height: 5px; background: var(--pink); border-radius: 50%; box-shadow: 0 0 14px #f276ca88; }
 .hero-bottom { display: flex; justify-content: space-between; padding-bottom: 24px; font-size: 10px; letter-spacing: .14em; color: #9486a2; }
 .hero-bottom a { letter-spacing: 0; font-size: 12px; }
-.ticker { overflow: hidden; border-block: 1px solid var(--line); }
-.ticker-track { display: flex; gap: 70px; align-items: center; width: max-content; padding: 21px 35px; animation: marquee 45s linear infinite; }
-.ticker-track span { font-size: 13px; letter-spacing: .25em; color: #bbaecb; }
-.ticker-track i { font-style: normal; color: var(--accent); font-size: 23px; }
 .section-head { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 32px; }
 .section-head h2 { margin: 14px 0 8px; }
 .section-head p { margin: 0; font-size: 15px; }
@@ -408,7 +404,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 @keyframes aura-breathe { 0%, 100% { opacity: .5; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.12); } }
 @keyframes float-chip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @keyframes orbit-turn { to { transform: rotate(335deg); } }
-@keyframes marquee { to { transform: translateX(-50%); } }
 @keyframes answer-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
 /* Purple / pink / blue motion system: transform and opacity do the heavy lifting. */
 .hero h1 span { background-size: 100% 100%; }
@@ -524,7 +519,6 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
   .live-terminal-section { padding: 52px 0 58px; }.live-terminal-heading { align-items: start; }.terminal-log-list { min-height: 212px; padding: 12px; font-size: 9px; }.terminal-log-list li { grid-template-columns: 64px 78px minmax(0, 1fr); gap: 7px; }.live-terminal-bar { gap: 9px; padding-inline: 11px; font-size: 8px; }.terminal-local-status { font-size: 8px; }.terminal-disclaimer { font-size: 9px; }
   .hero-art { width: min(330px, 100%); margin: 5px auto 0; justify-self: center; }.hero-float-card { min-width: 0; width: 176px; padding: 10px; gap: 8px; }.hero-float-card--top { right: -3px; }.hero-float-card--bottom { left: -3px; }.hero-float-card small { font-size: 8px; }
   .hero-bottom { font-size: 8px; padding-bottom: 20px; gap: 15px; align-items: center; }.hero-bottom a { font-size: 10px; }
-  .ticker-track { gap: 36px; padding: 15px 18px; }.ticker-track span { font-size: 10px; }
   .section-head { align-items: start; flex-direction: column; gap: 18px; margin-bottom: 25px; }.section-head p { font-size: 14px; }
   .service-grid { grid-template-columns: 1fr; gap: 16px; }.service-card { padding: 24px; }.service-card h3 { font-size: 24px; }.service-card p { font-size: 13px; }.service-top { margin-bottom: 22px; }
   .service-grid#featuredServices .service-card:last-child { grid-column: auto; }
@@ -559,9 +553,20 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .pagination{align-items:center;gap:8px;flex-wrap:nowrap}.page-numbers{display:flex;align-items:center;gap:6px}.page-summary{font-size:.9rem;white-space:nowrap;color:var(--muted)}.pagination button:disabled{opacity:.4;cursor:default}.catalog-options{margin:12px 0 18px}.catalog-options>summary,.detail-info>summary{cursor:pointer;font-weight:600}.catalog-options[open]>summary{margin-bottom:12px}.catalog-options .advanced-filters{margin-top:12px}.detail-info .spec-list{margin-top:12px}@media(max-width:600px){.pagination .page-numbers{display:none}.pagination .page-prev,.pagination .page-next{min-width:44px;min-height:44px}.pagination .page-summary{min-width:115px;text-align:center}.detail-layout .order-panel{order:-1}.detail-layout .detail-main{min-width:0}}
 
 /* Stable category navigation and closed native dialogs (including no-JS fallback). */
-.ticker .ticker-track { width: auto; justify-content: center; flex-wrap: wrap; gap: 12px clamp(16px,4vw,64px); animation: none; padding: 16px; }
-.ticker-track a { color: var(--muted); font-size: 12px; letter-spacing: .12em; padding: 8px; }
-.ticker-track a:hover, .ticker-track a:focus-visible { color: var(--accent); }
 .home-price-note { font-size: 13px; margin: 12px 0 20px; }
 .home-price-note a { text-decoration: underline; }
 .copy-dialog:not([open]) { display: none !important; }
+
+/* Compact continuous category ribbon: equal-width groups avoid visible loop jumps. */
+.ticker{overflow:hidden;border-block:1px solid var(--line)}
+.ticker-track{display:flex;width:max-content;max-width:none;gap:0;animation:category-scroll 25s linear infinite;will-change:transform}
+.ticker-group{display:flex;flex:none;min-width:100vw;align-items:center;justify-content:space-around;gap:clamp(24px,5vw,64px);padding:12px clamp(14px,2.5vw,30px);white-space:nowrap}
+.ticker-group a,.ticker-group span{display:inline-flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;font-weight:650;letter-spacing:.14em;padding:5px 0;white-space:nowrap}
+.ticker-group a::before,.ticker-group span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px var(--accent);flex:none}
+.ticker-group a:hover,.ticker-group a:focus-visible{color:var(--accent)}
+@keyframes category-scroll{to{transform:translateX(-50%)}}
+@media(hover:hover){.ticker:hover .ticker-track{animation-play-state:paused}}
+.ticker:focus-within .ticker-track,.motion-paused .ticker-track{width:100%;animation:none!important;transform:none;will-change:auto}
+.ticker:focus-within .ticker-group,.motion-paused .ticker-group{min-width:0;width:100%;flex-wrap:wrap;white-space:normal;gap:10px 24px}
+.ticker:focus-within .ticker-copy,.motion-paused .ticker-copy{display:none}
+@media(prefers-reduced-motion:reduce){.ticker-track{width:100%;animation:none!important;transform:none;will-change:auto}.ticker-group{min-width:0;width:100%;flex-wrap:wrap;white-space:normal;gap:10px 24px}.ticker-copy{display:none}}
