@@ -72,7 +72,7 @@ def counts(query,tables):
         output.update(result[0])
     return output
 
-def validate_source(query,source,expected,migrations,confirm_queue,real=False):
+def validate_source(query,source,expected,migrations,confirm_queue,real=False,stale_status=None):
     found=names(query)
     history=[r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]
     if history!=migrations[:len(history)] or len(history)<24:
@@ -94,14 +94,14 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False):
             raise ValueError("Trial order or audit record changed since backup")
     archive.require_quiescent(query)
     if real:
-        archive.require_ready(query)
+        archive.require_ready(query,stale_status=stale_status)
         source.row_factory=sqlite3.Row
         local=lambda q:[dict(r) for r in source.execute(q)]
         if archive.fingerprint(query,report)!=archive.fingerprint(local,report):
             raise ValueError("Durable source differs from verified backup")
     elif any(report[t] for t in bundle.REVIEW-{"audit_events"}):
         raise ValueError("Financial review required")
-    if query("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
+    if stale_status is None and query("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
         raise ValueError("Active order")
     queue=query("SELECT COUNT(*) AS n FROM web_ticket_outbox WHERE delivered_at IS NULL")
     if len(queue)!=1 or type(queue[0].get("n")) is not int or (queue[0]["n"] and not (confirm_queue or real)):
@@ -162,7 +162,9 @@ def main():
         if evidence.get("database_id")!=source_id or evidence.get("backup_sha256")!=digest or any(evidence.get(k) is not True for k in ("external_encrypted_copy","isolated_restore_verified","independent_totals_matched","attachment_checksums_matched")):
             raise ValueError("Verified source ciphertext required")
         if evidence.get("backup_only") is True:
-            if evidence.get("pending_migrations")!=[] or evidence.get("isolated_upgrade_rehearsed") is not False or evidence.get("backup_candidate_sha")!=backup.run(["git","rev-parse","HEAD"]).decode().strip():
+            if evidence.get("isolated_upgrade_rehearsed") is not False:
+                raise ValueError("Invalid backup-only evidence")
+            if not evidence.get("pending_migrations") and evidence.get("backup_candidate_sha")!=backup.run(["git","rev-parse","HEAD"]).decode().strip():
                 raise ValueError("Current schema backup evidence required")
         elif evidence.get("isolated_upgrade_rehearsed") is not True or evidence.get("rehearsal_candidate_sha")!=backup.run(["git","rev-parse","HEAD"]).decode().strip():
             raise ValueError("Exact current candidate restore rehearsal required")
@@ -178,6 +180,12 @@ def main():
             archive.approval(approval,digest)
         at=int(datetime.now(timezone.utc).timestamp())
         sql=subprocess.run(["age","-d","-i",str(a.identity),str(a.backup)],check=True,capture_output=True,timeout=120).stdout.decode()
+        if evidence.get("backup_only") is True and evidence.get("pending_migrations"):
+            # Rerun exact migration rehearsal on this verified ciphertext and
+            # current candidate, without treating it as live migration authority.
+            rehearsal=load("rehearse-verified-backup")
+            rehearsal.rehearse(sql,evidence,digest,backup.run(["git","rev-parse","HEAD"]).decode().strip())
+        stale=approval.get("stale_status") if real else None
         config_sql,report=bundle.config_bundle(sql,confirm_trial=a.confirm_all_orders_trial,discard_trial_audit=a.confirm_audit_trial,archive_approval=approval,opening_actor=config["vars"].get("OWNER_DISCORD_ID"),now=at)
         migrations=sorted(p.name for p in (ROOT/"v4/migrations").glob("*.sql"))
         if any(int(n[:4])!=i+1 for i,n in enumerate(migrations)):
@@ -198,7 +206,7 @@ def main():
                 raise ValueError("Source is not actual live binding")
             backup.verify_live_freeze()
             source_query=lambda q:remote_query(backup.CONFIG,source_name,q)
-            before=validate_source(source_query,source,expected,migrations,a.confirm_trial_queue,real)
+            before=validate_source(source_query,source,expected,migrations,a.confirm_trial_queue,real,stale)
             # Use a distinct temporary config and explicit target name; never use
             # the production config for migration or import.
             with tempfile.TemporaryDirectory(prefix="fresh-target-",dir=backup.CONFIG.parent) as temp:
@@ -247,7 +255,7 @@ def main():
                 phase="Verify target and unchanged source"
                 target_counts=verify_clean_target(target_query,expected_db,migrations)
                 backup.verify_live_freeze()
-                if validate_source(source_query,source,expected,migrations,a.confirm_trial_queue,real)!=before:
+                if validate_source(source_query,source,expected,migrations,a.confirm_trial_queue,real,stale)!=before:
                     raise ValueError("Source changed")
                 if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                     raise ValueError("Target integrity failed")
@@ -256,6 +264,8 @@ def main():
                 result={"prepared":True,"production_changed":False,"confirmed_trial":not real,"confirmed_freeze":True,"source_counts":before,"source_config_sha256":row_digest(source_query,bundle.CONFIG),"source_trial_sha256":row_digest(source_query,TRIAL_DETAIL),"source_id":source_id,"source_name":source_name,"target_id":a.target_id,"target_name":a.target_name,"candidate_sha":commit,"backup_sha256":digest,"schema":migrations,"config_sha256":hashlib.sha256(config_sql.encode()).hexdigest(),"target_counts":target_counts,"verified_at":datetime.now(timezone.utc).isoformat()}
                 if real:
                     result.update(confirmed_archive=True,source_durable_sha256=archive.fingerprint(source_query,before),target_opening_sha256=row_digest(target_query,["cash_opening"]))
+                    if stale is not None:
+                        result["stale_status"]=stale
                 with a.output.open("x") as f:
                     json.dump(result,f,indent=2)
                 print(json.dumps({"prepared":True,"production_changed":False,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))

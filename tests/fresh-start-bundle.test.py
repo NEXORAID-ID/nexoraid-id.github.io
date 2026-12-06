@@ -66,6 +66,16 @@ class BundleTests(unittest.TestCase):
             db.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('active','o','gta-heist',1,'Rp100000',1,1)")
             with self.assertRaises(ValueError):
                 bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=False,discard_trial_audit=False,archive_approval=approval,opening_actor="o",now=200)
+            db.row_factory=bundle.sqlite3.Row
+            manifest=bundle.archive.stale_status_manifest(lambda q:[dict(r) for r in db.execute(q)],200)
+            db.row_factory=None
+            stale={**approval,"stale_status":{**manifest,"confirmed_external_resolution":True}}
+            sql,report=bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=False,discard_trial_audit=False,archive_approval=stale,opening_actor="o",now=200)
+            with bundle.fixture() as target:
+                target.executescript(sql)
+                self.assertEqual(bundle.count(target,"orders"),0)
+                self.assertEqual(target.execute("SELECT amount FROM cash_opening").fetchone(),(120000,))
+            self.assertEqual(db.execute("SELECT status FROM orders WHERE id='active'").fetchone(),("requested",))
             db.execute("UPDATE orders SET status='cancelled' WHERE id='active'")
             db.execute("INSERT INTO investor_capital VALUES('capital','Investor',1000,'capital-ref',2,'o')")
             with self.assertRaises(ValueError):

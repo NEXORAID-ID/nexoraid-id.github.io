@@ -76,5 +76,7 @@ except Exception:
     print("Separate target preflight blocked; no remote writes attempted.",file=sys.stderr)
     sys.exit(1)
 PY
+# Additional strict configuration parity and source classification check.
+python3 v4/scripts/inspect-prepared-fresh.py
 echo "READ-ONLY PREFLIGHT COMPLETE — NO DATABASE WRITES"
 exit "$status"

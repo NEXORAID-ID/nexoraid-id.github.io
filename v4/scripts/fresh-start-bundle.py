@@ -57,13 +57,14 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit, archive_app
         found = tables(source)
         if tables(target) != expected or found not in (expected, expected - {"order_worker_handoffs"}, expected - {"order_worker_handoffs", "customer_cart_drafts"}, expected - {"order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges"}):
             raise ValueError("Unclassified schema")
-        if source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
+        stale=archive_approval.get("stale_status") if real else None
+        if stale is None and source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
             raise ValueError("Active orders require resolution")
         source.row_factory=sqlite3.Row
         # Trial classification cannot discard active ticket side effects either.
         archive.require_quiescent(lambda q:[dict(r) for r in source.execute(q)],now)
         if real:
-            archive.require_ready(lambda q:[dict(r) for r in source.execute(q)],at)
+            archive.require_ready(lambda q:[dict(r) for r in source.execute(q)],at,stale_status=stale)
         source.row_factory=None
         if not real:
             if any(count(source, t) for t in REVIEW - {"audit_events"}):

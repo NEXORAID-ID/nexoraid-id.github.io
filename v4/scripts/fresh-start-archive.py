@@ -67,10 +67,35 @@ def readiness(query,now=None):
     report["active_rentals"]=scalar(query,f"SELECT COUNT(*) AS n FROM rental_reservations WHERE release_at IS NULL OR release_at>{at}")
     return report
 
-def require_ready(query,now=None):
+STALE_TABLES=("orders","payment_claims","order_finance","order_receipts","receipt_refunds","order_refunds","completed_refunds","order_settlements","seller_settlements","order_worker_handoffs","order_ticket_links","web_ticket_outbox")
+
+def stale_status_manifest(query,now=None):
+    """Only stale order/claim labels may be attested; other obligations block."""
     report=readiness(query,now)
-    if any(report.values()):
-        raise ValueError("Historical obligations remain")
+    if any(v for k,v in report.items() if k not in ("active_orders","payment_claims")):
+        raise ValueError("Non-status obligations remain")
+    if not report["active_orders"] and not report["payment_claims"]:
+        raise ValueError("No stale statuses to reconcile")
+    counts={t:scalar(query,f'SELECT COUNT(*) AS n FROM "{t}"') for t in STALE_TABLES}
+    return {"active_orders":report["active_orders"],"payment_claims":report["payment_claims"],
+            "records_sha256":fingerprint(query,counts)}
+
+def validate_stale_status(value):
+    if not isinstance(value,dict) or set(value)!={"active_orders","payment_claims","records_sha256","confirmed_external_resolution"} or value.get("confirmed_external_resolution") is not True:
+        raise ValueError("Explicit external resolution required")
+    if any(type(value[k]) is not int or value[k]<0 for k in ("active_orders","payment_claims")) or not (value["active_orders"] or value["payment_claims"]) or not re.fullmatch(r"[0-9a-f]{64}",value.get("records_sha256","")):
+        raise ValueError("Invalid stale-status manifest")
+
+def require_ready(query,now=None,*,stale_status=None):
+    report=readiness(query,now)
+    if stale_status is None:
+        if any(report.values()):
+            raise ValueError("Historical obligations remain")
+    else:
+        validate_stale_status(stale_status)
+        actual=stale_status_manifest(query,now)
+        if actual!={k:v for k,v in stale_status.items() if k!="confirmed_external_resolution"}:
+            raise ValueError("Stale-status records changed")
     return report
 
 def approval(value,backup_sha=None):
@@ -78,6 +103,8 @@ def approval(value,backup_sha=None):
         raise ValueError("Archive approval must bind exact verified ciphertext")
     if any(value.get(k) is not True for k in ("confirmed_reconciled","confirmed_historical_support","confirmed_ticket_archive","confirmed_archive_access")):
         raise ValueError("Explicit real-transaction reconciliation and archive custody required")
+    if "stale_status" in value:
+        validate_stale_status(value["stale_status"])
     amount=value.get("opening_amount")
     ref=value.get("opening_reference")
     if type(amount) is not int or not 0<=amount<=999999999999 or not isinstance(ref,str) or not 4<=len(ref.strip())<=80 or ref!=ref.strip():

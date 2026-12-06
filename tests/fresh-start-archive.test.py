@@ -59,6 +59,27 @@ class ArchiveTests(unittest.TestCase):
                 archive.require_quiescent(query,2003)
         finally:
             db.close()
+    def test_explicit_stale_status_matches_exact_rows_and_never_waives_other_obligations(self):
+        with sqlite3.connect(":memory:") as db:
+            for p in sorted((p_root/"v4/migrations").glob("*.sql")):
+                db.executescript(p.read_text())
+            db.executescript("INSERT INTO users VALUES('o','Owner','customer',1); INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('active','o','gta-heist',1,'Rp100000',1,1);")
+            db.row_factory=sqlite3.Row
+            q=lambda sql:[dict(r) for r in db.execute(sql)]
+            manifest=archive.stale_status_manifest(q,100)
+            with self.assertRaises(ValueError):
+                archive.require_ready(q,100,stale_status=manifest)
+            proof={**manifest,"confirmed_external_resolution":True}
+            before=db.total_changes
+            self.assertEqual(archive.require_ready(q,100,stale_status=proof)["active_orders"],1)
+            self.assertEqual(db.total_changes,before)
+            db.execute("UPDATE orders SET updated_at=2 WHERE id='active'")
+            with self.assertRaisesRegex(ValueError,"records changed"):
+                archive.require_ready(q,100,stale_status=proof)
+            proof={**archive.stale_status_manifest(q,100),"confirmed_external_resolution":True}
+            db.execute("INSERT INTO investor_capital VALUES('capital','Investor',1000,'capital-ref',2,'o')")
+            with self.assertRaisesRegex(ValueError,"Non-status obligations"):
+                archive.require_ready(q,100,stale_status=proof)
     def test_approval_requires_external_reconciliation_and_actual_opening(self):
         proof={"backup_sha256":"a"*64,"confirmed_reconciled":True,"confirmed_historical_support":True,"confirmed_ticket_archive":True,"confirmed_archive_access":True,"opening_amount":120000,"opening_reference":"owner-verified"}
         self.assertEqual(archive.approval(proof,"a"*64),(120000,"owner-verified"))

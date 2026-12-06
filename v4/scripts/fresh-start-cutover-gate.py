@@ -75,6 +75,10 @@ def decision(config,live_id,evidence,now=None):
     real=e.get("confirmed_archive") is True
     if (e.get("confirmed_trial") is True)==real:
         raise ValueError("Exclusive trial or reconciled archive approval required")
+    if "stale_status" in e:
+        if not real:
+            raise ValueError("Stale status is archive-only")
+        archive.validate_stale_status(e["stale_status"])
     if real and any(not HEX.fullmatch(e.get(k,"")) for k in ("source_durable_sha256","target_opening_sha256")):
         raise ValueError("Archive evidence hashes required")
     if e.get("source_id","").lower()!=live_id.lower() or e.get("target_id","").lower()!=ident.lower() or e.get("target_name")!=name or e.get("candidate_sha")!=config["vars"].get("RELEASE_SHA"):
@@ -107,12 +111,12 @@ def compare(source_q,dest_q,e,migrations,expected):
         raise ValueError("Cutover row count mismatch")
     archive.require_quiescent(source_q)
     if real:
-        archive.require_ready(source_q)
+        archive.require_ready(source_q,stale_status=e.get("stale_status"))
         if dc["cash_opening"]!=1 or target.row_digest(dest_q,["cash_opening"])!=e.get("target_opening_sha256") or archive.fingerprint(source_q,sc)!=e.get("source_durable_sha256"):
             raise ValueError("Historical source or opening cash changed")
     elif any(sc[t] for t in bundle.REVIEW-{"audit_events"}):
         raise ValueError("Financial review required")
-    if source_q("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
+    if e.get("stale_status") is None and source_q("SELECT COUNT(*) AS n FROM orders WHERE status NOT IN ('completed','cancelled')")!=[{"n":0}]:
         raise ValueError("Active orders")
     config_hash=target.row_digest(source_q,bundle.CONFIG)
     if config_hash!=e.get("source_config_sha256") or target.row_digest(dest_q,bundle.CONFIG)!=config_hash or target.row_digest(source_q,target.TRIAL_DETAIL)!=e.get("source_trial_sha256"):
