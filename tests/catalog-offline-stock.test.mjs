@@ -29,3 +29,12 @@ test('offline fallback does not mutate baseline and cannot reuse old availabilit
  assert.equal(old.find(s=>s.id===rentals[0]).availability,'available');
  assert.equal(result.services.find(s=>s.id===rentals[0]).availability,'unconfigured');
 });
+
+test('catalog deadline covers stalled headers and body without inventing stock',async()=>{
+ for(const body of [false,true]){
+  let signal;
+  const result=await getLiveCatalog(baseline,location,async(_url,opts)=>{signal=opts.signal;return body?{ok:true,json:()=>new Promise(()=>{})}:new Promise(()=>{});},20);
+  assert.equal(result.live,false);assert.equal(signal.aborted,true);
+  assert.equal(result.services.find(s=>s.id===rentals[0]).availability,'unconfigured');
+ }
+});

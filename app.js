@@ -2,10 +2,7 @@ import { CONFIG, services as baselineServices } from './services-data.js';
 import { getLiveCatalog } from './live-catalog.js';
 import { categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
-const catalogue=await getLiveCatalog(baselineServices,location);
-const services=catalogue.services;
-const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
-if(catalogue.production){const notice=document.createElement('p');notice.className='catalog-source-notice';notice.textContent=catalogue.live?'Katalog aktif terhubung ke NEXORAID V4. Harga akhir mengikuti tagihan portal.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Konfirmasi melalui portal sebelum membayar.';document.querySelector('main')?.prepend(notice);}
+const cataloguePromise=getLiveCatalog(baselineServices,location);
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const money = amount => 'Rp'+amount.toLocaleString('id-ID');
@@ -14,7 +11,7 @@ const builtSite = document.querySelector('meta[name="nexoraid-build"]') !== null
 const serviceHref = id => builtSite ? 'layanan-'+encodeURIComponent(id)+'.html' : 'detail.html?id='+encodeURIComponent(id);
 function readStore(key, fallback) { try {return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;} catch {return fallback;} }
 function saveStore(key, value) { try {localStorage.setItem(key,JSON.stringify(value));return true;} catch {return false;} }
-let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);
+
 let basket = savedBasket(readStore('nexoraid-basket',[]), baselineServices);
 const basketNav=$('#basketNav');
 function updateBasketNav(){if(basketNav)basketNav.textContent='Keranjang ('+basket.reduce((n,r)=>n+r.quantity,0)+')';}
@@ -134,6 +131,12 @@ function setupMarketplaceAccount(){
  refreshAccount();
 }
 setupMarketplaceAccount();
+const catalogue=await getLiveCatalog(baselineServices,location);
+const services=catalogue.services;
+const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
+if(catalogue.production){const notice=document.createElement('p');notice.className='catalog-source-notice';notice.textContent=catalogue.live?'Katalog aktif terhubung ke NEXORAID V4. Harga akhir mengikuti tagihan portal.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Konfirmasi melalui portal sebelum membayar.';document.querySelector('main')?.prepend(notice);}
+let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);
+
 if(menu&&marketplaceAccountOrigin(location.origin)){
  const mobileNav=document.createElement('nav');mobileNav.className='marketplace-mobile-nav';mobileNav.setAttribute('aria-label','Navigasi belanja cepat');
  for(const [label,href] of [['Beranda','/'],['Layanan','/layanan.html'],['Keranjang','/keranjang.html'],['Pesanan','/portal.html?view=orders'],['Akun','/portal.html?view=account']]){

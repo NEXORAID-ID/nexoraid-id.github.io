@@ -315,6 +315,19 @@ try{
       return route.fulfill({status:response.status,contentType:response.headers.get('content-type')||'application/octet-stream',body:Buffer.from(await response.arrayBuffer())});
     });
     const shortPage=await shortScreen.newPage();
+    // The navigation and account request must not wait for a stalled catalog.
+    let releaseCatalog,accountSeen=false;
+    const catalogGate=new Promise(resolve=>releaseCatalog=resolve);
+    await shortPage.route('**/api/catalog',async route=>{await catalogGate;await route.fulfill({status:503,json:{error:'Offline fixture'}});});
+    await shortPage.route('**/api/me',route=>{accountSeen=true;return route.fulfill({status:401,json:{error:'Unauthenticated fixture'}});});
+    try{
+     await shortPage.goto(MARKETPLACE_ORIGIN+'/index.html',{waitUntil:'domcontentloaded'});
+     await shortPage.locator('html.nav-ready').waitFor({state:'attached',timeout:2000});
+     await shortPage.waitForFunction(()=>document.querySelector('#accountNav')?.textContent==='Masuk / Dasbor',null,{timeout:2000});
+     assert.equal(accountSeen,true);
+     assert.equal(await shortPage.locator('#featuredServices article').count(),3);
+    }finally{releaseCatalog();}
+    await shortPage.unroute('**/api/catalog');await shortPage.unroute('**/api/me');
     for(const origin of [fixtureOrigin,MARKETPLACE_ORIGIN]){
       for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
         await shortPage.setViewportSize({width,height});

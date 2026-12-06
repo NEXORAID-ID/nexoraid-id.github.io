@@ -129,3 +129,13 @@ test('OAuth deadline covers stalled headers and stalled response body, with abor
  const controller=new AbortController();controller.abort();
  await assert.rejects(boundedDiscordResponse(async()=>{throw Error('must not call upstream');},'https://discord.com/api/v10/users/@me',{signal:controller.signal},1000),{name:'TimeoutError'});
 });
+
+test('Discord membership deadline fails closed for stalled response headers and body',async()=>{
+ for(const body of [false,true]){
+  let signal;const fetcher=async(_url,opts)=>{signal=opts.signal;return body?{ok:true,status:200,json:()=>new Promise(()=>{})}:new Promise(()=>{});};
+  const checked=await guildMembership({DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture'},id,fetcher,20);
+  assert.equal(checked.status,503);assert.equal(discordWorkerRole(checked),false);assert.equal(signal.aborted,true);
+  const oauth=await oauthGuildMember(id,'fixture',fetcher,20);
+  assert.equal(oauth.status,503);assert.equal(signal.aborted,true);
+ }
+});

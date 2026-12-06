@@ -18,24 +18,26 @@ async function parseMember(r,id,{oauth=false}={}){
  if(!b||typeof b!=='object'||Array.isArray(b)||(oauth&&(!Array.isArray(b.roles)||b.roles.some(x=>!validId(x)))))return result(503,'INVALID_RESPONSE',r.status);
  return {...result(200,'VERIFIED',r.status),roles:Array.isArray(b.roles)?b.roles.filter(validId):[]};
 }
-export async function guildMembership(env,id,request=fetch){
+// Bound the entire lookup, not just response headers. Never cache authority.
+async function memberRequest(request,url,options,id,oauth,timeoutMs){
+ const controller=new AbortController();let timer;
+ const deadline=new Promise(resolve=>{timer=setTimeout(()=>{controller.abort();resolve(result(503,'TRANSPORT'));},timeoutMs);});
+ try{return await Promise.race([deadline,(async()=>parseMember(await request(url,{...options,signal:controller.signal}),id,{oauth}))()]);}
+ catch{return result(503,'TRANSPORT');}
+ finally{clearTimeout(timer);}
+}
+export async function guildMembership(env,id,request=fetch,timeoutMs=8000){
  if(!validId(id)||typeof env.DISCORD_MEMBERSHIP_BOT_TOKEN!=='string'||!env.DISCORD_MEMBERSHIP_BOT_TOKEN.trim())return result(503,'NOT_CONFIGURED');
- try{
-  const r=await request('https://discord.com/api/v10/guilds/'+GUILD+'/members/'+id,{headers:{authorization:'Bot '+env.DISCORD_MEMBERSHIP_BOT_TOKEN.trim(),accept:'application/json','user-agent':'DiscordBot (https://nexoraid-v4.nexoraid.workers.dev, 4.0)'},redirect:'manual',signal:AbortSignal.timeout(8000)});
-  return await parseMember(r,id);
- }catch{return result(503,'TRANSPORT');}
+ return memberRequest(request,'https://discord.com/api/v10/guilds/'+GUILD+'/members/'+id,{headers:{authorization:'Bot '+env.DISCORD_MEMBERSHIP_BOT_TOKEN.trim(),accept:'application/json','user-agent':'DiscordBot (https://nexoraid-v4.nexoraid.workers.dev, 4.0)'},redirect:'manual'},id,false,timeoutMs);
 }
 export async function membershipStatus(env,id,request=fetch){
  const check=await guildMembership(env,id,request);
  if(check.status===503)console.warn('discord_membership_unavailable',{reason:check.reason,status:check.upstreamStatus});
  return check.status;
 }
-export async function oauthGuildMember(id,token,request=fetch){
+export async function oauthGuildMember(id,token,request=fetch,timeoutMs=8000){
  if(!validId(id)||typeof token!=='string'||!token)return result(503,'NOT_CONFIGURED');
- try{
-  const r=await request('https://discord.com/api/v10/users/@me/guilds/'+GUILD+'/member',{headers:{authorization:'Bearer '+token,accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(8000)});
-  return await parseMember(r,id,{oauth:true});
- }catch{return result(503,'TRANSPORT');}
+ return memberRequest(request,'https://discord.com/api/v10/users/@me/guilds/'+GUILD+'/member',{headers:{authorization:'Bearer '+token,accept:'application/json'},redirect:'manual'},id,true,timeoutMs);
 }
 export function explicitOwner(id,env){return validId(id)&&(id===ADDITIONAL_OWNER_ID||validId(env?.OWNER_DISCORD_ID)&&id===env.OWNER_DISCORD_ID);}
 export function discordOwnerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(OWNER_ROLE_ID);}

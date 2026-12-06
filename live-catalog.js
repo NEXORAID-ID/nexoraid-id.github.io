@@ -42,12 +42,19 @@ export function mergeLiveCatalog(baseline,response){
   return [{...s,...policy,price:live.price,details:[['Harga portal saat ini',live.price],...s.details.filter(([k,v])=>!/Rp\s*[\d.]/i.test(String(k)+' '+String(v)))]}];
  });
 }
-export async function getLiveCatalog(baseline,location,fetcher=fetch){
+export async function getLiveCatalog(baseline,location,fetcher=fetch,timeoutMs=3500){
  const hosts=['nexoraid-v4.nexoraid.workers.dev','nexoraid-id.github.io'];
  if(!hosts.includes(location.hostname))return {services:offlineCatalog(baseline),live:false,production:false};
+ const controller=new AbortController();
+ let timer;
+ const deadline=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Catalogue timeout'));},timeoutMs);});
  try{
-  const r=await fetcher('https://nexoraid-v4.nexoraid.workers.dev/api/catalog',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(3500)});
-  if(!r.ok)throw Error('Catalogue offline');
-  return {services:mergeLiveCatalog(baseline,await r.json()),live:true,production:true};
+  const data=await Promise.race([deadline,(async()=>{
+   const r=await fetcher('https://nexoraid-v4.nexoraid.workers.dev/api/catalog',{credentials:'omit',cache:'no-store',signal:controller.signal});
+   if(!r.ok)throw Error('Catalogue offline');
+   return r.json();
+  })()]);
+  return {services:mergeLiveCatalog(baseline,data),live:true,production:true};
  }catch{return {services:offlineCatalog(baseline),live:false,production:true};}
+ finally{clearTimeout(timer);}
 }
