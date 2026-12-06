@@ -69,7 +69,7 @@ try{
   // Login must become available before a slow health probe completes.
   // A failed identity check must offer recovery instead of hiding the login indefinitely.
   {
-   const ctx=await browser.newContext({viewport:{width:390,height:844}});
+   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,reducedMotion:'reduce'});
    try{
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
     for(const name of ['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs'])
@@ -82,6 +82,8 @@ try{
      await p.locator('#login').waitFor({timeout:5000});
      assert.match(await p.locator('#status').innerText(),/Sesi login kedaluwarsa/);
      assert.equal(await p.locator('#login').getAttribute('href'),'/api/auth/login');
+     const geometry=await p.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,login:document.querySelector('#loginPanel').getBoundingClientRect().top,info:document.querySelector('.login-brand-panel').getBoundingClientRect().top,button:document.querySelector('#login').getBoundingClientRect().bottom,height:innerHeight}));
+     assert.equal(geometry.width,390);assert.ok(geometry.scroll<=geometry.width,JSON.stringify(geometry));assert.ok(geometry.login<geometry.info&&geometry.button<=geometry.height,JSON.stringify(geometry));
     }finally{releaseHealth();}
     await p.unroute('**/api/me');
     await p.route('**/api/me',r=>r.fulfill({status:503,json:{error:'Koneksi sementara gagal.'}}));
