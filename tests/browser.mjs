@@ -35,7 +35,7 @@ try{
 
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(url+'index.html');await page.locator('#homeSearchInput').waitFor({timeout:10000});assert.deepEqual(errors,[]);assert.equal(await page.locator('#featuredServices [data-compare]').count(),0);
+  await page.goto(url+'index.html');await page.locator('#homeSearchInput').waitFor({timeout:10000});assert.deepEqual(errors,[]);assert.equal(await page.locator('#featuredServices [data-compare]').count(),0);assert.equal(await page.locator('.ticker-track a').count(),4);assert.equal(await page.locator('#copyDialog').isVisible(),false);
   await page.locator('#homeSearchInput').fill('OptiWindows');await page.locator('#homeSearchResults [data-suggestion]').first().waitFor();assert.match(await page.locator('#homeSearchResults').innerText(),/OptiWindows/i);await page.keyboard.press('Escape');
   await page.locator('#navToggle').click();assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'),'true');assert.ok(await page.locator('#accountNav').isVisible());assert.equal(await page.locator('#accountNav').getAttribute('href'),'https://nexoraid-v4.nexoraid.workers.dev/portal.html');await page.keyboard.press('Escape');
   await page.goto(url+'login.html');assert.ok(await page.locator('#login').isVisible());assert.equal(await page.locator('#login').getAttribute('href'),'https://nexoraid-v4.nexoraid.workers.dev/api/auth/login');assert.deepEqual(await page.locator('.role-grid strong').allTextContents(),['Pelanggan','Penjoki','Manajemen','Pemilik','Penjual']);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -341,6 +341,7 @@ try{
     }
   }finally{await shortScreen.close();}
   const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const staticPage=await noJS.newPage();
+  await staticPage.goto(url+'index.html');assert.equal(await staticPage.locator('#featuredServices article').count(),3);assert.equal(await staticPage.locator('.ticker-track a').count(),4);assert.ok(await staticPage.locator('#featuredServices .service-price strong').first().isVisible());assert.equal(await staticPage.locator('#copyDialog').isVisible(),false);assert.equal(await staticPage.locator('#featuredServices a').first().getAttribute('href'),'layanan-gta-nexo-spark.html');assert.ok(await staticPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await staticPage.goto(url+'layanan.html');assert.equal(await staticPage.locator('.static-catalog li').count(),services.length);
   assert.ok(await staticPage.locator('#navMenu').isVisible());await staticPage.goto(url+'layanan-optiwindows.html');assert.match(await staticPage.locator('h1').innerText(),/OptiWindows/);
   await staticPage.goto(url+'kontak.html');assert.match(await staticPage.locator('[data-discord-invite]').getAttribute('href'),/^https:\/\/discord\.gg\//);await context.close();await noJS.close();console.log('Browser smoke test passed (mobile, cart, comparison, variants, legacy URL, static fallback).');

@@ -42,7 +42,7 @@ for (const page of pages) {
     const active=page==='detail.html'?'layanan.html':page;
     const activeHeader=header.replace(/ aria-current="page"/g,'').replace('href="'+active+'"','href="'+active+'" aria-current="page"');
     content=content.replace(/<header class="site-header">[\s\S]*?<\/header>/,activeHeader).replace(/<footer class="footer">[\s\S]*?<\/footer>/,footer);
-    if(page==='faq.html'||page==='seller.html') content=content.replace(/Rp1\.500\.000/g,()=>escapeHTML(sellerFee));
+    if(page==='faq.html'||page==='seller.html'||page==='index.html') content=content.replace(/Rp1\.500\.000/g,()=>escapeHTML(sellerFee));
     if(page==='faq.html')for(const [id,previous] of [['windows-license','Rp75.000'],['office-license','Rp75.000'],['windows-office-bundle','Rp100.000']]) {const service=services.find(s=>s.id===id); const label=id==='windows-license'?'Windows 10/11 License':id==='office-license'?'Microsoft Office License':'Bundle Windows + Office'; content=content.replace(label+' '+previous,()=>label+' '+escapeHTML(service.price));}
     if(page==='layanan.html')content=content.replace('<div class="service-grid" id="serviceGrid"></div>','<div class="service-grid" id="serviceGrid"></div>'+staticCatalog);
     if(page==='harga.html')content=content.replace('<div id="priceListStatic"></div>',priceTable);
@@ -57,6 +57,10 @@ for (const page of pages) {
     content = content.replace('</head>', `${canonical}<meta property="og:image" content="${new URL('assets/nexoraid-logo-transparent.png', siteURL).href}"><meta property="og:image:alt" content="NEXORAID — Digital Services"><meta property="og:site_name" content="NEXORAID"></head>`);
   }
   if(page==='index.html'){
+    const featured=['gta-nexo-spark','akun-game-random','windows-license'].map(id=>services.find(s=>s.id===id)).filter(Boolean);
+    const cards=featured.map(s=>'<article class="service-card"><h3><a href="'+serviceHref(s)+'">'+escapeHTML(s.name)+'</a></h3><p>'+escapeHTML(s.desc)+'</p><div class="service-price"><small>Harga katalog acuan</small><strong>'+escapeHTML(s.price)+'</strong></div><div class="service-actions"><a class="text-link" href="'+serviceHref(s)+'">Lihat detail ↗</a></div></article>').join('');
+    content=content.replace(/(<div class="service-grid" id="featuredServices">)[\s\S]*?<\/div>(?=<\/div><\/section>)/,(_,start)=>start+cards+'</div>');
+    if(!content.includes('Harga katalog acuan'))throw Error('Homepage fallback generation failed');
     content=content.replace('as="image" href="assets/nexoraid-logo-transparent.png"','as="image" href="assets/nexoraid-hero-480.png" imagesrcset="'+heroSet+'" imagesizes="'+heroSizes+'"');
     content=content.replace('src="assets/nexoraid-logo-transparent.png" width="1254" height="1254"','src="assets/nexoraid-hero-480.png" srcset="'+heroSet+'" sizes="'+heroSizes+'" width="480" height="480"');
   }
