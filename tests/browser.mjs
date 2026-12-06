@@ -350,6 +350,12 @@ try{
         await shortPage.setViewportSize({width,height});
         await shortPage.goto(origin+'/index.html');
         await shortPage.locator('html.nav-ready').waitFor({state:'attached'});
+        const brand=await shortPage.evaluate(()=>{
+          const b=document.querySelector('.site-header .brand'),image=b.querySelector('img').getBoundingClientRect(),word=b.querySelector(':scope > span').getBoundingClientRect(),rect=b.getBoundingClientRect(),ring=getComputedStyle(b,'::before'),toggle=document.querySelector('#navToggle').getBoundingClientRect();
+          const left=rect.left+parseFloat(ring.left),size=parseFloat(ring.width);
+          return {gap:word.left-left-size,centerDelta:Math.abs((image.left+image.right)/2-left-size/2),navGap:toggle.left-rect.right};
+        });
+        assert.ok(brand.gap>=8&&brand.centerDelta<=1&&brand.navGap>=0,JSON.stringify({width,...brand}));
         const dock=shortPage.locator('.marketplace-mobile-nav');
         if(origin===MARKETPLACE_ORIGIN){
           await dock.waitFor({state:'attached'});

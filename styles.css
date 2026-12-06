@@ -47,7 +47,7 @@ p { color: var(--muted); line-height: 1.75; }
 .brand .brand-accent { margin-left: 0; }
 .brand:after { content: 'DIGITAL SERVICE HUB'; margin-left: 9px; padding: 5px 0 5px 11px; border-left: 1px solid #2d4966; color: #7790aa; font: 8px var(--mono); letter-spacing: .1em; white-space: nowrap; }
 .brand img { position: relative; z-index: 1; filter: drop-shadow(0 0 8px #328bd744); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
-.site-header .brand:before { content: ''; position: absolute; top: 50%; left: -5px; width: 44px; height: 44px; border: 1px solid #63c8ff55; border-right-color: #f276ca; border-radius: 50%; transform: translateY(-50%); animation: logo-orbit 12s linear infinite; pointer-events: none; }
+.site-header .brand:before { content: ''; position: absolute; top: 50%; left: 0; width: var(--brand-ring); height: var(--brand-ring); border: 1px solid #63c8ff55; border-right-color: #f276ca; border-radius: 50%; transform: translateY(-50%); animation: logo-orbit 12s linear infinite; pointer-events: none; }
 .site-header .brand:hover img { transform: rotate(-8deg) scale(1.08); }
 .site-header .nav .btn { animation: nav-cta-glow 5s ease-in-out infinite; }
 .nav { display: flex; align-items: center; gap: 4px; padding: 5px; border: 1px solid #29405a; border-radius: 12px; background: linear-gradient(145deg, #101c2dbd, #0b1421c9); box-shadow: inset 0 1px #ffffff08, 0 8px 24px #02071130; }
@@ -575,3 +575,9 @@ input[type=search]::-webkit-search-cancel-button { display: none; }
 .contact-page .page-heading{margin-bottom:24px}.contact-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.contact-card,.contact-safety{min-width:0;border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,30px);background:#101c2b}.contact-primary{grid-column:1/-1;background:linear-gradient(135deg,#13263d,#101c2b)}.contact-tag{font-size:11px;color:#77caff;font-weight:700;letter-spacing:.12em}.contact-card h2,.contact-safety h2{font-size:clamp(22px,2.5vw,28px);margin:10px 0}.contact-card p,.contact-safety li{font-size:15px;line-height:1.65;color:#b8c8dc}.contact-card small{display:block;color:#b8c8dc;margin-top:14px}.contact-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.contact-card>.btn{margin-top:12px}.contact-safety{margin-top:20px}.contact-safety ul{padding-left:22px;margin:14px 0}.contact-safety li+li{margin-top:9px}.contact-safety .text-link,.contact-card .text-link{color:#83ccff}@media(max-width:640px){.contact-options{grid-template-columns:1fr;gap:12px}.contact-page .page-heading{margin:22px 0}.contact-page h1{font-size:36px}.contact-actions .btn,.contact-card>.btn{width:100%;min-height:48px;text-align:center;justify-content:center}.contact-safety{margin-top:12px}}
 
 .contact-direct .contact-number{margin:12px 0 0;font-size:clamp(20px,4vw,28px);font-weight:750;letter-spacing:.025em;color:#e8f3ff}.contact-number a{color:inherit;text-decoration:none}.contact-coming{display:inline-block;margin-left:6px;padding:4px 9px;border:1px solid #40546b;border-radius:999px;font-size:11px;color:#b8c8dc;vertical-align:middle;font-weight:600}.contact-email{grid-column:1/-1}
+
+/* Reserve the complete animated logo ring in the navbar instead of overlapping the wordmark. */
+.site-header .brand{--brand-icon:34px;--brand-ring:44px;gap:10px;min-height:var(--brand-ring)}
+.site-header .brand img{width:var(--brand-icon);height:var(--brand-icon);flex:none;margin-inline:calc((var(--brand-ring) - var(--brand-icon))/2)}
+.site-header .brand>span{flex:none;white-space:nowrap;position:relative}
+@media(max-width:640px){.site-header .brand{--brand-icon:29px;--brand-ring:40px;gap:9px}}
