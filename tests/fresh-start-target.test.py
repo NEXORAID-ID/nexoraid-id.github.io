@@ -87,6 +87,12 @@ class Tests(unittest.TestCase):
             self.assertEqual(target.verify_clean_target(q,expected,migrations)["cash_opening"],1)
             with self.assertRaises(ValueError):
                 target.verify_clean_target(q,expected,migrations,without_opening=True)
+            # Retry must match the precise existing immutable record, not just its amount.
+            with contextlib.closing(target.bundle.fixture()) as other:
+                other.execute("INSERT INTO users VALUES('o','Owner','customer',1)")
+                other.execute("INSERT INTO cash_opening VALUES(1,120000,201,'owner''s reconciliation','o',201)")
+                with self.assertRaises(ValueError):
+                    target.verify_clean_target(q,other,migrations)
     def test_read_only_preflight_rejects_dirty_target_and_unclassified_source(self):
         spec=importlib.util.spec_from_file_location("inspect_prepared",target.ROOT/"v4/scripts/inspect-prepared-fresh.py")
         inspector=importlib.util.module_from_spec(spec)
