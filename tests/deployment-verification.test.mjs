@@ -66,3 +66,5 @@ test('public launch requires all canonical business policies rather than merely 
  assert.equal(requirePublicLaunchPolicies({MAINTENANCE_MODE:'true'}),false);
  assert.throws(()=>requirePublicLaunchPolicies({}),/Explicit MAINTENANCE_MODE/);
 });
+
+ test('schema 29 rollout checks exact Seller finance activation and never opens with it disabled',()=>{const vars={MAINTENANCE_MODE:'false',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',AUTO_FIXED_INVOICE_ENABLED:'true',DIRECT_CHECKOUT_ENABLED:'true',SHARED_CART_ENABLED:'true',SELLER_FINANCE_ENABLED:'true'},live={random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true,seller_finance_enabled:true};assert.equal(requirePublicLaunchPolicies(vars),true);assert.throws(()=>requirePublicLaunchPolicies({...vars,SELLER_FINANCE_ENABLED:'false'}),/Public launch requires/);assert.deepEqual(verifyReleasePolicies(live,vars),live);assert.throws(()=>verifyReleasePolicies({...live,seller_finance_enabled:false},vars),/seller_finance_enabled/);});

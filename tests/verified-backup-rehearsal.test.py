@@ -34,5 +34,25 @@ class RehearsalTests(unittest.TestCase):
             self.assertFalse(result["production_changed"])
             self.assertFalse(result["current_live_reconciliation"])
             self.assertEqual(result["source_obligations_at_backup"]["active_orders"],5)
+    def test_only_exact_appended_seller_migration_may_rehearse_existing_ciphertext(self):
+        import hashlib
+        old=b"CREATE TABLE old_fixture(id TEXT);"
+        new=b"CREATE TABLE new_fixture(id TEXT);"
+        next_name="0029_seller_finance.sql"
+        digest=lambda files:hashlib.sha256(b"".join(n.encode()+b"\0"+v+b"\0" for n,v in files)).hexdigest()
+        prior=digest([(self.name,old)])
+        current=digest([(self.name,old),(next_name,new)])
+        def run(args):
+            return old if args[-1].endswith(self.name) else new
+        with patch.object(r,"read_source",return_value=(["0001_fixture.sql"],{"counts":{}},{})),patch.object(r.backup,"pending_digest",side_effect=[([self.name,next_name],current),([self.name],prior)]),patch.object(r.backup,"run",side_effect=run),patch.object(r.restore,"verify") as verify:
+            result=r.rehearse("synthetic",self.e,self.sha,self.candidate,allow_appended_seller=True)
+            verify.assert_called_once_with("synthetic",{"counts":{}},migrations=[old.decode(),new.decode()])
+            self.assertFalse(result["migration_authorized"])
+        with patch.object(r,"read_source",return_value=(["0001_fixture.sql"],{},{})),patch.object(r.backup,"pending_digest",side_effect=[([self.name,next_name],current),([self.name],prior)]):
+            with self.assertRaisesRegex(ValueError,"Pending migration changed"):
+                r.rehearse("synthetic",self.e,self.sha,self.candidate)
+        with patch.object(r,"read_source",return_value=(["0001_fixture.sql"],{},{})),patch.object(r.backup,"pending_digest",side_effect=[([self.name,next_name],current),([self.name],prior)]),patch.object(r.backup,"run",return_value=b"changed"):
+            with self.assertRaisesRegex(ValueError,"Previously rehearsed"):
+                r.rehearse("synthetic",self.e,self.sha,self.candidate,allow_appended_seller=True)
 if __name__=="__main__":
     unittest.main()

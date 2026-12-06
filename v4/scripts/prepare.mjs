@@ -7,7 +7,7 @@ if(!/^nexoraid-v4(?:-fresh-\d{8}(?:-[a-z0-9]{1,12})?)?$/.test(databaseName))thro
 const id=process.env.D1_DATABASE_ID,origin=process.env.PUBLIC_ORIGIN,owner=process.env.OWNER_DISCORD_ID,client=process.env.DISCORD_CLIENT_ID;
 if(!/^[a-f0-9-]{36}$/i.test(id||'')||!/^https:\/\/[a-z0-9.-]+$/i.test(origin||'')||!/^\d{17,20}$/.test(owner||'')||!/^\d{17,20}$/.test(client||''))throw Error('Configure D1_DATABASE_ID, PUBLIC_ORIGIN, OWNER_DISCORD_ID, DISCORD_CLIENT_ID before deployment.');
 const maintenance=origin===PRODUCTION_ORIGIN?requireExplicitMaintenance(process.env.MAINTENANCE_MODE):process.env.MAINTENANCE_MODE==='true';
-if(origin===PRODUCTION_ORIGIN)requirePublicLaunchPolicies(process.env);
+if(origin===PRODUCTION_ORIGIN)requirePublicLaunchPolicies({...process.env,SELLER_FINANCE_ENABLED:process.env.SELLER_FINANCE_ENABLED||'false'});
 await mkdir('v4/.generated',{recursive:true});
 for(const name of ['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs','portal-business.mjs','portal-catalog-images.mjs','portal-seller-review.mjs','portal-seller-payout.mjs','portal-inventory.mjs','portal.webmanifest','portal-sw.js','portal-offline.html'])await copyFile('v4/'+name,'dist/'+name);
 const config={name:'nexoraid-v4',main:'../worker.mjs',compatibility_date:'2026-10-01',compatibility_flags:['assets_navigation_has_no_effect'],assets:{directory:'../../dist',binding:'ASSETS',run_worker_first:true,html_handling:'none',not_found_handling:'none'},d1_databases:[{binding:'DB',database_name:databaseName,database_id:id,migrations_dir:'../migrations'}],workers_dev:true,secrets:{required:['DISCORD_CLIENT_SECRET']},vars:{WORKER_MAX_ACTIVE_TICKETS:/^[1-5]$/.test(process.env.WORKER_MAX_ACTIVE_TICKETS||'')?process.env.WORKER_MAX_ACTIVE_TICKETS:'1',HANDOFF_FADLY_ID:process.env.HANDOFF_FADLY_ID||'',HANDOFF_RIZKI_ID:process.env.HANDOFF_RIZKI_ID||'',SHARED_CART_ENABLED:process.env.SHARED_CART_ENABLED==='true'?'true':'false',DIRECT_CHECKOUT_ENABLED:process.env.DIRECT_CHECKOUT_ENABLED==='true'?'true':'false',AUTO_FIXED_INVOICE_ENABLED:process.env.AUTO_FIXED_INVOICE_ENABLED==='true'?'true':'false',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:process.env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true'?'true':'false',MAINTENANCE_MODE:String(maintenance),PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,DISCORD_CLIENT_ID:client,RELEASE_SHA:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()}};
@@ -16,5 +16,6 @@ if(!['true','false'].includes(sellerFinance))throw Error('Invalid Seller finance
 if(sellerFinance==='true'){
  for(const name of ['SELLER_RATE_CANDIDATE_ENABLED','SELLER_PROGRAM_CANDIDATE_ENABLED','SELLER_ATTRIBUTION_CANDIDATE_ENABLED','SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED','SELLER_LEDGER_CANDIDATE_ENABLED','SELLER_MANUAL_PAYOUT_ENABLED'])config.vars[name]='true';
 }
+config.vars.SELLER_FINANCE_ENABLED=sellerFinance;
 config.vars.SELLER_TRANSFER_SIMULATION_ENABLED='false';
 await writeFile('v4/.generated/wrangler.json',JSON.stringify(configurePublicLimits(config),null,2));

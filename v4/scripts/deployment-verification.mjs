@@ -39,6 +39,7 @@ export function requireExplicitMaintenance(value){
 export function requirePublicLaunchPolicies(vars){
  const maintenance=requireExplicitMaintenance(vars?.MAINTENANCE_MODE);
  const keys=['WEB_RANDOM_ASSIGNMENT_EXCLUSIVE','AUTO_FIXED_INVOICE_ENABLED','DIRECT_CHECKOUT_ENABLED','SHARED_CART_ENABLED'];
+ if(Object.hasOwn(vars||{},'SELLER_FINANCE_ENABLED'))keys.push('SELLER_FINANCE_ENABLED');
  if(!maintenance&&keys.some(key=>vars?.[key]!=='true'))throw Error('Public launch requires all canonical checkout, invoice, cart and assignment policies enabled');
  return !maintenance;
 }
@@ -71,6 +72,7 @@ export async function verifyProductionMigrations(){
 export function verifyReleasePolicies(health,vars){
  const expected={random_assignment_exclusive:vars?.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true',auto_fixed_invoice:vars?.AUTO_FIXED_INVOICE_ENABLED==='true',direct_checkout:vars?.DIRECT_CHECKOUT_ENABLED==='true'};
  if(Object.hasOwn(vars||{},'SHARED_CART_ENABLED'))expected.shared_cart=vars.SHARED_CART_ENABLED==='true';
+ if(Object.hasOwn(vars||{},'SELLER_FINANCE_ENABLED'))expected.seller_finance_enabled=vars.SELLER_FINANCE_ENABLED==='true';
  for(const [key,value] of Object.entries(expected))if(health?.[key]!==value)throw Error('Live policy differs from deployment configuration: '+key);
  return expected;
 }

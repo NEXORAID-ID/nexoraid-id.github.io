@@ -37,10 +37,10 @@ done
 [[ "$PUBLIC_ORIGIN" == https://nexoraid-v4.nexoraid.workers.dev && "$MAINTENANCE_MODE" == true ]] || { echo "Production freeze not configured."; exit 1; }
 D1_DATABASE_NAME="$(gh variable get D1_DATABASE_NAME --env cloudflare-v4 --repo "$REPO" 2>/dev/null || true)"
 export D1_DATABASE_NAME="${D1_DATABASE_NAME:-nexoraid-v4}"
-for var in WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED; do
+for var in WEB_RANDOM_ASSIGNMENT_EXCLUSIVE AUTO_FIXED_INVOICE_ENABLED DIRECT_CHECKOUT_ENABLED SHARED_CART_ENABLED SELLER_FINANCE_ENABLED; do
   if value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO" 2>/dev/null)"; then
     [[ "$value" == true || "$value" == false ]] || exit 1
-  elif [[ "$var" == DIRECT_CHECKOUT_ENABLED || "$var" == SHARED_CART_ENABLED ]]; then value=false
+  elif [[ "$var" == DIRECT_CHECKOUT_ENABLED || "$var" == SHARED_CART_ENABLED || "$var" == SELLER_FINANCE_ENABLED ]]; then value=false
   else value=true
   fi
   export "$var=$value"

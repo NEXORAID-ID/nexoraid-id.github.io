@@ -25,3 +25,5 @@ test('PR diagnostic can observe an intentional freeze without certifying public 
  assert.equal(diagnosticProbeReady({...r,catalog:{contract_ok:false}}),false);
  assert.equal(diagnosticProbeReady({...r,health:{...r.health,maintenance:false}}),false);
 });
+
+test('schema 29 launch requires actual Seller finance readiness',()=>{const r={match:true,public_ready:true,expected_schema:29,health:{maintenance:false,schema:29,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),false);assert.equal(publicLaunchReady({...r,health:{...r.health,seller_finance_enabled:true}}),true);});

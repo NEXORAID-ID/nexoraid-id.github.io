@@ -14,7 +14,7 @@ try{
  report.http_status=r.status;
  report.production_sha=/^[a-f0-9]{40}$/i.test(h?.release||'')?h.release:null;
  report.sha_match=report.production_sha===expected;
- report.health={database_configured:h?.database_configured===true,database_ready:h?.database_ready===true,login_configured:h?.login_configured===true,schema:Number.isInteger(h?.schema)?h.schema:null,maintenance:typeof h?.maintenance==='boolean'?h.maintenance:null,random_assignment_exclusive:h?.random_assignment_exclusive===true,auto_fixed_invoice:h?.auto_fixed_invoice===true,direct_checkout:h?.direct_checkout===true,shared_cart:h?.shared_cart===true};
+ report.health={database_configured:h?.database_configured===true,database_ready:h?.database_ready===true,login_configured:h?.login_configured===true,schema:Number.isInteger(h?.schema)?h.schema:null,maintenance:typeof h?.maintenance==='boolean'?h.maintenance:null,random_assignment_exclusive:h?.random_assignment_exclusive===true,auto_fixed_invoice:h?.auto_fixed_invoice===true,direct_checkout:h?.direct_checkout===true,shared_cart:h?.shared_cart===true,seller_finance_enabled:h?.seller_finance_enabled===true};
  if(r.ok){
    const state=verifyReleaseHealth(h,expected);
    report.match=true;

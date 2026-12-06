@@ -82,5 +82,20 @@ class BundleTests(unittest.TestCase):
                 bundle.config_bundle("\n".join(db.iterdump()),confirm_trial=False,discard_trial_audit=False,archive_approval=approval,opening_actor="o",now=200)
         finally:
             db.close()
+    def test_schema28_source_remains_compatible_and_seller_rows_never_silently_discarded(self):
+        source=bundle.fixture(28)
+        try:
+            source.execute("INSERT INTO users VALUES('o','Owner','customer',1)")
+            sql,report=bundle.config_bundle("\n".join(source.iterdump()),confirm_trial=True,discard_trial_audit=True)
+            with bundle.fixture() as target:
+                target.executescript(sql)
+                self.assertEqual(bundle.rows(target,"users"),bundle.rows(source,"users"))
+                self.assertTrue(all(bundle.count(target,t)==0 for t in bundle.SELLER_REVIEW))
+            source.executescript((bundle.ROOT/"migrations"/bundle.SELLER_MIGRATION).read_text())
+            source.execute("INSERT INTO seller_rate_versions(service_id,rate_bps,actor_id,reference,created_at) VALUES('optiwindows',500,'o','fixture verified rate',2)")
+            with self.assertRaisesRegex(ValueError,"Seller records require"):
+                bundle.config_bundle("\n".join(source.iterdump()),confirm_trial=True,discard_trial_audit=True)
+        finally:
+            source.close()
 if __name__=="__main__":
     unittest.main()
