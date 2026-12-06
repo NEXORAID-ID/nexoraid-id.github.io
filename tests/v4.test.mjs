@@ -253,6 +253,14 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   const hashes=db.prepare('SELECT token_hash,user_id FROM sessions').all();for(const x of hashes)db.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').run(x.token_hash,crypto.randomUUID(),'Test',1);
   const sessions=await (await call('customer','customer/sessions')).json();assert.equal(sessions.sessions.length,1);assert.equal(sessions.sessions[0].current,true);assert.equal('token_hash' in sessions.sessions[0],false);
   const otherSessions=await (await call('other','customer/sessions')).json();assert.equal((await call('customer','customer/sessions/revoke',{id:otherSessions.sessions[0].public_id})).status,404);
+  // Supplier withdrawal uses actual migrated schema and API, not an inferred bank transfer.
+  assert.equal((await call('management','business/suppliers/'+supplier,{kind:'withdrawal',amount:1000,reference:'withdraw-denied',note:'Fixture withdrawal'})).status,403);
+  assert.equal((await call('owner','business/suppliers/'+supplier,{kind:'withdrawal',amount:400001,reference:'withdraw-too-much',note:'Fixture withdrawal'})).status,409);
+  assert.equal((await call('owner','business/suppliers/'+supplier,{kind:'withdrawal',amount:1000,reference:'withdraw-01',note:'Fixture withdrawal'})).status,200);
+  assert.equal((await call('owner','business/suppliers/'+supplier,{kind:'withdrawal',amount:1000,reference:'withdraw-01',note:'Replay withdrawal'})).status,409);
+  assert.equal((await (await call('owner','business/suppliers')).json()).suppliers[0].balance,399000);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='supplier:withdrawal'").get().n,1);
+
  }finally{db.close();}
 });
 

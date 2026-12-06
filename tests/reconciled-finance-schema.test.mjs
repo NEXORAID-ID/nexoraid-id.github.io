@@ -27,6 +27,12 @@ test('reconciled finance and closure schema upgrades populated schema 15 through
   assert.deepEqual(db.prepare("SELECT * FROM orders WHERE id='old-order'").get(),before);
   assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  // Demonstrate enforcement, not only an empty integrity report.
+  assert.throws(()=>db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES('orphan','missing-user','gta-heist',1,'Rp100.000',100000,'requested',1,1)").run(),/FOREIGN KEY constraint failed/i);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM orders WHERE id='orphan'").get().n,0);
+  assert.ok(db.prepare("PRAGMA index_list('order_worker_handoffs')").all().some(x=>x.name==='order_handoff_latest'));
+  assert.deepEqual(db.prepare("PRAGMA index_info('order_handoff_latest')").all().map(x=>x.name),['order_id','id']);
+
   const names=new Set(db.prepare('SELECT name FROM sqlite_master').all().map(r=>r.name));
   for(const n of ['ticket_closure_fences','rental_capacity_required','variant_parent_guard','seller_order_fees','investor_post_policies','order_cost_basis','service_policies','order_policy_snapshots','cash_period_closes','payout_approvals','order_receipts','account_suspensions','suspension_revoke_sessions','suspended_session_insert','suspended_session_update'])assert.ok(names.has(n),n);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM account_suspensions').get().n,0);
