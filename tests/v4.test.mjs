@@ -81,6 +81,10 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   const ticketBridge=await worker.fetch(req('/api/bot/orders/'+id+'/ticket',{method:'POST',headers:{authorization:'Bearer '+env.NEXORAID_BOT_API_KEY,'x-discord-user-id':ids.customer,'x-discord-guild-id':'1487728359482851348','content-type':'application/json'},body:JSON.stringify({guild_id:'1487728359482851348',channel_id:'666666666666666666',ticket_id:'0001'})}),env);
   assert.equal(ticketBridge.status,403);
   const noLink=await (await call('customer','orders/'+id+'/ticket')).json();assert.equal(noLink.ticket,null);assert.equal(noLink.sync,'queued');
+  const managerTicket=await call('management','orders/'+id+'/ticket');assert.equal(managerTicket.status,200);
+  const managerTicketBody=await managerTicket.json();assert.equal(managerTicketBody.sync,'queued');assert.equal(managerTicketBody.ticket,null);assert.equal('owner_lifecycle' in managerTicketBody,false);
+  assert.equal((await call('management','orders/'+id+'/ticket',{action:'delete'})).status,403);
+
   assert.equal((await (await call('worker','orders')).json()).orders[0].customer_id,null);
   assert.equal((await call('management','team')).status,403);
   assert.equal((await call('customer','orders/'+id+'/claim',{})).status,403);
@@ -94,6 +98,12 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await call('worker','orders/'+id+'/claim',{})).status,200);
   assert.equal((await call('worker','orders/'+id+'/claim',{})).status,409);
   assert.equal((await(await call('worker','workspace/presence')).json()).active_tickets,1);
+  const managerAttendance=await call('management','workspace/report');assert.equal(managerAttendance.status,200);
+  const managerAttendanceBody=await managerAttendance.json();const managerWorker=managerAttendanceBody.workers.find(x=>x.id===ids.worker);
+  assert.equal(managerWorker.available,1);assert.equal(managerWorker.active,1);assert.ok(Number.isFinite(managerWorker.attendance_seconds));assert.equal('finance' in managerAttendanceBody,false);
+  assert.equal((await call('management','workspace/presence',{available:false})).status,403);
+  assert.equal((await call('customer','workspace/report')).status,403);
+
   const deadline=Math.floor(Date.now()/1000)+3600;
   assert.equal((await call('management','collaboration/orders/'+id+'/plan',{priority:'high',due_at:deadline})).status,200);
   assert.equal((await call('customer','collaboration/orders/'+id+'/message',{visibility:'internal',message:'Private'})).status,403);
@@ -178,6 +188,8 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   const refunded=(await (await call('other','orders/'+second)).json()).order;assert.equal(refunded.status,'cancelled');assert.equal(refunded.refunded_amount,20000);
   const cancelledFinance=(await (await call('other','orders/'+second+'/finance')).json()).finance;assert.equal(cancelledFinance.status,'cancelled');assert.equal(cancelledFinance.invoice_refunded_amount,20000);assert.equal(cancelledFinance.outstanding_amount,0);assert.equal(cancelledFinance.received_amount,20000);assert.equal('payment_ref' in cancelledFinance,false);
   assert.equal((await call('owner','workspace/orders/'+second+'/refund',{amount:20000,reference:'refund-002'})).status,409);
+  assert.equal((await call('owner','orders/'+second+'/archive',{})).status,409);
+
   const report=await (await call('owner','workspace/report')).json();assert.equal(report.finance.refunded,21000);assert.equal(report.finance.recorded_margin,5500);
   const cm=report.finance.cash_month;assert.equal(cm.incoming,36000);assert.equal(cm.outgoing,29500);assert.equal(cm.net,6500);
   assert.equal(cm.movement_count,7);assert.equal(report.finance.cash_daily.reduce((n,d)=>n+d.net,0),cm.net);
@@ -260,6 +272,20 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await call('owner','business/suppliers/'+supplier,{kind:'withdrawal',amount:1000,reference:'withdraw-01',note:'Replay withdrawal'})).status,409);
   assert.equal((await (await call('owner','business/suppliers')).json()).suppliers[0].balance,399000);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='supplier:withdrawal'").get().n,1);
+  // Archive only: use a new synthetic unpaid cancelled row and preserve its history.
+  const archivedId=crypto.randomUUID();
+  db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,?,1,'Rp100.000',100000,'cancelled',?,?)").run(archivedId,ids.customer,at,at);
+  assert.equal((await call('management','orders/'+archivedId+'/archive',{})).status,403);
+  assert.equal((await call('customer','orders/'+archivedId+'/archive',{})).status,403);
+  assert.equal((await call('owner','orders/'+archivedId+'/archive',{delete:true})).status,400);
+  assert.equal((await call('owner','orders/'+archivedId+'/archive',{})).status,200);
+  assert.equal((await call('owner','orders/'+archivedId+'/archive',{})).status,200);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='order:archive_unpaid' AND target_id=?").get(archivedId).n,1);
+  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(archivedId).status,'cancelled');
+  assert.equal((await (await call('owner','orders')).json()).orders.some(x=>x.id===archivedId),false);
+  assert.equal((await (await call('owner','orders?status=archived')).json()).orders.some(x=>x.id===archivedId),true);
+  assert.equal((await call('management','orders?status=archived')).status,403);
+
 
  }finally{db.close();}
 });

@@ -2,7 +2,7 @@
 
 Owner-approved reconstruction after original item-level text could not be recovered. Category counts match the surviving A–K totals. This is a new acceptance baseline, not the recovered original wording. Do not infer that a listed requirement is implemented. Each item remains UNVERIFIED until exact source, named regression or appropriate live evidence, and acceptance result are attached. Some release items require Owner action or actual production acceptance. No invented business prices or terms. Do not deploy or activate Fresh Start merely because this checklist exists.
 
-Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 326 T, 37 B, 0 C, 10 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
+Status vocabulary: U = unchecked individual requirement; C = code confirmed, test pending; T = related isolated regression evidence observed (not necessarily complete item acceptance); L = live acceptance passed where required; B = blocker. Current first-pass traceability: 331 T, 37 B, 5 C, 0 U; zero production accepted. T indicates relevant isolated coverage, not exhaustive acceptance of the whole requirement. Recheck rollout flags and exact source before promotion. Existing 860/860 checks and A01–A85 audit remain separate evidence, not a feature count. IDs are newly assigned. For each item, record exact source path/commit, test name/run and remaining gap before changing status. Group pointers below are navigation only, not per-item proof.
 
 ## A — Absensi dan distribusi (19)
 
@@ -47,7 +47,7 @@ Source navigation: web: v4/worker.mjs, v4/membership.mjs, v4/customer.mjs, v4/bu
 | B09 | Role mapping canonical | T | `v4/membership.mjs`; 35589c8 / CI 47548010770: stage 05 every verified staff role requires its exact Discord role without elevating an ungranted customer. Isolated scope only. |
 | B10 | Registrasi dan approval Seller | T | `v4/seller-overview.mjs; v4/worker.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions. Related isolated evidence only; live/full item acceptance remains pending. |
 | B11 | Katalog GTA Legacy | T | Web 5a1b63e / CI 47609862778; tests/catalog-variants.test.mjs #61 all 22 legacy heist login/mabar options map exact SKU and price; #28 parent deactivation. Complete official catalog acceptance separate. |
-| B12 | Katalog GTA Enhanced | U | — |
+| B12 | Katalog GTA Enhanced | C | tests/catalog-variants.test.mjs new exact cross-edition NEXO SPARK price/platform regression; candidate test awaiting CI; full official Enhanced inventory review pending. |
 | B13 | Katalog layanan nonjoki | T | catalog.js; website CI 47552637881 (330/330): new digital catalog preserves fixed variant pricing and blocks unverified products. Isolated scope. |
 | B14 | Kategori produk | T | Web dbd9c3b / CI 47609500922: #40 all canonical SKUs have a valid navigation subcategory and variants inherit family; #63 account category exposes four request types and platforms; Chromium category navigation. |
 | B15 | Subkategori produk | T | `src/integrations/liveCatalog.js`; efd2fb2 / CI 47552434297: subcategory search and multi-term query preserve canonical direct catalog URL. Related isolated evidence only; live/full item acceptance remains pending. |
@@ -99,7 +99,7 @@ Source navigation: web: v4/customer.mjs, v4/shared-cart.mjs, v4/operations.mjs, 
 | C30 | Riwayat status | T | Web dbd9c3b / CI 47609500922: tests/timeline-finance-privacy.test.mjs #314 buyer/Owner-only refund amount and payment references; local D1 47609500910 timeline contains auto-assignment and auto-quote. |
 | C31 | Pembatalan sesuai kebijakan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: finance integration denies cancellation after a partial receipt arrives. Isolated scope only. |
 | C32 | Owner finalisasi penyelesaian | T | `v4/order-transition.mjs`; 35589c8 / CI 47548010770: stage 05 role and completion permission matrix. Isolated scope only. |
-| C33 | Arsip order batal belum dibayar | U | — |
+| C33 | Arsip order batal belum dibayar | C | v4/operations.mjs archive uses audit marker with eligibility guard, never deletes row; new full migrated API regression tests denied roles, paid/refunded denial, idempotent archive and Owner archive list. Awaiting CI. |
 
 ## D — Dashboard dan UI/UX (35)
 
@@ -115,9 +115,9 @@ Source navigation: web: v4/portal.mjs, v4/portal-core.mjs, v4/portal-ui.mjs, v4/
 | D06 | Owner pengelolaan penjoki dan seller | T | `v4/seller-overview.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): seller approval binds latest completed paid enrollment, denies refund/suspended/management and revokes only target sessions. Related isolated evidence only; live/full item acceptance remains pending. |
 | D07 | Owner pengaturan operasional | T | Web 5a1b63e / D1 CI 47609862757: tests/d1-checkout-runtime.mjs Owner changes capacity, unauthorized buyer denied, both actor interfaces read 2. Related operational controls, not every setting. |
 | D08 | Management monitoring pesanan | T | tests/portal-backend-e2e.mjs; website CI 47552637881: Five-role browser backend E2E: management quote and role-scoped order lifecycle. Synthetic Discord/payment only. |
-| D09 | Management monitoring absensi | U | — |
+| D09 | Management monitoring absensi | C | v4/workspace.mjs staff report provides canonical worker availability and attendance seconds, hides finance from Management; new API regression verifies active load, permission and read-only scope. Awaiting CI. |
 | D10 | Management statistik pekerjaan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: dashboard activity separates worker jobs and private purchases and scopes buyer counters. Isolated scope only. |
-| D11 | Management monitoring tiket | U | — |
+| D11 | Management monitoring tiket | C | v4/ticket-links.mjs management read-only queued status, no Owner lifecycle controls; new actual API regression awaiting CI. |
 | D12 | Management eskalasi masalah | T | `v4/workspace.mjs`; 09d9cdc / CI 47552212553 (source suite passed; browser fixture corrected in later commit): staff escalation is idempotent, private, searchable and resolved only by Owner. Related isolated evidence only; live/full item acceptance remains pending. |
 | D13 | Penjoki profil dan availability | T | Web 5a1b63e / D1 CI 47609862757: tests/d1-checkout-runtime.mjs dashboard reads canonical worker availability and active workload; Web 5a1b63e / CI 47609862778: browser five-role identity badge. Live staff profile pending. |
 | D14 | Penjoki pekerjaan ditugaskan | T | `v4/operations.mjs`; 35589c8 / CI 47548010770: exclusive dispatch worker scope excludes unassigned customer orders. Isolated scope only. |
@@ -160,7 +160,7 @@ Source navigation: web: v4/ticket-queue.mjs, v4/ticket-lifecycle.mjs, v4/ticket-
 | E09 | Overflow kategori | T | `src/services/ticketService.js`; a855955 / CI 47547917225: owner-configured private overflow provides capacity without touching historical tickets. Isolated scope only. |
 | E10 | Permission customer | T | Bot 9de0d12 / CI 47609522898: #15 customer never loses access while terminal order releases worker access and requested order grants none; #87 explicit scoped privacy contract. Live permission test pending. |
 | E11 | Permission Owner | T | Bot aa5d86d / CI 47609881745; src/tests/ticketLifecycleControls.test.js #366 exact current archived control; #368 verified Owner close after archive; #344 protected command guard denies spoofed owner. Related role control; live channel ACL UAT pending. |
-| E12 | Permission Management | U | — |
+| E12 | Permission Management | C | v4/ticket-links.mjs manager can monitor ticket but cannot delete; new actual API regression; Discord channel permission live UAT remains open. Awaiting CI. |
 | E13 | Permission penjoki assigned | T | `src/services/discordAssignmentAccessAdapter.js`; a855955 / CI 47547917225: scoped creation and archive privacy share the explicit denied worker-role contract. Isolated scope only. |
 | E14 | Pencabutan akses penjoki lama | T | `src/services/assignmentAccessReconciler.js`; a855955 / CI 47547917225: revoked worker role independently removes existing permission even with unchanged assignment. Isolated scope only. |
 | E15 | Pencegahan Administrator bypass | T | `src/services/discordAssignmentAccessAdapter.js`; a855955 / CI 47547917225: adapter refuses shared role, administrator bypass, unrelated member, historical ticket and ACL drift. Isolated scope only. |
@@ -365,11 +365,11 @@ Source navigation: web: .github/workflows/cloudflare-v4.yml, v4/scripts/fresh-st
 | J03 | Schema versioning | T | Web dbd9c3b / CI 47609500922: tests/reconciled-finance-schema.test.mjs #238 upgrades populated schema 15 through schema 18 to 28; local D1 47609500910 passes migration inventory and 115 runtime assertions. Production upgrade not yet done. |
 | J04 | Migration inventory | T | `v4/scripts/financial-migration-gate.mjs`; 35589c8 / CI 47548010770: missing, extra, renamed or duplicate migrations fail closed. Isolated scope only. |
 | J05 | Foreign key constraints | T | Web 5a1b63e / CI 47609862778; tests/reconciled-finance-schema.test.mjs #238 PRAGMA foreign_keys=ON, integrity_check ok and foreign_key_check empty after populated migration. New orphan rejection regression pending CI. |
-| J06 | Index dan query integrity | U | — |
+| J06 | Index dan query integrity | T | Web aa606be / CI 47610329601 #240; tests/reconciled-finance-schema.test.mjs proves exact order_handoff_latest index columns order_id,id on migrated schema, rejects orphan FK and integrity check succeeds. Full query-plan profiling remains separate. |
 | J07 | Atomic D1 batch | T | `v4/customer.mjs`; 35589c8 / CI 47548010770: quota and disabled catalog roll back entire group including audit and ticket outbox. Isolated scope only. |
 | J08 | Isolated testing database | T | `tests/d1-checkout-runtime.mjs`; 35589c8 / CI 47548010770: actual migration tree creates every required fresh-start table without operational records. Isolated scope only. |
-| J09 | Fresh Start target D1 existing | U | — |
-| J10 | Fresh Start bot storage existing | U | — |
+| J09 | Fresh Start target D1 existing | T | Web aa606be / CI 47610329601 #172–175 verifies complete empty operational inventory, exact schema and source classification; v4/scripts/inspect-prepared-fresh.py names existing prepared target nexoraid-v4-fresh-20261205-47385363389. Historical preparation is not fresh provider readback; actual binding/parity/cutover pending J13/K42. |
+| J10 | Fresh Start bot storage existing | T | Bot f98e1aa / CI 47610357944 #101–103, #278 verifies isolated preparation, source verification and explicit authorization; docs/fresh-storage.md documents existing fresh-20261205-v28. Actual current mounted target readback and external receipt remain pending. |
 | J11 | Pencegahan target production testing | T | Web 5a1b63e / CI 47609862778; #137 read-only Fresh Start diagnostic before financial gate; #138 exact binding check; Web 5a1b63e / D1 CI 47609862757 local temporary migrations and isolated restore. No production testing. |
 | J12 | Read-only target preflight | T | Web 5a1b63e / CI 47609862778; #137 production workflow read-only diagnostic before financial migration gate; #168 validated migration filenames; #173 fresh-start report rejects existing operational rows without exposing/deleting data. Current target readback remains pending. |
 | J13 | Source obligation reconciliation | B | Five active orders and two pending claims from historical preflight require current reconciliation. |
@@ -396,8 +396,8 @@ Source navigation: web: .github/workflows/cloudflare-v4.yml, v4/scripts/fresh-st
 | J34 | Cloudflare final deployment | B | Production deployment deliberately held. |
 | J35 | Railway final deployment | B | Production deployment deliberately held. |
 | J36 | Single replica persistent volume | T | Bot aa5d86d / CI 47609881745; #267 Railway defaults to mounted volume and refuses ephemeral override. Related config safety; actual replica count/volume state not verified. |
-| J37 | Railway runtime health | U | — |
-| J38 | Website runtime health | U | — |
+| J37 | Railway runtime health | T | Bot f98e1aa / CI 47610357944 #149 maintenance startup does not initialize Discord/storage; #217 health probe safe on unavailable backend; Railway read-only deployment inspection 2026-12-06 shows SUCCESS e3f30a4 deployment 7551304e-1c5c-43cf-9c93-0c767cc37d89, not candidate. Runtime Discord health pending. |
+| J38 | Website runtime health | T | Web aa606be / CI 47610329601 #145–146 readiness rejects maintenance/drift; production drift run 47594758656 job 145909026087 reports old c4787ba schema27 database_ready=true, maintenance=true, public_ready=false. Candidate production health pending. |
 | J39 | Deployment drift monitoring | T | Web dbd9c3b / CI 47609500922: #145 release health distinguishes maintenance from public launch, #146 rejects wrong SHA and degraded readiness; historical production release drift run 47594758656 failed as designed. Exact candidate live parity still blocked. |
 | J40 | Maintenance control release gate | T | `v4/worker.mjs`; 35589c8 / CI 47548010770: public launch gate rejects maintenance, catalog drift, OAuth failure and release mismatch. Isolated scope only. |
 
@@ -484,3 +484,7 @@ Previously integrated exact pair web `dbd9c3b0eae6af589be1b14c9f4aa6d13e5219d3` 
 ## Consolidated evidence sweep — 2026-12-06 WIB
 
 Exact previously tested web `5a1b63e0e26ec354c1489392c25f0dfc76632ae9`, bot `aa5d86d2314dcb3047da17cbadf23bb6e45a45cd`: [website CI](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47609862778) 348/348 and 16908 verified links/assets, [local D1](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47609862757) 115/115, [bot CI](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47609881745) 461/461 incl oversized queue regression, [cross-repo](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47609881730) 43/43. No deploy on candidate. Added 43 related-evidence mappings plus G16 C→T. New regression coverage for supplier withdrawal API (role, overdraw, duplicate, audit), capped final investor distribution and malformed inputs, actual foreign key enforcement and handoff index columns; new-head CI pending. No policy changes or new production transactions. 326 T, 10 U, 37 B. Existing 37 release/external blockers remain, and T is not full acceptance.
+
+## Final unchecked-item sweep — 2026-12-06 WIB
+
+Exact baseline web `aa606bed47d2310d37f7e19e194af51fb259d556`, bot `f98e1aa9bd65921fdae5558ffbe84919deb0ba0f`: [web CI](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47610329601) 350/350, [D1](https://github.com/NEXORAID-ID/nexoraid-id.github.io/actions/runs/47610329603) 115/115, [bot](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47610357944) success and [cross-repo](https://github.com/NEXORAID-ID/nexoraid-bot/actions/runs/47610357946) success. Prior supplier withdrawal, principal cap, foreign key and index regressions now passed. Five remaining rows have related evidence and five have source-confirmed pending regressions. No unchecked IDs remain, but K02/K03 remain blocked for exhaustive per-feature acceptance. 37 B entries not closed. Existing target names are documented, not proof of current provider contents. Production currently old; do not promote or mutate without existing gate approvals.

@@ -34,3 +34,11 @@ test('production fallback never advertises confirmed rental capacity and preserv
 
 
 test('legacy heist family maps every purchasable login and mabar option to the exact server SKU',async()=>{const {orderPackageOptions}=await import('../catalog.js');const parent=services.find(s=>s.id==='gta-heist');const options=orderPackageOptions(parent,services);assert.equal(options.length,22);for(const o of options){assert.equal(o.id,o.serviceId);assert.equal(estimateOrder(o.id,1).estimate,o.amount);}assert.equal(options.find(o=>o.id==='gta-heist-login-40').amount,100000);assert.equal(options.find(o=>o.id==='gta-heist-mabar-40').amount,120000);const active=services.filter(s=>s.id!=='gta-heist-login-40');assert.ok(!orderPackageOptions(parent,active).some(o=>o.id==='gta-heist-login-40'));assert.deepEqual(orderPackageOptions(parent,[parent]),[]);});
+
+test('published cross-edition NEXO SPARK catalog retains identical server price and platform details',()=>{
+ const service=services.find(x=>x.id==='gta-nexo-spark');
+ assert.ok(service);assert.match(service.desc,/Legacy\s*\/\s*Enhanced/i);
+ assert.ok(service.details.some(([,v])=>typeof v==='string'&&/Legacy\s*\/\s*Enhanced.*Harga sama/i.test(v)));
+ assert.equal(estimateOrder(service.id,1).estimate,14999);
+ assert.equal(estimateOrder(service.id,2).estimate,29998);
+});
