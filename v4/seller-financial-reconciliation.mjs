@@ -11,7 +11,7 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  // tied to those settlements, journal recognition, and actual cash-event dates.
  const data=await db.prepare(`WITH period(start_at,end_at) AS (VALUES(?,?)),
  settlements AS (
-  SELECT s.*,c.amount AS cost_basis FROM all_order_settlements s LEFT JOIN order_cost_basis c ON c.order_id=s.order_id,period p
+  SELECT s.*,c.amount AS cost_basis,c.created_at AS cost_recorded_at FROM all_order_settlements s LEFT JOIN order_cost_basis c ON c.order_id=s.order_id,period p
   WHERE s.created_at>=p.start_at AND s.created_at<p.end_at
  ),
  earning_period AS (SELECT e.* FROM seller_earning_status e,period p WHERE e.created_at>=p.start_at AND e.created_at<p.end_at),
@@ -24,6 +24,11 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  (SELECT COALESCE(SUM(owner_share),0) FROM settlements) AS owner_share_before_resale,
  (SELECT COUNT(*) FROM settlements WHERE gross<>worker_share+owner_share) AS settlement_mismatches,
  (SELECT COUNT(*) FROM settlements WHERE cost_basis IS NULL) AS missing_cost_count,
+ (SELECT COUNT(*) FROM (SELECT order_id FROM settlements GROUP BY order_id HAVING COUNT(*)>1)) AS duplicate_settlement_orders,
+ (SELECT COUNT(*) FROM settlements,period p WHERE cost_recorded_at>=p.end_at) AS late_cost_count,
+ (SELECT COALESCE(SUM(cost_basis),0) FROM settlements,period p WHERE cost_recorded_at>=p.end_at) AS late_cost_amount,
+ (SELECT COUNT(*) FROM settlements s JOIN seller_earning_entries e ON e.order_id=s.order_id,period p WHERE e.created_at>=p.end_at) AS late_seller_journal_count,
+ (SELECT COALESCE(SUM(e.amount),0) FROM settlements s JOIN seller_earning_entries e ON e.order_id=s.order_id,period p WHERE e.created_at>=p.end_at) AS late_seller_journal_amount,
  (SELECT COALESCE(SUM(cost_basis),0) FROM settlements) AS recorded_cost_basis,
  (SELECT COALESCE(SUM(amount),0) FROM operating_expenses,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS operating_expenses,
  (SELECT COALESCE(SUM(amount),0) FROM completed_refunds,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS completed_refund_cost,
@@ -38,17 +43,20 @@ export async function sellerFinancialReconciliation(db,{start,end}){
  (SELECT COALESCE(SUM(amount),0) FROM seller_earning_status WHERE held=1) AS current_held_journal,
  (SELECT COALESCE(SUM(amount),0) FROM seller_payout_transfer_history WHERE reconciliation_required=1) AS current_transfer_reconciliation_exposure,
  (SELECT COALESCE(SUM(e.amount),0) FROM seller_earning_status e WHERE e.held=0 AND NOT EXISTS(SELECT 1 FROM seller_payout_transfer_history t WHERE t.order_id=e.order_id)) AS current_unpaid_eligible_journal,
- EXISTS(SELECT 1 FROM cash_opening WHERE id=1) AS cash_opening_recorded
+ EXISTS(SELECT 1 FROM cash_opening WHERE id=1) AS cash_opening_recorded,
+ (SELECT effective_at FROM cash_opening WHERE id=1) AS cash_opening_effective_at,
+ (SELECT COUNT(*) FROM cash_movements WHERE event_at IS NULL OR typeof(event_at)<>'integer' OR event_at<0) AS invalid_cash_date_count
  `).bind(start,end).first();
  // Book commission once on journal recognition. Payment is a cash movement,
  // not an additional expense. A later hold is exposure, not a silent reversal.
  const margin=data.owner_share_before_resale-data.recorded_cost_basis-data.operating_expenses-data.completed_refund_cost-data.seller_commission_recorded;
  const reasons=[];
- for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_held_journal','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
+ for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['duplicate_settlement_orders','duplicate_settlement_order'],['late_cost_count','cost_recorded_after_period'],['late_seller_journal_count','seller_commission_recorded_after_period'],['invalid_cash_date_count','invalid_cash_event_date'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_held_journal','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
  if(!data.cash_opening_recorded)reasons.push('cash_opening_missing');
+ else if(data.cash_opening_effective_at>=start)reasons.push('cash_opening_not_before_period');
  // Even if internally reconciled, a synthetic calculation cannot establish
  // actual distributable profit or amend investor agreement / existing report.
- return {...data,known_margin_before_unrecorded_costs:margin,reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:true};
+ return {...data,known_margin_before_unrecorded_costs:margin,reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:true,recognition_basis:'current_recorded_costs_and_journal_event_dates',historical_snapshot_certified:false};
 }
 export async function sellerReconciliation({p,m,url,user,env}){
  if(p!=='/api/team/seller-financial-reconciliation')return null;

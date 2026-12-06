@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {reconciliationPeriod,sellerFinancialReconciliation} from '../v4/seller-financial-reconciliation.mjs';
+function fixture(){
+ const sqlite=new DatabaseSync(':memory:');
+ // Minimal read-model fixture: query behavior only, not schema acceptance.
+ sqlite.exec(`
+ CREATE TABLE all_order_settlements(order_id TEXT,gross INTEGER,worker_share INTEGER,owner_share INTEGER,created_at INTEGER);
+ CREATE TABLE order_cost_basis(order_id TEXT,amount INTEGER,created_at INTEGER);
+ CREATE TABLE seller_earning_entries(order_id TEXT,amount INTEGER,created_at INTEGER);
+ CREATE VIEW seller_earning_status AS SELECT *,0 AS held FROM seller_earning_entries;
+ CREATE TABLE seller_payout_transfer_history(order_id TEXT,amount INTEGER,created_at INTEGER,reconciliation_required INTEGER);
+ CREATE TABLE cash_movements(delta INTEGER,reference TEXT,event_at INTEGER);
+ CREATE TABLE operating_expenses(amount INTEGER,created_at INTEGER);
+ CREATE TABLE completed_refunds(amount INTEGER,created_at INTEGER);
+ CREATE TABLE seller_commission_review_source(order_id TEXT);
+ CREATE TABLE cash_opening(id INTEGER,effective_at INTEGER);
+ `);
+ const db={prepare(q){return {bind(...args){return {async first(){return sqlite.prepare(q).get(...args)}}}}}};
+ return {sqlite,db};
+}
+test('WIB month is half-open and validates calendar input',()=>{
+ const dec=reconciliationPeriod('2026-12');
+ assert.equal(dec.start,Date.parse('2026-11-30T17:00:00Z')/1000);
+ assert.equal(dec.end,reconciliationPeriod('2027-01').start);
+ assert.equal(reconciliationPeriod('2026-13'),null);
+ assert.equal(reconciliationPeriod('2026-1'),null);
+});
+test('late cost and late journal are flagged, journal expense recognized only once in journal month',async()=>{
+ const {sqlite,db}=fixture(),p=reconciliationPeriod('2026-12'),next=reconciliationPeriod('2027-01');
+ try{
+ sqlite.prepare('INSERT INTO cash_opening VALUES(1,?)').run(p.start-1);
+ sqlite.prepare("INSERT INTO all_order_settlements VALUES('a',100000,10000,90000,?)").run(p.start);
+ sqlite.prepare("INSERT INTO order_cost_basis VALUES('a',20000,?)").run(p.end);
+ sqlite.prepare("INSERT INTO seller_earning_entries VALUES('a',5000,?)").run(p.end);
+ sqlite.prepare("INSERT INTO seller_commission_review_source VALUES('a')").run();
+ sqlite.prepare("INSERT INTO cash_movements VALUES(-5000,'payout-a',?)").run(p.end);
+ sqlite.prepare("INSERT INTO seller_payout_transfer_history VALUES('a',5000,?,0)").run(p.end);
+ const d=await sellerFinancialReconciliation(db,p);
+ assert.equal(d.gross,100000);assert.equal(d.late_cost_count,1);assert.equal(d.late_cost_amount,20000);
+ assert.equal(d.late_seller_journal_count,1);assert.equal(d.late_seller_journal_amount,5000);
+ assert.equal(d.seller_commission_recorded,0);assert.equal(d.known_margin_before_unrecorded_costs,70000);
+ assert.equal(d.cash_net,0);assert.equal(d.historical_snapshot_certified,false);
+ assert.ok(d.reconciliation_flags.includes('cost_recorded_after_period'));
+ assert.ok(d.reconciliation_flags.includes('seller_commission_recorded_after_period'));
+ const n=await sellerFinancialReconciliation(db,next);
+ assert.equal(n.seller_commission_recorded,5000);assert.equal(n.seller_payout_simulated,5000);
+ assert.equal(n.cash_net,-5000);assert.equal(n.known_margin_before_unrecorded_costs,-5000);
+ assert.equal(n.investor_distribution_authorized,false);
+ }finally{sqlite.close()}
+});
+test('duplicate settlements, invalid cash dates and late opening fail reconciliation',async()=>{
+ const {sqlite,db}=fixture(),p=reconciliationPeriod('2026-12');
+ try{
+ sqlite.prepare('INSERT INTO cash_opening VALUES(1,?)').run(p.start);
+ for(let i=0;i<2;i++)sqlite.prepare("INSERT INTO all_order_settlements VALUES('a',100,0,100,?)").run(p.start);
+ sqlite.exec("INSERT INTO cash_movements VALUES(100,'bad-date',NULL)");
+ const d=await sellerFinancialReconciliation(db,p);
+ assert.equal(d.duplicate_settlement_orders,1);
+ assert.equal(d.invalid_cash_date_count,1);
+ for(const reason of ['duplicate_settlement_order','invalid_cash_event_date','cash_opening_not_before_period'])assert.ok(d.reconciliation_flags.includes(reason));
+ assert.equal(d.requires_reconciliation,true);assert.equal(d.net_profit_certified,false);
+ }finally{sqlite.close()}
+});
