@@ -3,6 +3,7 @@ import { getLiveCatalog } from './live-catalog.js';
 import { categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 const cataloguePromise=getLiveCatalog(baselineServices,location);
+let toastTimer;
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const money = amount => 'Rp'+amount.toLocaleString('id-ID');
@@ -131,7 +132,7 @@ function setupMarketplaceAccount(){
  refreshAccount();
 }
 setupMarketplaceAccount();
-const catalogue=await getLiveCatalog(baselineServices,location);
+const catalogue=await cataloguePromise;
 const services=catalogue.services;
 const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
 if(catalogue.production){const notice=document.createElement('p');notice.className='catalog-source-notice';notice.textContent=catalogue.live?'Katalog aktif terhubung ke NEXORAID V4. Harga akhir mengikuti tagihan portal.':'Katalog cadangan: harga dan ketersediaan belum tersinkron. Konfirmasi melalui portal sebelum membayar.';document.querySelector('main')?.prepend(notice);}
@@ -414,7 +415,6 @@ if (grid) {
   readURL(); render();
 }
 
-let toastTimer;
 function showToast(label) {
   const toast = $('#toast');
   if (!toast) return;
