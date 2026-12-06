@@ -1,3 +1,4 @@
+import {reconciliationPeriod,sellerFinancialReconciliation} from './seller-financial-reconciliation.mjs';
 import {sellerTransferEnabled} from './seller-transfer-simulation.mjs';
 import {sellerManualPayoutEnabled,sellerManualPayoutReady} from './seller-payout-manual.mjs';
 import {services} from '../services-data.js';
@@ -14,9 +15,9 @@ const now=()=>Math.floor(Date.now()/1000);
 // A simulated Seller ledger is never an approved basis for real distributions.
 // Inspect persisted schema as well as flags so disabling a flag cannot bypass it.
 export async function investorDistributionCandidateHold(db,env){
- if(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'||env.SELLER_TRANSFER_SIMULATION_ENABLED==='true')return true;
+ if(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'||env.SELLER_TRANSFER_SIMULATION_ENABLED==='true'||env.SELLER_MANUAL_PAYOUT_ENABLED==='true')return true;
  try{
-  const row=await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('seller_earning_entries','seller_payout_transfers')) AS present").first();
+  const row=await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('seller_earning_entries','seller_payout_transfers','seller_payout_receipts')) AS present").first();
   return row?.present!==0;
  }catch{return true;}
 }
@@ -57,6 +58,21 @@ export function splitInvestor(profit,remaining){
  if(!integer(profit)||!Number.isSafeInteger(remaining)||remaining<1)return null;
  const investor=Math.floor(profit*25/100),principal=Math.min(remaining,Math.floor(profit*5/100));
  return {owner_share:profit-investor-principal,investor_share:investor,principal_return:principal};
+}
+// Preview only. Neither a clean internal report nor a signed capital record
+// alone authorizes a distribution. Never invent a post-repayment split.
+export function investorAllocationPreview(report,capital,{periodEnded}={}){
+ const flags=[...(report?.reconciliation_flags||[])];
+ if(report?.payout_mode!=='manual'||report?.simulation_only!==false)flags.push('manual_receipt_basis_required');
+ if(report?.requires_reconciliation!==false)flags.push('reconciliation_required');
+ if(periodEnded!==true)flags.push('period_not_ended');
+ if(!capital||capital.agreement_verified!==1)flags.push('verified_agreement_required');
+ if(!capital||capital.remaining<=0)flags.push('active_principal_required');
+ if(capital?.later_distributions!==0)flags.push('distribution_already_recorded_or_later_period');
+ const profit=report?.known_margin_before_unrecorded_costs;
+ if(!integer(profit))flags.push('positive_integer_margin_required');
+ const allocation=flags.length===0?splitInvestor(profit,capital.remaining):null;
+ return {provisional_margin:Number.isSafeInteger(profit)?profit:null,allocation,flags:[...new Set(flags)],remaining_principal:capital?.remaining??null,authorization:false,preview_only:true,net_profit_certified:false};
 }
 async function record(db,stmt,user,action,id,t){
  try{
@@ -157,6 +173,15 @@ export async function business({p,m,url,user,env,readBody,r}){
   if(!['cherax-rental-standard','cherax-rental-premium'].includes(b?.service_id)||!Number.isSafeInteger(b.units)||b.units<0||b.units>10000||!ref||b.confirmed!==true)return err('Kapasitas paket terpisah, referensi dan konfirmasi owner wajib.');
   try{return await record(db,db.prepare('INSERT INTO rental_capacity VALUES(?,?,?,?,?) ON CONFLICT(service_id) DO UPDATE SET units=excluded.units,reference=excluded.reference,actor_id=excluded.actor_id,updated_at=excluded.updated_at').bind(b.service_id,b.units,ref,user.id,t),user,'rental:capacity',b.service_id,t);}catch(e){if(String(e.message).includes('rental_capacity_below_reserved'))return err('Kapasitas di bawah paket yang sudah dipesan.',409);throw e;}
  }
+ if(p==='/api/business/investor-allocation-preview'){
+  if(!get)return err('Metode tidak diizinkan.',405);
+  if(!sellerManualPayoutEnabled(env)||!await sellerManualPayoutReady(db))return err('Rekonsiliasi payout eksternal belum tersedia.',503);
+  const month=url.searchParams.get('month'),period=reconciliationPeriod(month),capitalId=url.searchParams.get('capital_id');
+  if(!period||!uuid.test(capitalId||''))return err('Periode dan ID modal tidak valid.');
+  const capital=await db.prepare("SELECT c.amount-COALESCE((SELECT SUM(d.principal_return) FROM investor_distributions d WHERE d.capital_id=c.id AND d.period<?),0) AS remaining,EXISTS(SELECT 1 FROM investor_attestations a WHERE a.capital_id=c.id AND a.confirmed_at<?) AS agreement_verified,(SELECT COUNT(*) FROM investor_distributions WHERE period>=?) AS later_distributions FROM investor_capital c WHERE c.id=? AND c.created_at<=?").bind(month,period.end,month,capitalId,period.start).first();
+  const report=await sellerFinancialReconciliation(db,period,'manual');
+  return json({month,...investorAllocationPreview(report,capital,{periodEnded:t>=period.end})});
+ }
  if(p==='/api/business/investors'&&get){
   const capital=(await db.prepare('SELECT c.id,c.name,c.amount,EXISTS(SELECT 1 FROM investor_attestations a WHERE a.capital_id=c.id) AS agreement_verified,COALESCE(SUM(d.principal_return),0) AS returned FROM investor_capital c LEFT JOIN investor_distributions d ON d.capital_id=c.id GROUP BY c.id ORDER BY c.created_at DESC LIMIT 100').all()).results;
   const distributions=(await db.prepare('SELECT capital_id,period,profit,owner_share,investor_share,principal_return,reference FROM investor_distributions ORDER BY period DESC LIMIT 100').all()).results;
@@ -200,7 +225,7 @@ export async function business({p,m,url,user,env,readBody,r}){
   const split=c?.remaining===0&&postShare!==null?{owner_share:b.profit-postShare,investor_share:postShare,principal_return:0}:c&&splitInvestor(b.profit,c.remaining);if(!split)return err('Modal tidak aktif, belum diverifikasi perjanjiannya, atau sudah lunas.',409);
   const id=crypto.randomUUID();
   // A manually approved realized distributable profit, not an automatic claim on gross sales.
-  return record(db,db.prepare('INSERT INTO investor_distributions SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name IN (\'seller_earning_entries\',\'seller_payout_transfers\')) AND NOT EXISTS(SELECT 1 FROM investor_distributions WHERE period=? OR reference=?) AND ?=(SELECT amount FROM investor_capital WHERE id=?)-(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=?)').bind(id,b.capital_id,b.period,b.profit,split.owner_share,split.investor_share,split.principal_return,ref,t,user.id,b.period,ref,c.remaining,b.capital_id,b.capital_id),user,'investor:distribution',id,t);
+  return record(db,db.prepare('INSERT INTO investor_distributions SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name IN (\'seller_earning_entries\',\'seller_payout_transfers\',\'seller_payout_receipts\')) AND NOT EXISTS(SELECT 1 FROM investor_distributions WHERE period=? OR reference=?) AND ?=(SELECT amount FROM investor_capital WHERE id=?)-(SELECT COALESCE(SUM(principal_return),0) FROM investor_distributions WHERE capital_id=?)').bind(id,b.capital_id,b.period,b.profit,split.owner_share,split.investor_share,split.principal_return,ref,t,user.id,b.period,ref,c.remaining,b.capital_id,b.capital_id),user,'investor:distribution',id,t);
  }
  return null;
 }
