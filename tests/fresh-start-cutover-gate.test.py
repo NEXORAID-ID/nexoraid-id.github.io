@@ -28,5 +28,14 @@ class GateTests(unittest.TestCase):
                 gate.decision(c,old,evidence,now)
         with self.assertRaises(ValueError):
             gate.decision({**c,"vars":{**c["vars"],"MAINTENANCE_MODE":"false"}},old,e,now)
+    def test_live_backup_resolves_only_unique_recognized_actual_binding(self):
+        old="00000000-0000-4000-8000-000000000001"
+        new="00000000-0000-4000-8000-000000000002"
+        rows=[{"uuid":old,"name":"nexoraid-v4"},{"uuid":new,"name":"nexoraid-v4-fresh-20261205"}]
+        self.assertEqual(gate.resolve_live_target(old,rows),{"database_id":old,"database_name":"nexoraid-v4"})
+        self.assertEqual(gate.resolve_live_target(new,rows)["database_name"],"nexoraid-v4-fresh-20261205")
+        for invalid in ([],[rows[1]],[*rows,rows[0]],[*rows,{"uuid":"other","name":"nexoraid-v4"}],[{"uuid":old,"name":"unknown"}]):
+            with self.assertRaises(ValueError):
+                gate.resolve_live_target(old,invalid)
 if __name__=="__main__":
     unittest.main()

@@ -274,8 +274,10 @@ def main():
         # Pin once so a moving branch cannot change the SQL between hashing and rehearsal.
         candidate=run(["git","rev-parse","--verify",args.candidate+"^{commit}"]).decode().strip()
         pending,digest=pending_digest(candidate,applied,allow_empty=args.backup_only)
-        if args.backup_only and pending:
-            raise ValueError("Backup-only requires the current schema to match the candidate")
+        # A backup of an exact older migration prefix is a recovery point only.
+        # It never attests the pending SQL, even if the candidate is newer.
+        if args.backup_only:
+            run(["python3","v4/scripts/fresh-start-cutover-gate.py","--verify-live"])
         migration_sql=[]
         actual_digest=hashlib.sha256()
         for name in pending:
@@ -335,6 +337,8 @@ def main():
             if source_snapshot()!=before:
                 raise ValueError("Source changed during restore")
             verify_live_freeze()
+            if args.backup_only:
+                run(["python3","v4/scripts/fresh-start-cutover-gate.py","--verify-live"])
             if args.private_backup_repo:
                 private_backup_repo(args.private_backup_repo)
             phase = "Write verified evidence"

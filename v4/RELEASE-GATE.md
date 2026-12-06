@@ -81,3 +81,7 @@ After the exact schema is deployed and before accepting the first real December 
 
 ## Owner policy update — 1 December 2026
 Verified Discord identity is required for sign-in; guild membership is optional for customer login and both checkout paths. The order and outbox remain durable; customers are invited after checkout and may continue using the website. The bot must verify the real guild member before creating or exposing a ticket. No elevated permissions from an unverified guild lookup. No schema migration required.
+
+### Backup-only before main promotion or schema upgrade
+
+From an Owner-operated authenticated Codespace on the exact reviewed remote candidate, `bash v4/scripts/codespaces-release.sh --backup-only` can now preserve the actual live D1 even when the environment configuration names the prepared Fresh Start target. It resolves the live Worker binding against the provider inventory, rewrites only local generated configuration, verifies the actual binding before and after export/restore, and permits an older exact migration prefix. Keep maintenance and all independent writers frozen; save the private recovery identity outside Codespaces and verify the encrypted external copy. Backup-only evidence intentionally omits migration digest and upgrade attestation; it cannot authorize deployment. The standard deployment flow still requires reviewed main and separate exact pending-migration evidence. No production access, backup, or migration has been performed by this change.

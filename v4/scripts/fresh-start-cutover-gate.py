@@ -126,14 +126,38 @@ def verify_config_identity(config,inventory):
     if len(matches)!=1:
         raise ValueError("Configured provider name/ID mismatch")
 
+def resolve_live_target(live_id,inventory):
+    if not isinstance(live_id,str) or not target.UUID.fullmatch(live_id) or not isinstance(inventory,list) or any(not isinstance(d,dict) for d in inventory):
+        raise ValueError("Invalid live database inventory")
+    matches=[d for d in inventory if str(d.get("uuid") or d.get("id") or "").lower()==live_id.lower()]
+    if len(matches)!=1:
+        raise ValueError("Live database missing or ambiguous")
+    item=matches[0]
+    name=item.get("name")
+    if not isinstance(name,str) or not (name=="nexoraid-v4" or target.TARGET.fullmatch(name)):
+        raise ValueError("Unrecognized live database name")
+    if sum(d.get("name")==name for d in inventory)!=1:
+        raise ValueError("Live database name ambiguous")
+    return {"database_id":live_id.lower(),"database_name":name}
+
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--verify-live",action="store_true")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--verify-live",action="store_true")
+    mode.add_argument("--print-live-target",action="store_true",help="Machine-readable actual source identity; capture privately, never log")
     a=p.parse_args()
     try:
         config=json.loads(backup.CONFIG.read_text())
         live_id=live_binding()
         inventory=json.loads(backup.run(backup.WRANGLER+["list","--json","--config",str(backup.CONFIG)]))
+        if a.print_live_target:
+            backup.validate_target(config)
+            backup.verify_live_freeze()
+            resolved=resolve_live_target(live_id,inventory)
+            if live_binding()!=live_id:
+                raise ValueError("Live binding changed during inventory")
+            print(json.dumps(resolved))
+            return 0
         verify_config_identity(config,inventory)
         ident=config["d1_databases"][0]["database_id"]
         if a.verify_live:

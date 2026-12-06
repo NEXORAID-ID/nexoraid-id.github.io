@@ -16,8 +16,18 @@ unset GITHUB_TOKEN GH_TOKEN
 [[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || { echo "Run in your own Codespace."; exit 1; }
 for cmd in gh node npm python3 age age-keygen jq curl git; do command -v "$cmd" >/dev/null; done
 gh auth status
-git fetch origin main
-[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "Update main to the reviewed release before running."; exit 1; }
+release_ref=origin/main
+if [[ "$backup_only" == true ]]; then
+  git fetch origin main release/final-stable-candidate
+  # Backup-only is permitted from reviewed main OR the exact remote candidate.
+  if [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" ]]; then
+    release_ref=origin/release/final-stable-candidate
+  fi
+else
+  git fetch origin main
+fi
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse "$release_ref")" ]] || { echo "Check out the reviewed main or backup-only candidate."; exit 1; }
+candidate_sha="$(git rev-parse HEAD)"
 git diff --quiet && git diff --cached --quiet || { echo "Tracked changes present; preserve them before proceeding."; exit 1; }
 for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_ID PUBLIC_ORIGIN MAINTENANCE_MODE; do
   value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO")"
@@ -65,11 +75,20 @@ read -rp "Confirm HYPEBOTX and all other production writers are stopped: type FR
 [[ "$answer" == FROZEN ]] || exit 1
 SITE_URL="$PUBLIC_ORIGIN" npm run build
 node v4/scripts/prepare.mjs
+if [[ "$backup_only" == true ]]; then
+  # The environment variables can already point at a prepared Fresh Start DB.
+  # Resolve the actual live binding independently, without changing remote settings.
+  live_target="$(python3 v4/scripts/fresh-start-cutover-gate.py --print-live-target)"
+  export D1_DATABASE_ID="$(jq -er '.database_id' <<< "$live_target")"
+  export D1_DATABASE_NAME="$(jq -er '.database_name' <<< "$live_target")"
+  unset live_target
+  node v4/scripts/prepare.mjs
+fi
 bash v4/scripts/wrangler-safe.sh d1 migrations list "$D1_DATABASE_NAME" --remote --config v4/.generated/wrangler.json
 python3 v4/scripts/fresh-start-cutover-gate.py --verify-live
 evidence_dir="$(mktemp -d "$state/evidence.XXXXXXXX")"
 if [[ "$backup_only" == true ]]; then
-  python3 v4/scripts/finance-backup.py --backup-only --candidate origin/main --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
+  python3 v4/scripts/finance-backup.py --backup-only --candidate "$candidate_sha" --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
   echo "Verified backup stored in https://github.com/$backup_repo/releases"
   echo "Evidence: $evidence_dir/NEXORAID-BACKUP-EVIDENCE.json"
   echo "Backup-only completed. No deployment or migration authorized."
