@@ -102,3 +102,20 @@ test('full refund does not mislabel zero seller entitlement as held',async()=>{
   const after=await get();assert.equal(after.items[0].payable_amount,0);assert.equal(after.items[0].display_state,'zero_entitlement');assert.equal(after.ledger.net_held_unpaid,0);
  }finally{f.s.close()}
 });
+
+test('refund before reduced reapproved payout does not create a false reconciliation exposure',async()=>{
+ const f=fixture();try{
+  f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-refund',?,1000,'fixture-refund-reference','synthetic completed refund',?,11)").run(id,owner);
+  const replacement='33333333-3333-4333-8333-333333333333';
+  f.s.prepare('INSERT INTO seller_payout_intents VALUES(?,?,?,4950,12)').run(replacement,id,seller);
+  f.s.prepare("INSERT INTO seller_payout_decisions VALUES(?,'approved',?,'fixture reduced approval',13)").run(replacement,owner);
+  assert.equal((await f.call({...body,intent_id:replacement,amount:4950,transferred_at:14})).status,200);
+  const history=f.s.prepare('SELECT reconciliation_required,overpaid_amount FROM seller_manual_payout_history').get();
+  assert.equal(history.reconciliation_required,0);assert.equal(history.overpaid_amount,0);
+  const report=await sellerFinancialReconciliation(f.db,{start:0,end:100},'manual');
+  assert.equal(report.current_transfer_review_count,0);assert.equal(report.current_transfer_reconciliation_exposure,0);
+  f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-later-refund',?,1000,'fixture-later-refund-reference','synthetic later refund',?,21)").run(id,owner);
+  const later=f.s.prepare('SELECT reconciliation_required,overpaid_amount FROM seller_manual_payout_history').get();
+  assert.equal(later.reconciliation_required,1);assert.equal(later.overpaid_amount,50);
+ }finally{f.s.close()}
+});

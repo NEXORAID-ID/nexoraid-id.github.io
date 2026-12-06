@@ -97,3 +97,13 @@ test('current liabilities use net payable rather than historical held flags or c
  const clean=await sellerFinancialReconciliation(db,reconciliationPeriod('2026-12'),'manual');assert.ok(!clean.reconciliation_flags.includes('held_seller_commission'));
  }finally{sqlite.close()}
 });
+
+test('consumed payout with invalid facts and no known overpayment still blocks reconciliation',async()=>{
+ const {sqlite,db}=fixture();try{
+  sqlite.exec("INSERT INTO seller_manual_payout_history VALUES('a',5000,10,10,1,0)");
+  const d=await sellerFinancialReconciliation(db,{start:0,end:100},'manual');
+  assert.equal(d.current_transfer_review_count,1);assert.equal(d.current_transfer_reconciliation_exposure,0);
+  assert.ok(d.reconciliation_flags.includes('consumed_payout_requires_review'));assert.equal(d.requires_reconciliation,true);
+  assert.equal(d.net_profit_certified,false);assert.equal(d.investor_distribution_authorized,false);
+ }finally{sqlite.close()}
+});

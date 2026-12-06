@@ -18,9 +18,9 @@ CREATE VIEW seller_payout_transfer_ready AS
  JOIN seller_payout_balance e ON e.order_id=i.order_id AND e.seller_id=i.seller_id
  WHERE e.payable_amount=i.amount AND e.payable_amount>0 AND NOT EXISTS(SELECT 1 FROM seller_payout_transfers t WHERE t.intent_id=i.id);
 CREATE VIEW seller_payout_transfer_history AS
- SELECT i.id AS intent_id,i.order_id,i.seller_id,t.amount,t.created_at,e.held AS reconciliation_required,MAX(0,t.amount-e.net_commission) AS overpaid_amount
+ SELECT i.id AS intent_id,i.order_id,i.seller_id,t.amount,t.created_at,CASE WHEN e.facts_valid<>1 OR t.amount<>e.net_commission THEN 1 ELSE 0 END AS reconciliation_required,MAX(0,t.amount-e.net_commission) AS overpaid_amount
  FROM seller_payout_transfers t JOIN seller_payout_intents i ON i.id=t.intent_id
- JOIN seller_earning_status e ON e.order_id=i.order_id;
+ JOIN seller_payout_balance e ON e.order_id=i.order_id;
 -- Existing cash guards and closing calculations see the synthetic transfer too.
 DROP VIEW cash_movements;
 CREATE VIEW cash_movements AS
