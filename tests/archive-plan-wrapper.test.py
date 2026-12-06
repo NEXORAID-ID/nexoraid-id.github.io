@@ -9,7 +9,10 @@ class ArchivePlanTests(unittest.TestCase):
             self.assertIn(marker,s)
         for marker in ("--prepare-opening","PREPARE-ZERO-OPENING","--opening-at","CUTOVER-EVIDENCE.json","OPENING-AT"):
             self.assertIn(marker,s)
+        self.assertIn("--verify-opening --opening-at",s)
+        self.assertIn("EXISTING ZERO OPENING REVERIFIED",s)
         self.assertEqual(s.count("--prepare-target"),1)
+        self.assertNotIn("--prepare-target --verify-opening",s)
         self.assertLess(s.index('[[ "$answer" == PREPARE-ZERO-OPENING ]]'),s.index("--prepare-target"))
         for forbidden in ("gh workflow run","gh secret set","gh variable set","d1 delete","migrations apply","--force"):
             self.assertNotIn(forbidden,s)

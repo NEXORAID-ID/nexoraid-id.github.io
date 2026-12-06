@@ -174,6 +174,7 @@ def main():
     for n in ("confirm-all-orders-trial","confirm-audit-trial","confirm-trial-queue","confirm-write-freeze","prepare-target","reuse-prepared"):
         p.add_argument("--"+n,action="store_true")
     p.add_argument("--opening-at",type=int,help="Private retry-stable opening timestamp, only for prepared archive target")
+    p.add_argument("--verify-opening",action="store_true",help="Require existing exact opening and emit new evidence; never write target")
     a=p.parse_args()
     os.umask(0o077)
     phase="Owner and backup validation"
@@ -214,7 +215,9 @@ def main():
             archive.approval(approval,digest)
         now=int(datetime.now(timezone.utc).timestamp())
         at=now if a.opening_at is None else a.opening_at
-        if a.opening_at is not None and (not real or not a.reuse_prepared or not a.prepare_target or not 0<=now-at<=86400):
+        if a.verify_opening and (a.prepare_target or not real or not a.reuse_prepared or a.opening_at is None):
+            raise ValueError("Read-only opening verification requires exact private opening intent")
+        if a.opening_at is not None and (not real or not a.reuse_prepared or not (a.prepare_target or a.verify_opening) or not 0<=now-at<=86400):
             raise ValueError("Valid private opening intent required")
         sql=subprocess.run(["age","-d","-i",str(a.identity),str(a.backup)],check=True,capture_output=True,timeout=120).stdout.decode()
         if evidence.get("backup_only") is True and evidence.get("pending_migrations"):
@@ -259,13 +262,15 @@ def main():
                 if a.reuse_prepared:
                     phase="Verify previously prepared target"
                     print(phase,flush=True)
-                    opening_already_recorded=real and a.prepare_target and a.opening_at is not None and target_query("SELECT COUNT(*) AS n FROM cash_opening")==[{"n":1}]
+                    opening_already_recorded=real and (a.prepare_target or a.verify_opening) and a.opening_at is not None and target_query("SELECT COUNT(*) AS n FROM cash_opening")==[{"n":1}]
+                    if a.verify_opening and not opening_already_recorded:
+                        raise ValueError("Recorded opening required; read-only verification will not create it")
                     # On retry, the existing row must match every expected field,
                     # including the pinned timestamp, reference and actor.
                     verify_clean_target(target_query,expected_db,migrations,without_opening=real and not opening_already_recorded)
                     if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                         raise ValueError("Target integrity failed")
-                    if not a.prepare_target:
+                    if not (a.prepare_target or a.verify_opening):
                         print(json.dumps({"verified_source":True,"existing_target_verified":True,"production_changed":False,"prepared":False,"excluded_orders":report["excluded_orders"]}))
                         return 0
                     # Only reconciled opening cash may be written. Never re-import configuration.
@@ -294,6 +299,8 @@ def main():
                         if config_sql.strip():
                             backup.run(backup.WRANGLER+["execute",a.target_name,"--remote","--config",str(target_config),"--file",str(data)])
                 if a.reuse_prepared and real and not opening_already_recorded:
+                    if not a.prepare_target or a.verify_opening:
+                        raise ValueError("No opening write authorized")
                     phase="Record reconciled opening on isolated target"
                     backup.verify_live_freeze()
                     if gate.live_binding()!=source_id.lower() or target_query("SELECT COUNT(*) AS n FROM cash_opening")!=[{"n":0}]:
@@ -319,7 +326,7 @@ def main():
                         result["stale_status"]=stale
                 with a.output.open("x") as f:
                     json.dump(result,f,indent=2)
-                print(json.dumps({"prepared":True,"production_changed":False,"opening_recorded":real,"opening_amount":approval["opening_amount"] if real else None,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))
+                print(json.dumps({"prepared":True,"production_changed":False,"opening_recorded":real,"opening_amount":approval["opening_amount"] if real else None,"read_only_reverification":a.verify_opening,"excluded_orders":report["excluded_orders"],"preserved_config_counts":report["configuration"]}))
     except (OSError,ValueError,TypeError,KeyError,AttributeError,sqlite3.Error,subprocess.SubprocessError):
         print("Fresh Start blocked during "+phase+". Production binding unchanged; if target was partially initialized, do not reuse it.",file=sys.stderr)
         return 1

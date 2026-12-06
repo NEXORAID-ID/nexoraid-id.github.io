@@ -21,7 +21,12 @@ git diff --quiet && git diff --cached --quiet || exit 1
 HASH="$(jq -er '.backup_sha256' "$EVIDENCE")"
 [[ "$HASH" =~ ^[a-f0-9]{64}$ ]] || exit 1
 PREPARE=false
-if [[ ${1:-} == --prepare-opening ]]; then
+VERIFY=false
+if [[ ${1:-} == --verify-opening ]]; then
+  VERIFY=true
+  shift
+  [[ $# == 2 && "$1" == --resume ]] || { echo "Existing private archive approval required."; exit 1; }
+elif [[ ${1:-} == --prepare-opening ]]; then
   PREPARE=true
   shift
   [[ $# == 2 && "$1" == --resume ]] || { echo "Existing private archive approval required."; exit 1; }
@@ -34,7 +39,7 @@ elif [[ $# == 2 && "$1" == --resume ]]; then
   [[ "$WORK" == "$STATE"/archive-plan.* && -d "$WORK" && ! -L "$WORK/ARCHIVE-APPROVAL.json" && -f "$WORK/ARCHIVE-APPROVAL.json" && "$(stat -c %a "$WORK")" == 700 && "$(stat -c %a "$WORK/ARCHIVE-APPROVAL.json")" == 600 ]] || { echo "Private approved archive plan required."; exit 1; }
   RESUME=true
 else
-  echo "Usage: codespaces-archive-plan.sh [--prepare-opening] [--resume PRIVATE_PLAN_DIRECTORY]"
+  echo "Usage: codespaces-archive-plan.sh [--prepare-opening|--verify-opening] [--resume PRIVATE_PLAN_DIRECTORY]"
   exit 1
 fi
 DOWNLOAD="$(mktemp -d)"
@@ -104,6 +109,17 @@ if [[ "$PREPARE" == true ]]; then
   python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$WORK/CUTOVER-EVIDENCE.json" --prepare-target --opening-at "$at"
   echo "ZERO OPENING TARGET VERIFIED — SOURCE RETAINED — NO DEPLOYMENT"
   echo "Private evidence path: $WORK/CUTOVER-EVIDENCE.json"
+elif [[ "$VERIFY" == true ]]; then
+  INTENT="$WORK/OPENING-AT"
+  [[ -f "$INTENT" && ! -L "$INTENT" && "$(stat -c %a "$INTENT")" == 600 && -f "$WORK/CUTOVER-EVIDENCE.json" && ! -L "$WORK/CUTOVER-EVIDENCE.json" && "$(stat -c %a "$WORK/CUTOVER-EVIDENCE.json")" == 600 ]] || { echo "Existing private opening and cutover evidence required."; exit 1; }
+  at="$(cat "$INTENT")"
+  [[ "$at" =~ ^[0-9]{10}$ ]] || exit 1
+  # Preserve original evidence; re-run all source and exact target checks.
+  # Candidate SHA changes require a newly generated independent receipt.
+  CHECK="$(mktemp -d "$WORK/reverified.XXXXXXXX")"
+  python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$CHECK/CUTOVER-EVIDENCE.json" --verify-opening --opening-at "$at"
+  echo "EXISTING ZERO OPENING REVERIFIED — NO DATABASE WRITES"
+  echo "Private evidence path: $CHECK/CUTOVER-EVIDENCE.json"
 else
   python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$WORK/unused-cutover-evidence.json"
   echo "ARCHIVE PLAN VERIFIED — NO DATABASE WRITES"
