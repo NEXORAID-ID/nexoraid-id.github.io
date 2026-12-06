@@ -73,8 +73,8 @@ export function sameStorefrontCart(a,b){return a.length===b.length&&a.every(x=>b
 // Clear only confirmed unchanged basket.
 export function confirmedBasketRemoval(raw,submitted,source){
  if(!source||typeof raw!=='string'||!Array.isArray(submitted)||!submitted.length)return null;
- try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.length!==submitted.length||rows.some(x=>!x||typeof x.id!=='string'||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99)||new Set(rows.map(x=>x.id)).size!==rows.length)return null;
- const converted=rows.map(x=>({service_id:x.id,quantity:x.quantity}));return sameStorefrontCart(converted,submitted)?[]:null;}catch{return null;}
+ try{const rows=JSON.parse(raw);if(!Array.isArray(rows)||rows.some(x=>!x||typeof x.id!=='string'||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99)||new Set(rows.map(x=>x.id)).size!==rows.length)return null;
+ return submitted.every(s=>rows.some(r=>r.id===s.service_id&&r.quantity===s.quantity))?rows.filter(r=>!submitted.some(s=>s.service_id===r.id)):null;}catch{return null;}
 }
 
 // Derive action from server state.
