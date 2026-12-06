@@ -73,7 +73,7 @@ try{
    try{
     const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));
     for(const name of ['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs'])
-     await p.route('**/'+name,r=>r.fulfill({contentType:name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':'text/html',body:portalFiles[name]}));
+     await p.route(target=>target.pathname==='/'+name,r=>r.fulfill({contentType:name.endsWith('.mjs')?'text/javascript':name.endsWith('.css')?'text/css':'text/html',body:portalFiles[name]}));
     let releaseHealth;const healthGate=new Promise(resolve=>releaseHealth=resolve);
     await p.route('**/api/health',async r=>{await healthGate;await r.fulfill({json:{login_configured:true,maintenance:false}});});
     await p.route('**/api/me',r=>r.fulfill({status:401,json:{error:'Unauthenticated fixture'}}));
