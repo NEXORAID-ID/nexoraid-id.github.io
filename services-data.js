@@ -4867,10 +4867,11 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Top-up Game",
-    "badge": "MENYUSUL",
-    "desc": "Daftar game, nominal dan harga top-up sedang disiapkan. Pemesanan belum dibuka.",
-    "price": "Menyusul",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
@@ -7757,10 +7758,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Fluorite",
-    "badge": "MENUNGGU KONFIRMASI",
-    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Harga belum terverifikasi",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "1 hari (indikatif)",
@@ -7776,7 +7778,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Menunggu konfirmasi — pemesanan belum dibuka."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -7954,10 +7956,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Free Fire — Velora",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Platform",
@@ -7965,7 +7968,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -8854,10 +8857,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "8 Ball Pool — Easy Victory",
-    "badge": "MENUNGGU KONFIRMASI",
-    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Harga belum terverifikasi",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "7 hari (indikatif)",
@@ -8869,7 +8873,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Menunggu konfirmasi — pemesanan belum dibuka."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9086,10 +9090,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Blood Strike — Ultra Plugin",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Platform",
@@ -9097,7 +9102,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9192,10 +9197,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Lost Saga Mods",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Platform",
@@ -9203,7 +9209,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9306,10 +9312,11 @@ services.push(...[
     "category": "gaming",
     "icon": "🎮",
     "name": "Point Blank — Voucher Zepetto",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Produk sedang ditinjau; harga, ketersediaan, dan hak distribusi belum dikonfirmasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Platform",
@@ -9317,7 +9324,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9705,14 +9712,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Instagram",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9725,14 +9733,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — TikTok",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9745,14 +9754,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — YouTube",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9765,14 +9775,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Facebook",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9785,14 +9796,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — X / Twitter",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9805,14 +9817,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Telegram",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9825,14 +9838,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — SoundCloud",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9845,14 +9859,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Shopee",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9865,14 +9880,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Tokopedia",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9885,14 +9901,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — LinkedIn",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9905,14 +9922,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Snapchat",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9925,14 +9943,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Audiomack",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9945,14 +9964,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Tumblr",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9965,14 +9985,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Quora",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -9985,14 +10006,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — LINE",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -10005,14 +10027,15 @@ services.push(...[
     "category": "software",
     "icon": "📣",
     "name": "Layanan Sosial Media — Website",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Layanan promosi sedang ditinjau. Hanya layanan sesuai ketentuan platform; harga dan rincian belum dikonfirmasi.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -17707,14 +17730,15 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Arena of Valor — Top-up",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -17727,14 +17751,15 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "DK Web Venture",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -17747,14 +17772,15 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends Promo",
-    "badge": "BELUM TERSEDIA",
-    "desc": "Pemesanan belum dibuka. Harga atau ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Belum tersedia",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "Status",
-        "Belum tersedia untuk dipesan."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -18109,10 +18135,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Coppelia ML+",
-    "badge": "MENUNGGU KONFIRMASI",
-    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Sistem target supplier belum terkonfigurasi. Pemesanan belum dibuka.",
-    "price": "Harga belum terverifikasi",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "30 hari (indikatif)",
@@ -18120,7 +18147,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Menunggu konfirmasi — pemesanan belum dibuka."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
@@ -18133,10 +18160,11 @@ services.push(...[
     "category": "mobile",
     "icon": "🎮",
     "name": "Mobile Legends — Attic Room Info",
-    "badge": "MENUNGGU KONFIRMASI",
-    "desc": "Harga indikatif tersedia, tetapi pemesanan belum dibuka. Sumber harga lama; ketersediaan terkini belum terverifikasi. Pemesanan belum dibuka.",
-    "price": "Harga belum terverifikasi",
-    "orderable": false,
+    "badge": "BY REQUEST",
+    "desc": "Ajukan pesanan untuk konfirmasi ketersediaan dan harga oleh Admin. Jangan membayar sebelum invoice resmi diterbitkan.",
+    "price": "By Request Admin",
+    "orderable": true,
+    "request_only": true,
     "details": [
       [
         "3 hari (indikatif)",
@@ -18152,7 +18180,7 @@ services.push(...[
       ],
       [
         "Status",
-        "Menunggu konfirmasi — pemesanan belum dibuka."
+        "Menunggu penawaran Admin."
       ],
       [
         "Keterangan",
