@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+test('storefront catalog failure offers a retry and still fences checkout',async()=>{
+ const s=await read('app.js');assert.match(s,/retry\.textContent='Coba lagi'/);assert.match(s,/retry\.addEventListener\('click',\(\)=>location\.reload\(\)\)/);assert.match(s,/if\(!catalogue\.live\)/);
+});
+test('portal timestamps consistently use WIB',async()=>{
+ const s=await read('v4/portal.mjs');assert.doesNotMatch(s,/new Date\([^)]*\)\.toLocaleString\('id-ID'\)/);assert.match(s,/timeZone:'Asia\/Jakarta'/);
+});
+test('order and ticket polling expose transient failures without changing payment state',async()=>{
+ const portal=await read('v4/portal.mjs'),ticket=await read('v4/portal-customer-sync.mjs');assert.match(portal,/Status terbaru belum dapat diperiksa/);assert.match(ticket,/data-ticket-poll-error/);assert.match(ticket,/Tautan yang ditampilkan adalah status terakhir/);
+});

@@ -3,7 +3,7 @@ import {node} from './portal-ui.mjs';
 const pn=(t)=>node('p',t);
 export function createCustomerSync({$,api,button,detail,state,fingerprint,applyOrders,applySummary}){
 function renderCustomerTicket(box,linked,paying,id){
- const url=customerTicketUrl(linked),signature=JSON.stringify([linked?.sync,url,paying]);if(box.dataset.ticketSnapshot===signature)return;
+ const url=customerTicketUrl(linked),signature=JSON.stringify([linked?.sync,url,paying]);if(box.dataset.ticketSnapshot===signature){box.querySelector('[data-ticket-poll-error]')?.remove();return;}
  box.dataset.ticketSnapshot=signature;
  const title=box.firstElementChild||node(paying?'summary':'h3','Lanjut melalui Discord');box.replaceChildren(title);
  if(url){const a=node('a','Buka tiket pribadi');a.href=url;a.target='_blank';a.rel='noopener noreferrer';if(!paying)a.classList.add('primary','customer-shop-link');box.append(a);if(paying&&box.tagName==='DETAILS')box.open=true;}
@@ -17,7 +17,7 @@ async function pollCustomerTicket(){
  const id=detailId,box=$('orderDetail').querySelector('.ticket-handoff[data-order-id]'),renderSerial=detailSerial;
  if(!box||box.dataset.orderId!==id||$('orderDetail').dataset.orderMode!=='buyer')return;
  ticketPollBusy=true;
- try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,linked,box.tagName==='DETAILS',id);}catch{}finally{ticketPollBusy=false;}
+ try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,linked,box.tagName==='DETAILS',id);}catch{if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid&&!box.querySelector('[data-ticket-poll-error]')){const notice=pn('Status tiket terbaru belum dapat diperiksa. Tautan yang ditampilkan adalah status terakhir.');notice.dataset.ticketPollError='true';notice.setAttribute('role','status');box.append(notice);}}finally{ticketPollBusy=false;}
 }
 
 let listPollBusy=false,lastListPoll=0;

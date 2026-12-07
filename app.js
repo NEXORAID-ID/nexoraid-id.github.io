@@ -148,7 +148,8 @@ if(catalogue.production&&!catalogue.live){
  const shopping=Boolean($('#serviceGrid')||$('#detailContent')||$('#basketItems'))||['harga.html','promo.html','seller.html'].includes(page);
  if(home||(shopping&&section)){
   const notice=document.createElement('p');notice.className='catalog-source-notice';notice.setAttribute('role','status');
-  notice.textContent='Katalog sementara belum tersinkron. Checkout memerlukan katalog aktif.';
+  notice.textContent='Katalog sementara belum tersinkron. Checkout memerlukan katalog aktif. ';
+  const retry=document.createElement('button');retry.type='button';retry.className='text-link';retry.textContent='Coba lagi';retry.addEventListener('click',()=>location.reload());notice.append(retry);
   const heading=section?.querySelector('.page-heading');
   if(home)home.before(notice);else if(heading)heading.after(notice);else section.prepend(notice);
  }

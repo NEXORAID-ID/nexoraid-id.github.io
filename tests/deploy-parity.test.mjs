@@ -81,3 +81,9 @@ test('all production deployment paths refuse public launch with disabled require
  assert.ok(gate.indexOf('requirePublicLaunchPolicies(config.vars)')<gate.indexOf("execFileSync('python3'"));
  assert.ok(verify.indexOf('requirePublicLaunchPolicies(config.vars)')<verify.indexOf("execFileSync('python3'"));
 });
+
+// A storefront-only edit must deploy the Worker, not only GitHub Pages.
+test('Cloudflare push paths include all root storefront assets',async()=>{
+ const s=await read('.github/workflows/cloudflare-v4.yml');
+ for(const glob of ["'*.html'","'*.css'","'*.js'","'*.mjs'","'assets/**'","'v4/**'","'scripts/**'","'tests/**'"])assert.ok(s.includes('- '+glob),glob);
+});
