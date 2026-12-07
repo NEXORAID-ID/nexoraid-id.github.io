@@ -21,10 +21,11 @@ test('live parent details use current child price and omit disabled children',as
  assert.equal(merged.length,2);assert.equal(merged[0].details[0][1],'Rp10.000');assert.ok(!merged[0].details.some(([k])=>k===children[1].details[0][0]));
 });
 
-test('free HyperBoostX and pending topup are visible but cannot be invoiced or ordered',async()=>{
+test('free HyperBoostX remains a download; topup can request an admin quote',async()=>{
  const {safeBasket}=await import('../catalog.js');const {applyOverride}=await import('../v4/business.mjs');
- for(const id of ['hyperboostx','top-up-game']){
+ for(const id of ['hyperboostx']){
  const s=services.find(x=>x.id===id);assert.equal(s.orderable,false);assert.equal(estimateOrder(id,1),null);assert.equal(normalizeCart([{service_id:id,quantity:1}]),null);assert.deepEqual(safeBasket([{id,quantity:1}],services),[]);assert.equal(applyOverride(s,{amount:100,enabled:1,promo_percent:0}).price,s.price);}
+ const topup=services.find(s=>s.id==='top-up-game');assert.equal(topup.request_only,true);assert.equal(estimateOrder(topup.id,1).estimate,null);assert.deepEqual(normalizeCart([{service_id:topup.id,quantity:1}]),[{service_id:topup.id,quantity:1}]);
  assert.equal(services.find(s=>s.id==='hyperboostx').download_url,'https://github.com/jxxzy/HyperBoostX/releases');
 });
 
