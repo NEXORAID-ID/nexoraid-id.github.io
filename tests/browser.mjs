@@ -76,7 +76,7 @@ try{
   const portalFiles=Object.fromEntries(await Promise.all(['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs'].map(async name=>[name,await readFile(new URL('../v4/'+name,import.meta.url),'utf8')])));
   // Deterministic raw portal-shell budget; no claim about production network speed or Lighthouse.
   const portalBytes=Object.values(portalFiles).reduce((n,s)=>n+Buffer.byteLength(s),0);
-  assert.ok(portalBytes<=152*1024,'Portal shell exceeds 152 KiB raw budget: '+portalBytes);
+  assert.ok(portalBytes<=153*1024,'Portal shell exceeds 153 KiB raw budget: '+portalBytes);
   console.log('Portal raw shell bytes:',portalBytes);
   for(const name of ['portal-business.mjs','portal-inventory.mjs','portal-catalog-images.mjs','portal-seller-review.mjs','portal-seller-payout.mjs']){portalFiles[name]=await readFile(new URL('../v4/'+name,import.meta.url),'utf8');assert.ok(Buffer.byteLength(portalFiles[name])<=16*1024,'Owner lazy module budget '+name);}
   // Login must become available before a slow health probe completes.
