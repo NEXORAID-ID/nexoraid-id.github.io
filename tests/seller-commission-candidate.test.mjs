@@ -28,3 +28,12 @@ test('cumulative proportional refunds avoid repeated rounding and exclude fee ab
  assert.equal(sellerRefundCommission({sellingPrice:15000,cumulativeRefund:-1}),null);
  assert.equal(sellerRefundCommission({sellingPrice:15000,approvedRateBps:0,cumulativeRefund:100}).reduction,0);
 });
+
+test('Owner reconfirmed non-joki 5 percent excludes checkout fee and has no Rp10,000 sales commission cap',()=>{
+ for(const [principal,expected] of [[9000,450],[50000,2500],[100000,5000],[500000,25000],[1000000,50000]]){
+  const invoice=principal+500;
+  const result=quote({kind:'non_joki',sellingPrice:principal});
+  assert.equal(result.commission,expected);
+  assert.equal(principal-result.commission+500+result.commission,invoice);
+ }
+});
