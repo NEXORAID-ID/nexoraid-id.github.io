@@ -65,6 +65,9 @@ export function parseStorefrontCart(raw){
 }
 
 // Allowlist public deep links.
+// Navigation only: an order ID is never proof of ownership or authorization.
+export function orderHandoff(value){return typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value)?value.toLowerCase():null;}
+export function customerTicketUrl(linked){return linked?.sync==='delivered'&&/^\d{17,20}$/.test(linked.ticket?.guild_id||'')&&/^\d{17,20}$/.test(linked.ticket?.channel_id||'')?'https://discord.com/channels/'+linked.ticket.guild_id+'/'+linked.ticket.channel_id:null;}
 export function storefrontView(value){return ['orders','account','shop','notifications','support'].includes(value)?value:null;}
 
 // Compare exact quantities.
