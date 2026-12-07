@@ -20,3 +20,6 @@ Distinguish supplier on-demand fulfillment from capacity-managed rental. Existin
 5. Actual UAT requires authorized user session, not fabricated paid transactions. Do not mutate real customer orders just to test. Collect mobile/desktop browser timings and report the sample size and environment.
 
 No migration is promoted by this document.
+
+## Additional schema candidates
+`dual-role-handoff.sql` preserves the existing handoff guard except the blanket management exclusion, and retains the active worker-role downgrade guard. `rental-on-demand.sql` keeps legacy capacity and reservations intact and records separately any new supplier-on-demand commitments after an explicit fulfillment policy. No policy rows are seeded. The rental API, catalogue projection and fulfillment UI must be integrated and rehearsed before activation. These are local candidates, not production migration files. Do not bypass the financial release gate.
