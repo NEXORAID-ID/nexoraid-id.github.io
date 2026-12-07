@@ -154,6 +154,14 @@ async function handle(r,env){
  if(!p.startsWith('/api/')){
   if(p==='/portal.html'&&['GET','HEAD'].includes(m)&&env.MAINTENANCE_MODE==='true'&&!getCookie(r,'nexo_session'))return redirect('/login.html');
   const asset=await env.ASSETS.fetch(r);
+  // Fast anonymous portal: render the login button at the edge, without D1 or Discord.
+  // A valid-looking cookie still goes through the complete session authorization flow.
+  if(p==='/portal.html'&&['GET','HEAD'].includes(m)&&asset.ok&&!getCookie(r,'nexo_session')&&oauthReady(env)){
+   const headers=new Headers(asset.headers);headers.set('cache-control','no-store');headers.delete('etag');headers.delete('content-length');
+   if(m==='HEAD')return new Response(null,{status:asset.status,headers});
+   const html=(await asset.text()).replace('<body><main>','<body data-guest-ready="true"><main>').replace('Memeriksa sesi akun...','Masuk untuk mengakses dashboard.').replace('id="login" href="/api/auth/login" hidden','id="login" href="/api/auth/login"');
+   return new Response(html,{status:asset.status,headers});
+  }
   if(p==='/login.html'&&['GET','HEAD'].includes(m)&&asset.ok){
    const headers=new Headers(asset.headers);headers.set('cache-control','no-store');headers.delete('etag');headers.delete('content-length');
    if(m==='HEAD')return new Response(null,{status:asset.status,headers});

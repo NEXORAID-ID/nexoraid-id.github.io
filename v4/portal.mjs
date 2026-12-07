@@ -456,8 +456,8 @@ else label.textContent='Keanggotaan belum terverifikasi. Checkout tetap tersedia
 }
 $('discordMembershipRefresh').onclick=()=>refreshDiscordMembership();
 async function init(){try{
- const health=api('health').catch(error=>({error}));
- try{({user}=await api('me'));}catch(e){
+ const guest=document.body.dataset.guestReady==='true',health=guest?Promise.resolve({login_configured:true}):api('health').catch(error=>({error}));
+ try{if(guest)throw expiredError();({user}=await api('me'));}catch(e){
   if(e.status!==401)throw e;
   $('login').hidden=false;
   const code=new URLSearchParams(location.search).get('login_error');

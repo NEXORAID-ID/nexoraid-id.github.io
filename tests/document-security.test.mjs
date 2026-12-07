@@ -53,3 +53,12 @@ test('A71 HTTP policy distinguishes portal and public resource requirements',asy
  assert.ok(r.headers.get('content-security-policy').includes(portal));
  assert.equal(r.headers.get('permissions-policy'),'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 });
+
+test('anonymous portal renders login immediately without DB or upstream; cookie keeps full session path',async()=>{
+ const html='<body><main><p>Memeriksa sesi akun...</p><a id="login" href="/api/auth/login" hidden>Login</a></main></body>';
+ const env={PUBLIC_ORIGIN:origin,DISCORD_CLIENT_ID:'fixture',DISCORD_CLIENT_SECRET:'fixture',DB:{prepare(){throw Error('no DB access');}},ASSETS:{fetch:async r=>new Response(r.method==='HEAD'?null:html,{headers:{'content-type':'text/html','cache-control':'max-age=60'}})}};
+ const fast=await worker.fetch(new Request(origin+'/portal.html?login_error=invalid_state'),env);
+ assert.equal(fast.headers.get('cache-control'),'no-store');const body=await fast.text();assert.match(body,/data-guest-ready="true"/);assert.doesNotMatch(body,/Memeriksa sesi akun|auth\/login" hidden/);
+ const existing=await worker.fetch(new Request(origin+'/portal.html',{headers:{cookie:'nexo_session='+'a'.repeat(72)}}),env);assert.doesNotMatch(await existing.text(),/data-guest-ready/);
+ const maintenance=await worker.fetch(new Request(origin+'/portal.html'),{...env,MAINTENANCE_MODE:'true'});assert.equal(maintenance.status,303);assert.equal(maintenance.headers.get('location'),'/login.html');
+});
