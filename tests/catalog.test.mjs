@@ -131,7 +131,14 @@ test('new digital catalog preserves fixed variant pricing and blocks unverified 
   }
   const pending=newRows.filter(s=>s.orderable===false);
   assert.equal(pending.length,27);
-  assert.ok(pending.every(s=>['BELUM TERSEDIA','MENUNGGU KONFIRMASI'].includes(s.badge)&&fixedPriceValue(s.price)===null&&s.details.some(([k,v])=>k==='Status'&&v.includes('belum'))));
+  const statusByBadge={'BELUM TERSEDIA':{price:'Belum tersedia',status:'Belum tersedia untuk dipesan.'},'MENUNGGU KONFIRMASI':{price:'Harga belum terverifikasi',status:'Menunggu konfirmasi — pemesanan belum dibuka.'}};
+  for(const s of pending){
+    const expected=statusByBadge[s.badge];
+    assert.ok(expected,s.id+' unknown availability badge');
+    assert.equal(s.price,expected.price,s.id+' status price');
+    assert.equal(fixedPriceValue(s.price),null,s.id+' must not have a fixed checkout price');
+    assert.ok(s.details.some(([k,v])=>k==='Status'&&v===expected.status),s.id+' inconsistent availability detail');
+  }
   assert.equal(pending.filter(s=>s.badge==='MENUNGGU KONFIRMASI').length,4);
   assert.equal(pending.filter(s=>s.badge==='BELUM TERSEDIA').length,23);
   for(const [id,amount] of [['digital-expressvpn-v-1',14000],['digital-expressvpn-v-2',17000],['digital-surfshark-v-1',10000],['digital-ios-cert-v-1',57000],['digital-mlbb-phantom-v-1',100000]])assert.equal(fixedPriceValue(services.find(s=>s.id===id).price),amount);
