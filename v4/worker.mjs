@@ -426,10 +426,22 @@ async function handle(r,env){
  }
  if(p==='/api/team/role'&&m==='POST'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
-  const b=await body(r);if(!b||!validId(b.user_id)||!['customer','worker','seller','management'].includes(b.role))return err('Peran atau pengguna tidak valid.',400);
+  const b=await body(r);if(!b||!validId(b.user_id)||!['customer','worker','seller','management','management_worker'].includes(b.role))return err('Peran atau pengguna tidak valid.',400);
   const protectedOwner=await ownerTarget(b.user_id,env);if(protectedOwner===null)return err('Role Discord target belum terverifikasi.',503);if(protectedOwner)return err('Role Owner dikelola melalui Discord.',400);
   const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(b.user_id).first();
   if(!target)return err('Pengguna belum terdaftar.',404);
+  if(b.role==='management_worker'){
+   const member=await guildMembership(env,b.user_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
+   if(member.status!==200||!discordWorkerRole(member)||!member.roles.includes(DISCORD_STAFF_ROLES.management))return err('Kedua role Discord harus terverifikasi.',member.status===503?503:403);
+   const t=now();const before="u.role||':'||CASE WHEN EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) THEN 'management' ELSE '' END";
+   try{await env.DB.batch([
+    env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'role:'||("+before+")||'->management_worker',u.id,? FROM users u WHERE u.id=? AND u.role IN ('customer','worker') AND ("+before+")<>'worker:management' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)").bind(user.id,t,b.user_id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id=? AND changes()=1").bind(b.user_id),
+    env.DB.prepare("INSERT INTO management_grants(user_id,granted_at) SELECT u.id,? FROM users u WHERE u.id=? AND u.role IN ('customer','worker') AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)").bind(t,b.user_id),
+    env.DB.prepare("UPDATE users SET role='worker' WHERE id=? AND role IN ('customer','worker') AND EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=users.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=users.id)").bind(b.user_id)
+   ]);}catch(e){if(String(e.message).includes('worker_has_active_orders'))return err('Grant Management baru masih dibatasi skema saat ada order aktif.',409);throw e;}
+   const actual=await env.DB.prepare("SELECT 1 AS ok FROM users u JOIN management_grants g ON g.user_id=u.id WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)").bind(b.user_id).first();return actual?json({ok:true}):err('Akun tidak memenuhi syarat; role Seller atau akun ditangguhkan tidak diubah.',409);
+  }
   if(b.role!=='worker'&&await env.DB.prepare("SELECT id FROM orders WHERE assigned_to=? AND status IN ('claimed','confirmed','processing') LIMIT 1").bind(b.user_id).first())return err('Selesaikan atau alihkan pekerjaan aktif sebelum mencabut role penjoki.',409);
   const grant=b.role==='management'?env.DB.prepare('INSERT INTO management_grants(user_id,granted_at) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET granted_at=excluded.granted_at').bind(b.user_id,now()):env.DB.prepare('DELETE FROM management_grants WHERE user_id=?').bind(b.user_id);
   try{await env.DB.batch([
