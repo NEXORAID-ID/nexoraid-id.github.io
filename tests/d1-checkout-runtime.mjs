@@ -20,7 +20,11 @@ export default {async fetch(request,bindings){
  const count=async table=>(await db.prepare('SELECT count(*) AS n FROM '+table).first()).n;
  try{
   await db.batch([db.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,1)').bind(owner,'CI owner'),db.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,1)').bind(customer,'CI customer'),db.prepare('INSERT INTO sessions VALUES(?,?,?)').bind(await hash(token),customer,Math.floor(Date.now()/1000)+600)]);
-  const results=await Promise.all([single('cross-route-key-0001'),cart('cross-route-key-0001',[item]),single('cross-route-key-0001',1,'/api/bot/orders')]);
+  const guarded=(request_id,unit_amount)=>call('/api/bot/orders',{request_id,service_id:'optiwindows',quantity:1,expected_prices:[{service_id:'optiwindows',unit_amount}]});
+  eq((await guarded('stale-bot-price-0001',1)).status,409,'stale bot price rejected atomically');
+  eq(await count('orders'),0,'stale bot quote creates no order');
+  eq(await count('web_ticket_outbox'),0,'stale bot quote creates no ticket');
+  const results=await Promise.all([single('cross-route-key-0001'),cart('cross-route-key-0001',[item]),guarded('cross-route-key-0001',150000)]);
   eq(results.map(r=>r.status).sort().join(','),'200,200,201','cross-route statuses');
   const data=await Promise.all(results.map(r=>r.json()));const id=data[0].order.id;
   eq(data[1].orders[0].id,id,'cart identity');eq(data[2].order.id,id,'bot identity');
