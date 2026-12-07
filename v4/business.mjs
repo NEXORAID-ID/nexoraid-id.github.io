@@ -119,7 +119,7 @@ async function notificationScope(user,exclusive,env){
  const orderScope=staff?"a.target_id IN (SELECT id FROM orders)":worker?"a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(exclusive?"":" OR status='requested'")+")":"a.target_id IN (SELECT id FROM orders WHERE customer_id=?)";
  const orderEvents=[...buyerEvents.filter(a=>!a.startsWith('support:')),...(staff||worker?operationalEvents:[])];
  const inEvents=list=>"a.action IN ("+list.map(()=>'?').join(',')+")";
- const parts=["("+orderScope+" AND ("+inEvents(orderEvents)+" OR a.action LIKE 'order:completed_by_ticket_delete:%'))"];
+ const parts=["("+orderScope+" AND ("+inEvents(orderEvents)+" OR a.action LIKE 'order:completed_by_ticket_delete:%' OR a.action LIKE 'order:done:discord:%'))"];
  const args=[...(staff?[]:worker?[user.id,user.id]:[user.id]),...orderEvents];
  const supportEvents=['support:open','support:resolve',...(staff?['support:escalate']:[])];
  parts.push("("+ (staff?"a.target_id IN (SELECT id FROM support_cases)":"a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?)")+" AND "+inEvents(supportEvents)+")");args.push(...(staff?[]:[user.id]),...supportEvents);
@@ -135,7 +135,7 @@ async function notificationScope(user,exclusive,env){
  }
  return {scope:'('+parts.join(' OR ')+')',args};
 }
-function notificationLabel(action){return action.startsWith('order:completed_by_ticket_delete:')?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
+function notificationLabel(action){return (action.startsWith('order:completed_by_ticket_delete:')||action.startsWith('order:done:discord:'))?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
  if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map()),...(owner?{inventory_enabled:enabled,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
@@ -149,7 +149,7 @@ export async function business({p,m,url,user,env,readBody,r}){
    db.prepare('SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first(),
    staff||user.role==='worker'?db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first():{n:0}
   ]);
-  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen})),unread:count.n,latest:rows[0]?.id??seen,overdue:deadline.n});
+  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen,...((buyerEvents.includes(x.action)&&!x.action.startsWith('support:')||operationalEvents.includes(x.action)||x.action.startsWith('order:completed_by_ticket_delete:')||x.action.startsWith('order:done:discord:'))&&uuid.test(x.target_id)?{order_id:x.target_id}:{})})),unread:count.n,latest:rows[0]?.id??seen,overdue:deadline.n});
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');

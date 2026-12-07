@@ -30,7 +30,7 @@ export async function listOrders(db,user,url,exclusive=false){
  const conditions=[where],bind=[...args];
  if(user.role==='owner')conditions.push(status==='archived'?archivedSQL:'NOT '+archivedSQL);
  if(status&&status!=='archived'){conditions.push('o.status=?');bind.push(status);}
- if(q){conditions.push("(instr(lower(o.id),lower(?))>0 OR instr(lower(o.service_id),lower(?))>0)");bind.push(q,q);}
+ if(q){const ownerSearch=user.role==='owner'?" OR instr(o.customer_id,?)>0 OR EXISTS(SELECT 1 FROM users u WHERE u.id=o.customer_id AND instr(lower(u.display_name),lower(?))>0)":"";conditions.push("(instr(lower(o.id),lower(?))>0 OR instr(lower(o.service_id),lower(?))>0"+ownerSearch+")");bind.push(q,q,...(ownerSearch?[q,q]:[]));}
  if(cursor){const [time,id,extra]=cursor.split(':');if(extra||!/^\d{1,12}$/.test(time)||!uuid.test(id||''))return err('Cursor tidak valid.',400);conditions.push('(o.created_at<? OR (o.created_at=? AND o.id<?))');bind.push(Number(time),Number(time),id);}
  const rows=(await db.prepare('SELECT '+orderFields+joins+' WHERE '+conditions.join(' AND ')+' ORDER BY o.created_at DESC,o.id DESC LIMIT 51').bind(...bind).all()).results;
  const page=rows.slice(0,50).map(o=>redact(o,user));const last=page.at(-1);
