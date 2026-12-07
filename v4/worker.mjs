@@ -152,10 +152,22 @@ async function handle(r,env){
  const url=new URL(r.url),m=r.method;let p=url.pathname;
  if(p==='/'&&(m==='GET'||m==='HEAD')){const home=new URL('/index.html',url);return env.ASSETS.fetch(new Request(home,r));}
  if(!p.startsWith('/api/')){
+  if(p==='/portal.html'&&['GET','HEAD'].includes(m)&&env.MAINTENANCE_MODE==='true'&&!getCookie(r,'nexo_session'))return redirect('/login.html');
   const asset=await env.ASSETS.fetch(r);
+  if(p==='/login.html'&&['GET','HEAD'].includes(m)&&asset.ok){
+   const headers=new Headers(asset.headers);headers.set('cache-control','no-store');headers.delete('etag');headers.delete('content-length');
+   if(m==='HEAD')return new Response(null,{status:asset.status,headers});
+   const state=env.MAINTENANCE_MODE==='true'?'maintenance':oauthReady(env)?'ready':'unavailable';
+   const html=(await asset.text()).replace('data-login-state="checking"','data-login-state="'+state+'"');
+   return new Response(html,{status:asset.status,headers});
+  }
   if(asset.status!==404||!['GET','HEAD'].includes(m))return asset;
   const page=await env.ASSETS.fetch(new Request(new URL('/404.html',url),{method:m}));
   return page.ok?new Response(page.body,{status:404,headers:page.headers}):asset;
+ }
+ if(p==='/api/login-status'&&m==='GET'){
+  const response=json({maintenance:env.MAINTENANCE_MODE==='true',login_configured:oauthReady(env)});
+  response.headers.set('access-control-allow-origin','*');return response;
  }
  if(p==='/api/health'&&m==='GET'){
   let ready=false;try{if(env.DB){const check=await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users WHERE 0)+(SELECT COUNT(*) FROM order_ticket_links WHERE 0)+(SELECT COUNT(*) FROM rejected_payment_claims WHERE 0)+(SELECT COUNT(*) FROM order_attachments WHERE 0)+(SELECT COUNT(*) FROM order_messages WHERE 0)+(SELECT COUNT(*) FROM order_plans WHERE 0)+(SELECT COUNT(*) FROM checkout_groups WHERE 0)+(SELECT COUNT(*) FROM session_metadata WHERE 0)+(SELECT COUNT(*) FROM completed_refunds WHERE 0)+(SELECT COUNT(*) FROM web_ticket_outbox WHERE 0)+(SELECT COUNT(*) FROM cash_opening WHERE 0)+(SELECT COUNT(*) FROM cash_movements WHERE 0)+(SELECT COUNT(*) FROM rental_reservations WHERE 0)+(SELECT COUNT(*) FROM investor_attestations WHERE 0)+(SELECT COUNT(*) FROM cash_period_closes WHERE 0)+(SELECT COUNT(*) FROM payout_approvals WHERE 0)+(SELECT COUNT(*) FROM order_receipts WHERE 0)+(SELECT COUNT(*) FROM receipt_refunds WHERE 0)+(SELECT COUNT(*) FROM all_order_settlements WHERE 0)+(SELECT COUNT(*) FROM seller_order_fees WHERE 0)+(SELECT COUNT(*) FROM order_cost_basis WHERE 0)+(SELECT COUNT(*) FROM investor_post_policies WHERE 0)+(SELECT COUNT(*) FROM investor_noncash_bonuses WHERE 0)+(SELECT COUNT(*) FROM ticket_closure_fences WHERE 0)+(SELECT COUNT(*) FROM service_policies WHERE 0)+(SELECT COUNT(*) FROM order_policy_snapshots WHERE 0)+(SELECT COUNT(*) FROM account_suspensions WHERE 0)+(SELECT COUNT(*) FROM checkout_fee_charges WHERE 0)+(SELECT COUNT(*) FROM customer_cart_drafts WHERE 0)+(SELECT COUNT(*) FROM order_worker_handoffs WHERE 0) AS probe').first();const trigger=await env.DB.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type='trigger' AND name IN ('web_ticket_order_insert','rental_capacity_required','variant_parent_guard','ticket_closure_checkout_fence','ticket_closure_no_relink','seller_fee_guard','payout_balance_guard','order_policy_snapshot','receipt_guard','receipt_apply','receipt_invoice_lock','receipt_refund_guard','receipt_no_update','receipt_no_delete','receipt_refund_no_update','receipt_refund_no_delete','payout_paid_requires_approval','cash_period_close_guard','investor_distribution_post_guard','seller_fee_before_complete','suspension_revoke_sessions','suspended_session_insert','suspended_session_update','direct_invoice_lock','direct_payment_claim_guard','direct_payment_claim_clear','checkout_charge_guard','checkout_charge_audit','checkout_charge_no_update','checkout_charge_no_delete','checkout_charge_seller_guard','checkout_charge_invoice_guard','checkout_charge_invoice_update_guard','order_settlement_after_completion','order_handoff_guard','order_handoff_apply','order_handoff_no_update','order_handoff_no_delete','order_handoff_assignment_guard','direct_correction_guard_v28','order_handoff_policy_v28')").first();ready=check?.probe===0&&trigger?.n===41;}}catch{}
@@ -218,7 +230,7 @@ async function handle(r,env){
  // OAuth GET endpoints also mutate sessions and roles. Block new login and
  // callback during maintenance; existing authenticated read sessions remain usable.
  if(env.MAINTENANCE_MODE==='true'&&m==='GET'&&(p==='/api/auth/login'||p==='/api/auth/callback')){
-  const response=err('Sistem sedang dalam pemeliharaan. Login baru sementara dinonaktifkan.',503);
+  const response=(r.headers.get('accept')||'').includes('text/html')?redirect('/login.html'):err('Sistem sedang dalam pemeliharaan. Login baru sementara dinonaktifkan.',503);
   response.headers.append('set-cookie',cookie('nexo_state','',0));
   response.headers.append('set-cookie',cookie('nexo_pkce','',0));
   return response;

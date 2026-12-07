@@ -80,7 +80,7 @@ for(const s of services){
  await writeFile(path.join(output,filename),html);
 }
 // Public login landing works on static Pages; authentication stays on the Worker.
-await copyFile(path.join(root,'v4','login.html'),path.join(output,'login.html'));
+for(const name of ['login.html','login-status.css','login-status.mjs'])await copyFile(path.join(root,'v4',name),path.join(output,name));
 await copyFile(path.join(root,'v4','portal.css'),path.join(output,'portal.css'));
 await writeFile(path.join(output,'pricelist.csv'), priceCSV(services));
 for (const file of ['app.js', 'catalog.js', 'live-catalog.js', 'services-data.js', 'styles.css', 'premium.css', 'route-fallback.js', '.nojekyll']) await copyFile(path.join(root, file), path.join(output, file));

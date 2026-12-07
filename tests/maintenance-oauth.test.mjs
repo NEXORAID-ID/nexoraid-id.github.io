@@ -19,3 +19,14 @@ test('maintenance leaves existing authenticated read access and health endpoint 
  assert.equal(r.status,200);assert.equal((await r.json()).user.role,'customer');
  const h=await worker.fetch(new Request(origin+'/api/health'),env);assert.equal((await h.json()).maintenance,true);
 });
+
+test('public login status and server-rendered maintenance avoid DB and OAuth',async()=>{
+ const env={PUBLIC_ORIGIN:origin,MAINTENANCE_MODE:'true',DISCORD_CLIENT_ID:'fixture',DISCORD_CLIENT_SECRET:'fixture',DB:{prepare(){throw Error('unexpected DB access');}},ASSETS:{fetch:async()=>new Response('<body data-login-state="checking">',{headers:{'content-type':'text/html','cache-control':'public, max-age=3600'}})}};
+ const status=await worker.fetch(new Request(origin+'/api/login-status'),env);
+ assert.equal(status.status,200);assert.equal(status.headers.get('access-control-allow-origin'),'*');assert.equal(status.headers.get('cache-control'),'no-store');assert.deepEqual(await status.json(),{maintenance:true,login_configured:true});
+ const page=await worker.fetch(new Request(origin+'/login.html'),env);assert.match(await page.text(),/data-login-state="maintenance"/);assert.equal(page.headers.get('cache-control'),'no-store');
+ const portal=await worker.fetch(new Request(origin+'/portal.html'),env);assert.equal(portal.status,303);assert.equal(portal.headers.get('location'),'/login.html');
+ const existing=await worker.fetch(new Request(origin+'/portal.html',{headers:{cookie:'nexo_session='+'a'.repeat(72)}}),env);assert.equal(existing.status,200);
+ const auth=await worker.fetch(new Request(origin+'/api/auth/login',{headers:{accept:'text/html'}}),env);assert.equal(auth.status,303);assert.equal(auth.headers.get('location'),'/login.html');assert.equal(auth.headers.getSetCookie().length,2);
+ const open=await worker.fetch(new Request(origin+'/login.html'),{...env,MAINTENANCE_MODE:'false'});assert.match(await open.text(),/data-login-state="ready"/);
+});

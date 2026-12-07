@@ -465,7 +465,8 @@ async function init(){try{
   if(code)history.replaceState(null,'',location.pathname+location.hash);
   if(handoffError)status(handoffError,true);
   const h=await health;
-  if(h.maintenance||h.login_configured===false){
+  if(h.maintenance){location.replace('/login.html');return;}
+  if(h.login_configured===false){
    $('login').hidden=true;
    status(h.maintenance?'Sistem sedang dalam pemeliharaan. Login sementara dinonaktifkan.':'Portal belum dikonfigurasi. Gunakan tiket Discord.');
   }
