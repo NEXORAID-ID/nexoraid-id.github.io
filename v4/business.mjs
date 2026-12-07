@@ -30,15 +30,19 @@ export function applyOverride(s,row,at=now(),quantity=1){
  return {...s,price:price===null?s.price:'Rp'+price.toLocaleString('id-ID'),unit_amount:price,base_unit_amount:n,enabled:row?.enabled!==0,promo_percent:pct,policy:{configured:scheduled,warranty_days:row?.warranty_days??null,warranty_terms:row?.warranty_terms??null,promo}};
 }
 export async function memberCatalog(db,includeDisabled=false,finiteInventory=false,imageRevisions=new Map()){
- const rows=(await db.prepare('SELECT s.service_id,o.amount,o.enabled,o.promo_percent,CASE WHEN p.service_id IS NOT NULL THEN 1 ELSE 0 END AS policy_exists,p.warranty_days,p.warranty_terms,p.promo_percent AS policy_percent,p.promo_start,p.promo_end,p.promo_terms,p.promo_min_quantity FROM (SELECT service_id FROM catalog_overrides UNION SELECT service_id FROM service_policies) s LEFT JOIN catalog_overrides o ON o.service_id=s.service_id LEFT JOIN service_policies p ON p.service_id=s.service_id').all()).results;
- const overrides=new Map(rows.map(x=>[x.service_id,x])),at=now();
+ const at=now();
+ // Independent read-only catalog inputs share a deadline, not a serial network chain.
+ const [rows,stock,finite]=await Promise.all([
+  db.prepare('SELECT s.service_id,o.amount,o.enabled,o.promo_percent,CASE WHEN p.service_id IS NOT NULL THEN 1 ELSE 0 END AS policy_exists,p.warranty_days,p.warranty_terms,p.promo_percent AS policy_percent,p.promo_start,p.promo_end,p.promo_terms,p.promo_min_quantity FROM (SELECT service_id FROM catalog_overrides UNION SELECT service_id FROM service_policies) s LEFT JOIN catalog_overrides o ON o.service_id=s.service_id LEFT JOIN service_policies p ON p.service_id=s.service_id').all(),
+  db.prepare("SELECT c.service_id,c.units-COALESCE(SUM(CASE WHEN r.release_at IS NULL OR r.release_at>? THEN r.units ELSE 0 END),0) AS available FROM rental_capacity c LEFT JOIN rental_reservations r ON r.service_id=c.service_id GROUP BY c.service_id,c.units").bind(at).all(),
+  finiteInventory?inventoryAvailability(db):new Map()
+ ]);
+ const overrides=new Map(rows.results.map(x=>[x.service_id,x]));
  // Publish only availability status, never supplier references or private capacity figures.
- const stock=(await db.prepare("SELECT c.service_id,c.units-COALESCE(SUM(CASE WHEN r.release_at IS NULL OR r.release_at>? THEN r.units ELSE 0 END),0) AS available FROM rental_capacity c LEFT JOIN rental_reservations r ON r.service_id=c.service_id GROUP BY c.service_id,c.units").bind(at).all()).results;
- const inventory=new Map(stock.map(x=>[x.service_id,x.available]));
- const finite=finiteInventory?await inventoryAvailability(db):new Map();
+ const inventory=new Map(stock.results.map(x=>[x.service_id,x.available]));
  const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';if(finite.has(s.id)){live.stock_managed=true;live.availability=finite.get(s.id);}return live;});
  const families=new Map();for(const child of effective){const parent=catalogParentId(child);if(parent){const list=families.get(parent)||[];list.push(child);families.set(parent,list);}}
- for(const s of effective){const children=families.get(s.id)||[];if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.unit_amount!==null&&(!v.stock_managed||v.availability==='available')).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
+ for(const s of effective){const children=families.get(s.id)||[];if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.orderable!==false&&v.unit_amount!==null&&!['sold_out','unconfigured'].includes(v.availability)).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
  return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})}));
 }
 export function validatePolicy(b){

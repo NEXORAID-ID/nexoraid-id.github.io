@@ -22,7 +22,7 @@ export function mergeLiveCatalog(baseline,response){
   if(s.orderable===false)return [{...s,...policy}];
   if(live.orderable===false)return [{...s,...policy,orderable:false,badge:'BELUM TERSEDIA',price:'Belum tersedia',desc:'Pemesanan belum dibuka.',details:s.details.filter(([k,v])=>!/Rp\s*[\d.]/i.test(String(k)+' '+String(v)))}];
   if(s.id==='gta-heist'){
-   const active=id=>{const item=byId.get(id);if(!known.has(id)||item?.enabled!==true)return null;if(typeof item.price!=='string'||fixedPriceValue(item.price)===null)throw Error('Invalid heist variant price');return item.price;};
+   const active=id=>{const item=byId.get(id);if(!known.has(id)||item?.enabled!==true||item.orderable===false||['sold_out','unconfigured'].includes(item.availability))return null;if(typeof item.price!=='string'||fixedPriceValue(item.price)===null)throw Error('Invalid heist variant price');return item.price;};
    const details=s.details.flatMap(([label,value])=>{
     const login=label.match(/^(\d+)X HEIST$/i);
     if(login){const price=active('gta-heist-login-'+login[1]);return price===null?[]:[[label,price+value.replace(/^Rp\s*[\d.]+/i,'')]];}
@@ -36,7 +36,7 @@ export function mergeLiveCatalog(baseline,response){
    const byLabel=new Map(children.map(v=>[v.details[0][0],v]));
    const details=s.details.flatMap(([label,value])=>{
     const child=byLabel.get(label);if(!child)return [[label,value]];
-    const active=byId.get(child.id);if(!active||active.enabled!==true)return [];
+    const active=byId.get(child.id);if(!active||active.enabled!==true||active.orderable===false||['sold_out','unconfigured'].includes(active.availability))return [];
     if(typeof active.price!=='string'||active.price.length>100)throw Error('Invalid variant price');
     return [[label,active.price+value.replace(/^Rp\s*[\d.]+/i,'')]];
    });

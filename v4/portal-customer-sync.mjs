@@ -27,7 +27,7 @@ async function pollBuyerOrders(){
  listPollBusy=true;lastListPoll=Date.now();const captured=serial;
  try{const result=await api('orders');if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||$('filter').value||$('orderSearch').value.trim()||state().orders.length>50||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
  const snapshot=rows=>JSON.stringify(rows.map(o=>[o.id,fingerprint(o),o.updated_at]));
- if(snapshot(result.orders)!==snapshot(orders)){applyOrders(result);const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid)applySummary(stats);}
+ if(snapshot(result.orders)!==snapshot(orders)){applyOrders(result);const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden)applySummary(stats);}
  }catch{}finally{listPollBusy=false;}
 }
 

@@ -11,3 +11,5 @@ test('portal timestamps consistently use WIB',async()=>{
 test('order and ticket polling expose transient failures without changing payment state',async()=>{
  const portal=await read('v4/portal.mjs'),ticket=await read('v4/portal-customer-sync.mjs');assert.match(portal,/Status terbaru belum dapat diperiksa/);assert.match(ticket,/data-ticket-poll-error/);assert.match(ticket,/Tautan yang ditampilkan adalah status terakhir/);
 });
+
+test('dashboard initialization isolates unavailable catalog and order listing',async()=>{const s=await read('v4/portal.mjs');assert.ok(s.includes('const cat=refreshCatalog().catch(()=>{})'));assert.ok(s.includes('await load().catch(()=>{});await cat'));assert.ok(s.includes('if(!raw||!catalog.length)return !!raw'));assert.ok(s.includes('catch{showLoadError(host,shopView);return;}'));});

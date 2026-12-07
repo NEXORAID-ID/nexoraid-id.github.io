@@ -28,3 +28,6 @@ test('guarded checkout SQL rolls back entire fixture transaction when parent is 
  assert.equal(db.prepare("SELECT count(*) AS n FROM orders WHERE id='c'").get().n,1);
  }finally{db.close();}
 });
+
+test('unorderable live heist variants are excluded from parent details',()=>{const rows=family.map(s=>({...s,enabled:true}));const blocked=rows.find(s=>s.id==='gta-heist-login-1');blocked.orderable=false;const merged=mergeLiveCatalog(family,{catalog_revision:1,services:rows});assert.ok(!merged.find(s=>s.id==='gta-heist').details.some(([k])=>k==='1X HEIST'));});
+test('catalog reads independent policy and rental queries without waiting for either result',async()=>{let releases=[];const db={prepare(){return {bind(){return this},all(){return new Promise(resolve=>releases.push(()=>resolve({results:[]})))}}}};const pending=memberCatalog(db);assert.equal(releases.length,2);for(const release of releases)release();assert.ok((await pending).length>0);});
