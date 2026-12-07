@@ -1,0 +1,35 @@
+import {customerTicketUrl} from './portal-core.mjs';
+import {node} from './portal-ui.mjs';
+const pn=(t)=>node('p',t);
+export function createCustomerSync({$,api,button,detail,state,fingerprint,applyOrders,applySummary}){
+function renderCustomerTicket(box,linked,paying,id){
+ const url=customerTicketUrl(linked),signature=JSON.stringify([linked?.sync,url,paying]);if(box.dataset.ticketSnapshot===signature)return;
+ box.dataset.ticketSnapshot=signature;
+ const title=box.firstElementChild||node(paying?'summary':'h3','Lanjut melalui Discord');box.replaceChildren(title);
+ if(url){const a=node('a','Buka tiket pribadi');a.href=url;a.target='_blank';a.rel='noopener noreferrer';if(!paying)a.classList.add('primary','customer-shop-link');box.append(a);if(paying&&box.tagName==='DETAILS')box.open=true;}
+ else{const a=node('a','Gabung Discord NEXORAID');a.href='https://discord.gg/sBUA95rnFN';a.target='_blank';a.rel='noopener noreferrer';box.append(pn(({archived:'Tiket diarsipkan. Riwayat tetap tersedia.',queued:'Pesanan tercatat; tiket menunggu proses bot.',retrying:'Bot sedang mencoba kembali. Pesanan tetap tersimpan.',needs_review:'Tiket perlu diperiksa tim. Pesanan tetap tersimpan.',unavailable:'Status tiket belum dapat diperiksa.'})[linked?.sync]||'Gabung Discord untuk mengakses tiket.'),a);if(linked?.sync!=='archived')button(box,'Periksa tiket kembali',()=>detail(id));}
+ box.append(pn(paying?'Kirim bukti pembayaran, lanjut ke Discord.':'Pengerjaan dan komunikasi di Discord.'));
+}
+let ticketPollBusy=false;
+async function pollCustomerTicket(){
+ const {sessionInvalid,detailId,detailSerial}=state();
+ if(ticketPollBusy||sessionInvalid||document.hidden||navigator.onLine===false||!$('orderDialog').open||!detailId)return;
+ const id=detailId,box=$('orderDetail').querySelector('.ticket-handoff[data-order-id]'),renderSerial=detailSerial;
+ if(!box||box.dataset.orderId!==id||$('orderDetail').dataset.orderMode!=='buyer')return;
+ ticketPollBusy=true;
+ try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,linked,box.tagName==='DETAILS',id);}catch{}finally{ticketPollBusy=false;}
+}
+
+let listPollBusy=false,lastListPoll=0;
+async function pollBuyerOrders(){
+ const {sessionInvalid,customerMode,orders,serial}=state();
+ if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||$('filter').value||$('orderSearch').value.trim()||orders.length>50||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<30000)return;
+ listPollBusy=true;lastListPoll=Date.now();const captured=serial;
+ try{const result=await api('orders');if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||$('filter').value||$('orderSearch').value.trim()||state().orders.length>50||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
+ const snapshot=rows=>JSON.stringify(rows.map(o=>[o.id,fingerprint(o),o.updated_at]));
+ if(snapshot(result.orders)!==snapshot(orders)){applyOrders(result);const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid)applySummary(stats);}
+ }catch{}finally{listPollBusy=false;}
+}
+
+return {renderCustomerTicket,pollCustomerTicket,pollBuyerOrders};
+}
