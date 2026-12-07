@@ -15,6 +15,15 @@ export async function renderExpenses({host,api,button,node,hn,pn,sn,smn,money,ex
 }
 
 export function renderWorkerStatus({a,m,api,button,pn,money}){
- a.append(pn('Absensi tercatat: '+(m.attendance_on?'ON':'OFF')+' · Tiket aktif '+(m.active_tickets??'—')+'/'+m.capacity),pn('Penghasilan tercatat: '+money(m.worker_earned)));
+ a.append(pn('Ref '+(m.worker_ref||'—')),pn('Absensi tercatat: '+(m.attendance_on?'ON':'OFF')+' · Tiket aktif '+(m.active_tickets??'—')+'/'+m.capacity),pn('Penghasilan tercatat: '+money(m.worker_earned)));
  const status=pn('Role Discord belum diperiksa pada sesi ini.');a.append(status);const check=button(a,'Periksa role Discord',async()=>{check.disabled=true;try{const r=await api('team/membership?user_id='+encodeURIComponent(m.id));status.textContent='Discord: '+r.membership+' · Role efektif: '+r.effective_role+(r.role_conflict?' · Konflik role Penjoki/Management':r.worker_eligible?' · Role penjoki terverifikasi (ACL tiket diperiksa terpisah)':' · Bukan role penjoki terverifikasi')+' · Ref '+r.worker_ref;}catch{status.textContent='Verifikasi Discord belum tersedia.';}finally{check.disabled=false;}});
+}
+
+// Booked commission is an expense once. Payout is a separate cash event.
+export function renderConsolidated({host,data,rows,hn,pn,money}){
+ const d=data.finance?.consolidated;if(!d?.available){host.append(pn('Laba konsolidasi belum dapat dihitung: rekonsiliasi ledger Seller belum tersedia.'));return;}
+ host.append(hn('Laba konsolidasi tercatat'),pn('Bukan laba bersih final; nominal berdasarkan modal dan jurnal komisi yang tercatat. Payout tidak dikurangkan dua kali.'));
+ for(const [k,label] of [['owner_share','Bagian Owner sebelum biaya'],['recorded_cost_basis','Modal aktual tercatat'],['operating_expenses','Biaya operasional'],['completed_refund_cost','Refund beban Owner'],['seller_commission','Komisi Seller tercatat'],['seller_refund_reduction','Koreksi komisi karena refund'],['known_margin','Margin konsolidasi tercatat'],['seller_paid_out','Payout Seller (arus kas, bukan biaya tambahan)']]){host.append(pn(label+': '+money(d[k])));rows.push([label,d[k]]);}
+ const labels={missing_order_cost:'Modal belum lengkap',duplicate_settlement_order:'Settlement ganda',cost_recorded_after_period:'Modal dicatat setelah periode',seller_commission_recorded_after_period:'Komisi dicatat setelah periode',invalid_cash_event_date:'Tanggal mutasi tidak valid',settlement_mismatch:'Settlement tidak seimbang',missing_cash_reference:'Referensi mutasi belum lengkap',duplicate_cash_reference_groups:'Referensi mutasi ganda',duplicate_cash_reference:'Referensi mutasi ganda',unrecorded_seller_commission:'Komisi Seller belum dicatat',held_seller_commission:'Komisi ditahan',refund_after_transfer:'Refund setelah payout',consumed_payout_requires_review:'Payout perlu diperiksa',cash_opening_missing:'Saldo awal belum tercatat',cash_opening_not_before_period:'Saldo awal belum mencakup awal periode'};
+ for(const flag of d.flags||[]){const label=labels[flag]||flag;host.append(pn('Perlu rekonsiliasi: '+label));rows.push(['Perlu rekonsiliasi',label]);}
 }

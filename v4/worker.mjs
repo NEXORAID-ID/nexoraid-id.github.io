@@ -387,7 +387,7 @@ async function handle(r,env){
   const after=url.searchParams.get('after')||'';
   if(after&&!validId(after))return err('Cursor tidak valid.',400);
   const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended,'+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+' AS capacity,EXISTS(SELECT 1 FROM worker_presence p WHERE p.worker_id=u.id AND p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR '+persistentPresenceSQL('p')+')) AS attendance_on,(SELECT COUNT(DISTINCT customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN (\'claimed\',\'confirmed\',\'processing\')) AS active_tickets,(SELECT COALESCE(SUM(worker_share),0) FROM all_order_settlements s WHERE s.worker_id=u.id) AS worker_earned FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(now(),now()-PRESENCE_TTL,after).all()).results;
-  const page=rows.slice(0,100).map(u=>({...u,role:u.id===user.id?user.role:roleFor(u,env)}));
+  const page=await Promise.all(rows.slice(0,100).map(async u=>({...u,role:u.id===user.id?user.role:roleFor(u,env),worker_ref:(await hash(u.id)).slice(0,12)})));
   return json({members:page,next:rows.length>100?page.at(-1).id:null});
  }
  if(p==='/api/team/capacity'&&m==='POST'){

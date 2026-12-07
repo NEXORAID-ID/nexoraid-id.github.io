@@ -6,7 +6,7 @@ const id='444444444444444444',role='1511392414516903966',env={DISCORD_CLIENT_ID:
 test('OAuth requests exact guild membership scope and trusted member endpoint',async()=>{
  const start=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/login'),{...env,DB:{}});
  assert.equal(new URL(start.headers.get('location')).searchParams.get('scope'),'identify guilds.members.read');
- const calls=[];const r=await discordIdentity(env,'code',async(url,opts)=>{calls.push({url,opts});return Response.json(calls.length===1?{access_token:'test-token'}:calls.length===2?{id,username:'test'}:{roles:[role,'1503411734885568653']});},()=>{},'v',true);
+ const calls=[];const r=await discordIdentity(env,'code',async(url,opts)=>{calls.push({url,opts});return Response.json(calls.length===1?{access_token:'test-token'}:calls.length===2?{id,username:'test'}:{roles:[role,'1553279763223814204']});},()=>{},'v',true);
  assert.equal(calls[2].url,'https://discord.com/api/v10/users/@me/guilds/1487728359482851348/member');assert.equal(calls[2].opts.headers.authorization,'Bearer test-token');assert.equal(discordWorkerRole(r.membership),true);
 });
 test('membership failure and wrong role fail closed without granting worker',async()=>{
