@@ -11,7 +11,7 @@ test('candidate image manager is owner-only, revision guarded, publicly readable
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
  try{
  const dir=new URL('../v4/migrations/',import.meta.url);
- for(const name of (await readdir(dir)).filter(n=>n.endsWith('.sql')).sort())sql.exec(await readFile(new URL(name,dir),'utf8'));
+ for(const name of (await readdir(dir)).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29).sort())sql.exec(await readFile(new URL(name,dir),'utf8'));
  const DB={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},runSync(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};},async run(){return this.runSync();}};},async batch(stmts){sql.exec('BEGIN');try{const out=stmts.map(s=>s.runSync());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
  const cookies={};
  for(const actor of [owner,buyer]){

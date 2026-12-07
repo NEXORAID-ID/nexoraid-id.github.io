@@ -18,4 +18,8 @@ if(sellerFinance==='true'){
 }
 config.vars.SELLER_FINANCE_ENABLED=sellerFinance;
 config.vars.SELLER_TRANSFER_SIMULATION_ENABLED='false';
+// Schema 30 is applied only after the exact migration backup gate succeeds.
+config.vars.OWNER_CATALOG_RELEASE_ENABLED='true';
+config.vars.CATALOG_INVENTORY_ENABLED='true';
+config.vars.CATALOG_IMAGES_ENABLED='true';
 await writeFile('v4/.generated/wrangler.json',JSON.stringify(configurePublicLimits(config),null,2));

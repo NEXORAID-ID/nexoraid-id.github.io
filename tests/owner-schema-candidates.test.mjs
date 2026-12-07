@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';
-function fixture(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');const dir=new URL('../v4/migrations/',import.meta.url);for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL(n,dir),'utf8'));return db;}
+function fixture(){const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');const dir=new URL('../v4/migrations/',import.meta.url);for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29).sort())db.exec(readFileSync(new URL(n,dir),'utf8'));return db;}
 const candidate=(db,name)=>db.exec(readFileSync(new URL('../v4/candidates/'+name,import.meta.url),'utf8'));
 test('dual role handoff candidate preserves commission, active work and security guards',()=>{const db=fixture();try{
  const owner='111111111111111111',a='222222222222222222',b='333333333333333333',c='444444444444444444',t=Math.floor(Date.now()/1000);

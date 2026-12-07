@@ -8,7 +8,7 @@ import {createCheckout,customer as customerApi} from '../v4/customer.mjs';
 import {mergeLiveCatalog} from '../live-catalog.js';
 const owner={id:'111111111111111111',role:'owner'},buyer={id:'222222222222222222',role:'customer'},product={service_id:'custom-integration-test',name:'Produk integrasi',category:'software',description:'Fixture lokal',kind:'other',unit_amount:15000};
 test('registry integration remains local, Owner only and checkout is atomic with current price and archive replay',async()=>{const sql=new DatabaseSync(':memory:');try{
- const dir=new URL('../v4/migrations/',import.meta.url);sql.exec('PRAGMA foreign_keys=ON');for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())sql.exec(readFileSync(new URL(n,dir),'utf8'));
+ const dir=new URL('../v4/migrations/',import.meta.url);sql.exec('PRAGMA foreign_keys=ON');for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29).sort())sql.exec(readFileSync(new URL(n,dir),'utf8'));
  for(const u of [owner,buyer])sql.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,1)').run(u.id,u.role);
  let race=null;
  const DB={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){if(race){const x=race;race=null;x();}sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};

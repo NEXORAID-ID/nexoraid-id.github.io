@@ -39,7 +39,7 @@ export async function ownerProducts(db,user){
  return res(200,{items:(await db.prepare('SELECT service_id,name,category,description,kind,unit_amount,state,revision,created_at,updated_at FROM catalog_product_registry ORDER BY updated_at DESC,service_id LIMIT 100').all()).results});
 }
 
-export const registryEnabled=env=>env?.PUBLIC_ORIGIN==='https://staging.invalid'&&env?.CATALOG_PRODUCT_REGISTRY_CANDIDATE_ENABLED==='true';
+export const registryEnabled=env=>(env?.PUBLIC_ORIGIN==='https://staging.invalid'&&env?.CATALOG_PRODUCT_REGISTRY_CANDIDATE_ENABLED==='true')||(env?.PUBLIC_ORIGIN==='https://nexoraid-v4.nexoraid.workers.dev'&&env?.OWNER_CATALOG_RELEASE_ENABLED==='true');
 export async function registryReady(db){
  try{return (await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='catalog_product_registry') OR (type='trigger' AND name IN ('catalog_product_registry_insert_guard','catalog_product_registry_update_guard','catalog_product_registry_no_delete'))").first())?.n===4;}catch{return false;}
 }
