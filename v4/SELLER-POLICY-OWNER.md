@@ -1,5 +1,12 @@
 # Owner clarification — Join Seller (2026-12-06 WIB)
 
+## Owner reconfirmation — 2026-12-07 WIB
+
+- Non-joki product sales attributed to a Seller: standard commission **5% of selling price per order**, excluding the Rp500 checkout service fee. This is a Seller sales commission, not the separate fulfillment-worker fee.
+- Example: base Rp9.000, service fee Rp500, buyer invoice Rp9.500, Seller commission Rp450, NEXORAID share Rp8.550 before fulfillment, supplier cost and operating expenses; the Rp500 fee is separate. At base Rp500.000, Seller commission Rp25.000: no Rp10.000 cap on Seller sales commission.
+- Recognition requires completed, Owner-verified orders; do not accrue self-purchases, duplicate sales, or unverified transfers. Preserve existing immutable attribution and historical commission snapshots. Normal joki split and transfer rules remain unchanged. Existing explicitly Owner-approved rate overrides remain auditable; no new override is inferred from this confirmation.
+- Owner also clarified that rental is always available and the non-joki Rp10.000 invoice minimum is not a selling-price rule. Their removal needs a verified migration of the old rental guards and finance constraints; this note does not change production data or authorize bypassing the release/backup gate.
+
 ## Confirmed by Owner
 
 - Seller may choose to sell NEXORAID products only, or sell products and also work as Penjoki. Choice is optional.
