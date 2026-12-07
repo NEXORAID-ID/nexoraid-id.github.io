@@ -22,12 +22,12 @@ async function pollCustomerTicket(){
 
 let listPollBusy=false,lastListPoll=0;
 async function pollBuyerOrders(){
- const {sessionInvalid,customerMode,orders,serial}=state();
- if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||$('filter').value||$('orderSearch').value.trim()||orders.length>50||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<30000)return;
+ const {sessionInvalid,customerMode,staffMode,orders,serial}=state();const query=()=>{const q=new URLSearchParams();if($('filter').value)q.set('status',$('filter').value);if($('orderSearch').value.trim())q.set('q',$('orderSearch').value.trim());return q.toString();};const selected=query();
+ if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||(!staffMode&&selected)||orders.length>50||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<30000)return;
  listPollBusy=true;lastListPoll=Date.now();const captured=serial;
- try{const result=await api('orders');if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||$('filter').value||$('orderSearch').value.trim()||state().orders.length>50||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
+ try{const result=await api('orders'+(selected?'?'+selected:''));if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||query()!==selected||state().orders.length>50||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
  const snapshot=rows=>JSON.stringify(rows.map(o=>[o.id,fingerprint(o),o.updated_at]));
- if(snapshot(result.orders)!==snapshot(orders)){applyOrders(result);const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden)applySummary(stats);}
+ const changed=snapshot(result.orders)!==snapshot(orders);if(changed)applyOrders(result);else $('loadedCount').textContent=orders.length+' dimuat'+(result.next?' · masih ada halaman berikutnya':'');if(changed||staffMode){const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden)applySummary(stats);}
  }catch{if(!state().sessionInvalid&&captured===state().serial&&!$('orderLayout').hidden)$('loadedCount').textContent='Status terakhir · muat ulang untuk mencoba lagi';}finally{listPollBusy=false;}
 }
 

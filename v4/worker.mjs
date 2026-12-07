@@ -1,7 +1,7 @@
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {directCheckoutEnabled,directMarker} from './direct-checkout.mjs';
 import {autoInvoiceEnabled} from './auto-fixed-invoice.mjs';
-import {exclusiveDispatch,manualClaimBlocked,workerCapacitySQL} from './worker-dispatch.mjs';
+import {exclusiveDispatch,manualClaimBlocked,workerCapacitySQL,PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
 import { ORDER_TRANSITION_SQL } from './order-transition.mjs';
 import { retentionReview } from './retention-review.mjs';
 import { services } from '../services-data.js';
@@ -375,11 +375,17 @@ async function handle(r,env){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
   return json(await retentionReview(env.DB));
  }
+ if(p==='/api/team/membership'&&m==='GET'&&!bot){
+  if(user.role!=='owner')return err('Khusus Owner.',403);const id=url.searchParams.get('user_id');if(!validId(id))return err('ID anggota tidak valid.',400);
+  const target=await env.DB.prepare('SELECT u.id,'+teamRoleSql+' FROM users u WHERE u.id=?').bind(id).first();if(!target)return err('Anggota belum terdaftar.',404);
+  const membership=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);const effective=membership.status===200?roleFor(target,env,membership):'unverified';
+  return json({membership:membership.reason,effective_role:effective,worker_eligible:effective==='worker'&&discordWorkerRole(membership)});
+ }
  if(p==='/api/team'&&m==='GET'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
   const after=url.searchParams.get('after')||'';
   if(after&&!validId(after))return err('Cursor tidak valid.',400);
-  const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended,'+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+' AS capacity FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(after).all()).results;
+  const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended,'+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+' AS capacity,EXISTS(SELECT 1 FROM worker_presence p WHERE p.worker_id=u.id AND p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR '+persistentPresenceSQL('p')+')) AS attendance_on,(SELECT COUNT(DISTINCT customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN (\'claimed\',\'confirmed\',\'processing\')) AS active_tickets,(SELECT COALESCE(SUM(worker_share),0) FROM all_order_settlements s WHERE s.worker_id=u.id) AS worker_earned FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(now(),now()-PRESENCE_TTL,after).all()).results;
   const page=rows.slice(0,100).map(u=>({...u,role:u.id===user.id?user.role:roleFor(u,env)}));
   return json({members:page,next:rows.length>100?page.at(-1).id:null});
  }

@@ -1,5 +1,5 @@
 import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
-import {ownerOrderPayments} from './financial-report.mjs';
+import {ownerOrderPayments,ownerSettlementPage} from './financial-report.mjs';
 import {handoffOrder} from './worker-handoff.mjs';
 import {explicitOwner,guildMembership,discordOwnerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
@@ -101,10 +101,11 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(!['owner','worker'].includes(user.role)&&!await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first())return err('Akses keuangan tidak diizinkan.',403);
   const worker=user.role!=='owner',before=url.searchParams.get('before')||'';
   if(before&&!uuid.test(before))return err('Cursor tidak valid.',400);
-  const where=worker?'worker_id=? AND order_id>?':'order_id>?';
-  const columns=worker?'order_id,kind,worker_share,created_at':'order_id,worker_id,kind,gross,worker_share,owner_share,created_at';
-  const rows=(await db.prepare('SELECT '+columns+' FROM all_order_settlements WHERE '+where+' ORDER BY order_id LIMIT 51').bind(...(worker?[user.id,before]:[before])).all()).results;
-  const settlements=rows.slice(0,50);const payments=worker?{}:{payments:await ownerOrderPayments(db),settlement:await db.prepare('SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').first()};return json({settlements,next:rows.length>50?settlements.at(-1).order_id:null,...payments});
+  if(!worker)return json(await ownerSettlementPage(db,before));
+  const where='worker_id=? AND order_id>?';
+  const columns='order_id,kind,worker_share,created_at';
+  const rows=(await db.prepare('SELECT '+columns+' FROM all_order_settlements WHERE '+where+' ORDER BY order_id LIMIT 51').bind(user.id,before).all()).results;
+  const settlements=rows.slice(0,50);return json({settlements,next:rows.length>50?settlements.at(-1).order_id:null});
  }
  const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})(?:\/(quote|payment|evidence|assign|cancel|seller-fee|cost-basis|finance|assignable|handoff|archive))?$/);
  if(!match||!uuid.test(match[1]))return null;

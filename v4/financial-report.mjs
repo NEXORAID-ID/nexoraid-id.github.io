@@ -14,18 +14,26 @@ export async function financialReport(db,{start,end,annual=false}){
  (SELECT COALESCE(SUM(-delta),0) FROM cash_order_movements,period p WHERE kind='refund' AND event_at>=p.start_at AND event_at<p.end_at) AS refunded,
  (SELECT COALESCE(SUM(amount),0) FROM completed_refunds,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS completed_refund_cost,
  (SELECT COALESCE(SUM(amount),0) FROM payout_requests,period p WHERE state='paid' AND reviewed_at>=p.start_at AND reviewed_at<p.end_at) AS paid_out,
+ (SELECT COALESCE(SUM(-delta),0) FROM cash_movements,period p WHERE kind='seller:payout' AND event_at>=p.start_at AND event_at<p.end_at) AS seller_paid_out,
  (SELECT json_group_array(json_object('day',day,'gross',gross,'owner_share',owner_share)) FROM (SELECT ${bucket} AS day,SUM(gross) AS gross,SUM(owner_share) AS owner_share FROM settlements GROUP BY day ORDER BY day)) AS daily,
  (SELECT json_group_array(json_object('day',day,'incoming',incoming,'outgoing',outgoing,'net',net,'movement_count',movement_count)) FROM cash_days) AS cash_daily
  FROM attribution a CROSS JOIN settlement_totals s`).bind(start,end).first();
  const {daily:rawDaily,cash_daily:rawCash,...totals}=row;
  const daily=JSON.parse(rawDaily),cash_daily=JSON.parse(rawCash);
  const cash_month=cash_daily.reduce((a,d)=>({incoming:a.incoming+d.incoming,outgoing:a.outgoing+d.outgoing,net:a.net+d.net,movement_count:a.movement_count+d.movement_count}),{incoming:0,outgoing:0,net:0,movement_count:0});
- return {...totals,recorded_margin:totals.owner_share-totals.expenses-totals.completed_refund_cost,daily,cash_daily,cash_month};
+ return {...totals,recorded_margin:totals.owner_share-totals.expenses-totals.completed_refund_cost,total_team_paid_out:totals.paid_out+totals.seller_paid_out,daily,cash_daily,cash_month};
 }
 
 // Owner-only all-time receipt totals. Actual verified money is not settlement or profit.
-export async function ownerOrderPayments(db){
- return db.prepare(`WITH movement AS (SELECT COALESCE(SUM(CASE WHEN kind='payment' THEN delta ELSE 0 END),0) AS received,COALESCE(SUM(CASE WHEN kind='refund' THEN -delta ELSE 0 END),0) AS refunded FROM cash_order_movements),
- active AS (SELECT COUNT(CASE WHEN p.received>0 THEN 1 END) AS active_received_orders,COALESCE(SUM(MAX(0,p.received-p.excess_returned-p.partial_returned)),0) AS active_received FROM order_payment_totals p JOIN orders o ON o.id=p.order_id WHERE o.status IN ('requested','claimed','confirmed','processing'))
- SELECT movement.*,received-refunded AS net_received,active.* FROM movement CROSS JOIN active`).first();
+const receiptCTEs=`movement AS (SELECT COALESCE(SUM(CASE WHEN kind='payment' THEN delta ELSE 0 END),0) AS received,COALESCE(SUM(CASE WHEN kind='refund' THEN -delta ELSE 0 END),0) AS refunded FROM cash_order_movements),
+ active AS (SELECT COUNT(CASE WHEN p.received>0 THEN 1 END) AS active_received_orders,COALESCE(SUM(MAX(0,p.received-p.excess_returned-p.partial_returned)),0) AS active_received FROM order_payment_totals p JOIN orders o ON o.id=p.order_id WHERE o.status IN ('requested','claimed','confirmed','processing'))`;
+export async function ownerOrderPayments(db){return db.prepare(`WITH ${receiptCTEs} SELECT movement.*,received-refunded AS net_received,active.* FROM movement CROSS JOIN active`).first();}
+// Same immutable ledger and one statement: receipt totals, settlement totals, and newest-first page.
+export async function ownerSettlementPage(db,before=''){
+ const row=await db.prepare(`WITH ${receiptCTEs}, boundary AS (SELECT created_at,order_id FROM all_order_settlements WHERE order_id=?),
+ totals AS (SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements),
+ page AS (SELECT order_id,worker_id,kind,gross,worker_share,owner_share,created_at FROM all_order_settlements s WHERE ?='' OR EXISTS(SELECT 1 FROM boundary b WHERE s.created_at<b.created_at OR s.created_at=b.created_at AND s.order_id<b.order_id) ORDER BY created_at DESC,order_id DESC LIMIT 51)
+ SELECT movement.*,received-refunded AS net_received,active.*,totals.*, (SELECT json_group_array(json_object('order_id',order_id,'worker_id',worker_id,'kind',kind,'gross',gross,'worker_share',worker_share,'owner_share',owner_share,'created_at',created_at)) FROM page) AS items FROM movement CROSS JOIN active CROSS JOIN totals`).bind(before,before).first();
+ const {items,count,gross,worker_share,owner_share,...payments}=row;const all=JSON.parse(items),settlements=all.slice(0,50);
+ return {payments,settlement:{count,gross,worker_share,owner_share},settlements,next:all.length>50?settlements.at(-1).order_id:null};
 }
