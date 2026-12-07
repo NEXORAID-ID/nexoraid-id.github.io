@@ -94,9 +94,11 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
  if(!staff&&!owns&&!assigned)return err('Order tidak ditemukan.',404);
  const canSee=kind=>kind==='payment'?(owns||user.role==='owner'):(staff||assigned);
  if(action==='overview'&&m==='GET'&&!tail){
-  const messages=(await db.prepare('SELECT id,actor_id,visibility,message,created_at FROM order_messages WHERE order_id=? AND '+(staff?'1=1':"visibility='shared'")+' ORDER BY id DESC LIMIT 100').bind(id).all()).results;
-  const attachments=(await db.prepare('SELECT id,kind,mime,length(bytes) AS size,created_at FROM order_attachments WHERE order_id=? ORDER BY created_at DESC').bind(id).all()).results.filter(x=>canSee(x.kind));
-  const plan=await db.prepare('SELECT priority,due_at FROM order_plans WHERE order_id=?').bind(id).first();
+  const [messages,attachments,plan]=await Promise.all([
+   (async()=>(await db.prepare('SELECT id,actor_id,visibility,message,created_at FROM order_messages WHERE order_id=? AND '+(staff?'1=1':"visibility='shared'")+' ORDER BY id DESC LIMIT 100').bind(id).all()).results)(),
+   (async()=>(await db.prepare('SELECT id,kind,mime,length(bytes) AS size,created_at FROM order_attachments WHERE order_id=? ORDER BY created_at DESC').bind(id).all()).results.filter(x=>canSee(x.kind)))(),
+   (async()=>await db.prepare('SELECT priority,due_at FROM order_plans WHERE order_id=?').bind(id).first())()
+  ]);
   return json({messages:messages.reverse(),attachments,plan});
  }
  if(action==='attachment'&&m==='GET'&&idPattern.test(tail||'')){

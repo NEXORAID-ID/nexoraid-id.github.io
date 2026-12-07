@@ -6,7 +6,8 @@ export function offlineCatalog(baseline){return baseline.map(s=>rentalIds.has(s.
 export function mergeLiveCatalog(baseline,response){
  if(response?.catalog_revision!==1||response.baseline===true||!Array.isArray(response.services)||!response.services.length)throw Error('Live catalogue unavailable');
  const byId=new Map(response.services.map(s=>[s.id,s]));
- const known=new Set(baseline.map(s=>s.id));
+ const known=new Set(baseline.map(s=>s.id)),childrenByParent=new Map();
+ for(const item of baseline){if(!item.parent_id)continue;const list=childrenByParent.get(item.parent_id)||[];list.push(item);childrenByParent.set(item.parent_id,list);}
  if(byId.size!==response.services.length)throw Error('Duplicate catalogue service');
  return baseline.flatMap(s=>{
   const live=byId.get(s.id);
@@ -30,7 +31,7 @@ export function mergeLiveCatalog(baseline,response){
    });
    return [{...s,...policy,price:live.price,details}];
   }
-  const children=baseline.filter(v=>v.parent_id===s.id);
+  const children=childrenByParent.get(s.id)||[];
   if(children.length){
    const byLabel=new Map(children.map(v=>[v.details[0][0],v]));
    const details=s.details.flatMap(([label,value])=>{

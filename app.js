@@ -1,8 +1,10 @@
 import { CONFIG, services as baselineServices } from './services-data.js';
-import { getLiveCatalog } from './live-catalog.js';
+import { getLiveCatalog,offlineCatalog } from './live-catalog.js';
 import { HOME_FEATURED_IDS, categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
-const cataloguePromise=getLiveCatalog(baselineServices,location);
+// Informational pages do not need a live commerce request to initialize navigation/help.
+const commerce=Boolean(document.querySelector('#featuredServices,#homeSearchInput,#serviceGrid,#detailContent,#basketItems,#priceListStatic,#priceDownload,#livePromotions'))||location.pathname.endsWith('/seller.html');
+const cataloguePromise=commerce?getLiveCatalog(baselineServices,location):Promise.resolve({services:offlineCatalog(baselineServices),live:false,production:false});
 let toastTimer;
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -38,7 +40,7 @@ function serviceCard(service, index = 0, compareEnabled = false) {
     <h3><a href="${serviceHref(service.id)}">${esc(service.name)}</a></h3><p>${esc(service.desc)}</p>
     <div class="service-price"><small>${priceLabel}</small><strong>${esc(service.price)}</strong>${stockLabel(service)?`<small>${esc(stockLabel(service))}</small>`:''}</div>
     <div class="service-actions"><a class="text-link" href="${serviceHref(service.id)}" aria-label="Lihat detail ${esc(service.name)}">Lihat detail ↗</a>${service.orderable===false||stockBlocked(service)?'':`<a class="btn btn-primary btn-sm" href="${serviceHref(service.id)}#pesan" aria-label="${requestPrice?'Ajukan penawaran':'Pesan'} ${esc(service.name)}">${requestPrice?'Minta penawaran':'Pesan'} →</a>`}</div>
-    <div class="card-tools"><button type="button" class="compare-add" data-favorite="${esc(service.id)}" aria-pressed="${favorites.includes(service.id)}">${favorites.includes(service.id)?'♥ Tersimpan':'♡ Favorit'}</button>${service.orderable===false||stockBlocked(service)||service.id==='gta-heist'||baselineServices.some(s=>s.parent_id===service.id)?'':`<button type="button" class="compare-add" data-basket="${esc(service.id)}"${requestPrice?' aria-label="Tambahkan permintaan penawaran '+esc(service.name)+' ke keranjang"':''}>${requestPrice?'+ Request':'+ Keranjang'}</button>`}</div>${compareEnabled ? `<button type="button" class="compare-add" data-compare="${esc(service.id)}" aria-pressed="false">+ Bandingkan</button>` : ''}</article>`;
+    <div class="card-tools"><button type="button" class="compare-add" data-favorite="${esc(service.id)}" aria-pressed="${favorites.includes(service.id)}">${favorites.includes(service.id)?'♥ Tersimpan':'♡ Favorit'}</button>${service.orderable===false||stockBlocked(service)||service.id==='gta-heist'||baselineParents.has(service.id)?'':`<button type="button" class="compare-add" data-basket="${esc(service.id)}"${requestPrice?' aria-label="Tambahkan permintaan penawaran '+esc(service.name)+' ke keranjang"':''}>${requestPrice?'+ Request':'+ Keranjang'}</button>`}</div>${compareEnabled ? `<button type="button" class="compare-add" data-compare="${esc(service.id)}" aria-pressed="false">+ Bandingkan</button>` : ''}</article>`;
 }
 
 // Progressive enhancement: content remains visible without JavaScript.
@@ -137,6 +139,7 @@ function setupMarketplaceAccount(){
 setupMarketplaceAccount();
 const catalogue=await cataloguePromise;
 const services=catalogue.services;
+const baselineParents=new Set(baselineServices.map(s=>s.parent_id).filter(Boolean));
 const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
 // Normal pricing is explained in the relevant purchase content. Only show
 // a degraded-catalog warning on shopping pages, never on policy/help pages.
@@ -461,7 +464,7 @@ if (detail) {
     const serviceURL = new URL(serviceHref(service.id), location.href).href;
     const policy=service.policy,promo=policy?.promo;
     const options=orderPackageOptions(service,services);
-    const requiresPackage=service.id==='gta-heist'||options.some(o=>o.serviceId)||baselineServices.some(s=>s.parent_id===service.id);
+    const requiresPackage=service.id==='gta-heist'||options.some(o=>o.serviceId)||baselineParents.has(service.id);
     const pricing=pricingInfo(service.price);
     const variantSelect=options.length?'<label for="orderVariant">Pilih paket katalog</label><select id="orderVariant"><option value="">'+(requiresPackage?'Pilih paket':'Konfirmasi paket melalui tiket')+'</option>'+options.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.label)+' — '+money(o.amount)+'</option>').join('')+'</select>':'';
     const estimateUI=pricing.type==='fixed'||options.length?'<label for="orderQuantity">Jumlah</label><input type="number" id="orderQuantity" min="1" max="99" value="1"><p id="orderEstimate" role="status"></p>':'';
@@ -578,5 +581,5 @@ const promotionHost=$('#livePromotions');
 if(promotionHost){
  const dateFmt=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'});
  const renderPromotions=()=>{const rows=activePromotions(services,catalogue.live);promotionHost.innerHTML=rows.length?'<ul>'+rows.map(s=>{const p=s.policy.promo;return '<li><a href="'+esc(serviceHref(s.id))+'">'+esc(s.name)+'</a> — diskon '+p.percent+'%, minimum '+p.min_quantity+' paket. '+esc(dateFmt.format(new Date(p.start*1000)))+' – '+esc(dateFmt.format(new Date(p.end*1000)))+' WIB. '+esc(p.terms)+'</li>';}).join('')+'</ul>':'<p>'+(catalogue.live?'Tidak ada promo aktif yang terverifikasi saat ini.':'Katalog aktif tidak tersedia; promo tidak dapat dikonfirmasi.')+'</p>';};
- renderPromotions();window.addEventListener('focus',renderPromotions);setInterval(renderPromotions,30000);
+ renderPromotions();window.addEventListener('focus',renderPromotions);setInterval(()=>{if(!document.hidden)renderPromotions();},30000);
 }

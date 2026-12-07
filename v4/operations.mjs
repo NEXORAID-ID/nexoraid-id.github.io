@@ -141,11 +141,12 @@ export async function operations({p,m,url,user,env,readBody,r}){
    Object.assign(visible,{fee_trial:true,...(components||{})});
   }
   // Payment references and evidence are deliberately excluded from general customer responses.
-  const evidence=over||assigned&&user.role==='worker'?await db.prepare('SELECT evidence,submitted_at FROM order_work WHERE order_id=?').bind(id).first():null;
-  const accounting=user.role==='owner'?{seller_fee:await db.prepare('SELECT amount,reference FROM seller_order_fees WHERE order_id=?').bind(id).first(),cost_basis:await db.prepare('SELECT amount,reference,note FROM order_cost_basis WHERE order_id=?').bind(id).first()}:null;
-  const policy=await db.prepare('SELECT warranty_days,warranty_terms,promo_percent,promo_terms,promo_start,promo_end,promo_min_quantity,legacy_promo,captured_at FROM order_policy_snapshots WHERE order_id=?').bind(id).first();
-  // The full assignment/commission history and prior evidence are Owner-only.
-  const handoffs=user.role==='owner'?(await db.prepare('SELECT id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at FROM order_worker_handoffs WHERE order_id=? ORDER BY id DESC LIMIT 51').bind(id).all()).results:[];
+  const [evidence,accounting,policy,handoffs]=await Promise.all([
+   (async()=>over||assigned&&user.role==='worker'?await db.prepare('SELECT evidence,submitted_at FROM order_work WHERE order_id=?').bind(id).first():null)(),
+   (async()=>user.role==='owner'?{seller_fee:await db.prepare('SELECT amount,reference FROM seller_order_fees WHERE order_id=?').bind(id).first(),cost_basis:await db.prepare('SELECT amount,reference,note FROM order_cost_basis WHERE order_id=?').bind(id).first()}:null)(),
+   (async()=>await db.prepare('SELECT warranty_days,warranty_terms,promo_percent,promo_terms,promo_start,promo_end,promo_min_quantity,legacy_promo,captured_at FROM order_policy_snapshots WHERE order_id=?').bind(id).first())(),
+   (async()=>user.role==='owner'?(await db.prepare('SELECT id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at FROM order_worker_handoffs WHERE order_id=? ORDER BY id DESC LIMIT 51').bind(id).all()).results:[])()
+  ]);
   return json({order:visible,evidence,accounting,policy,...(user.role==='owner'?{handoff_history:handoffs.slice(0,50),handoff_history_truncated:handoffs.length>50}:{})});
  }
  if(m!=='POST')return err('Metode tidak diizinkan.',405);
