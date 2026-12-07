@@ -46,7 +46,7 @@ OPTIONAL_TOTALS = {
     "order_cost_basis": ("order_cost_basis", "SELECT COALESCE(SUM(amount),0) FROM order_cost_basis"),
     "investor_noncash_bonuses": ("noncash_bonus_value", "SELECT COALESCE(SUM(value_amount),0) FROM investor_noncash_bonuses"),
 }
-OPTIONAL_NAMES = ("order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences", "catalog_product_images", "catalog_inventory")
+OPTIONAL_NAMES = ("order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences", "catalog_product_images", "catalog_inventory", "catalog_product_registry", "rental_on_demand_policy", "rental_on_demand_orders")
 # Candidate Seller records are individually reconciled, including revisions,
 # attribution, payout decisions and consumption markers. No private rows are
 # printed or stored in the public release evidence; only in-process digests.
@@ -92,6 +92,27 @@ def seller_record_digests(query, existing, counts):
         digests[table] = digest.hexdigest()
     return digests
 
+CATALOG_KEYS = {"catalog_product_registry": "service_id", "rental_on_demand_policy": "service_id", "rental_on_demand_orders": "order_id"}
+def catalog_record_digests(query, existing, counts):
+    result = {}
+    for table, key in CATALOG_KEYS.items():
+        if table not in existing:
+            continue
+        count = counts[table]
+        digest = hashlib.sha256()
+        seen = set()
+        for offset in range(0, count, 100):
+            rows = query(f'SELECT * FROM "{table}" ORDER BY "{key}" LIMIT 100 OFFSET {offset}')
+            if len(rows) != min(100, count-offset):
+                raise ValueError("Catalog record inventory changed")
+            for row in rows:
+                if not isinstance(row, dict) or key not in row or row[key] in seen or any(v is not None and type(v) not in (int,str) for v in row.values()):
+                    raise ValueError("Invalid catalog record")
+                seen.add(row[key])
+                digest.update(json.dumps(row, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")+b"\n")
+        result[table] = digest.hexdigest()
+    return result
+
 def snapshot_plan(existing):
     return NAMES + tuple(n for n in (*OPTIONAL_NAMES, *SELLER_KEYS) if n in existing), {
         **TOTALS, **{label: query for table, (label, query) in {**OPTIONAL_TOTALS, **SELLER_TOTALS}.items() if table in existing}
@@ -121,7 +142,7 @@ def snapshot(db):
             for service_id,on_hand,reference,actor_id,updated_at in db.execute(
                 "SELECT service_id,on_hand,reference,actor_id,updated_at FROM catalog_inventory ORDER BY service_id")
         }
-    if existing.intersection(SELLER_KEYS):
+    if existing.intersection(SELLER_KEYS) or existing.intersection(CATALOG_KEYS):
         def local_query(sql):
             cursor = db.cursor()
             cursor.row_factory = sqlite3.Row
@@ -129,7 +150,10 @@ def snapshot(db):
                 return [dict(row) for row in cursor.execute(sql)]
             finally:
                 cursor.close()
-        result["seller_record_digests"] = seller_record_digests(local_query, existing, result["counts"])
+        if existing.intersection(SELLER_KEYS):
+            result["seller_record_digests"] = seller_record_digests(local_query, existing, result["counts"])
+        if existing.intersection(CATALOG_KEYS):
+            result["catalog_record_digests"] = catalog_record_digests(local_query, existing, result["counts"])
     return result
 
 def verify(sql, expected=None, migrations=None):
@@ -175,6 +199,8 @@ def verify(sql, expected=None, migrations=None):
                 if any(upgraded.get("seller_record_digests", {}).get(k)!=v
                        for k,v in summary.get("seller_record_digests", {}).items()):
                     raise ValueError("Upgrade changed Seller records")
+                if any(upgraded.get("catalog_record_digests", {}).get(k)!=v for k,v in summary.get("catalog_record_digests", {}).items()):
+                    raise ValueError("Upgrade changed catalog records")
                 for section in ("counts", "totals"):
                     before, after = summary[section], upgraded[section]
                     if any(k not in after or after[k] != value for k, value in before.items()):

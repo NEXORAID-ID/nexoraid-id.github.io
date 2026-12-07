@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFile,readdir} from 'node:fs/promises';
 test('rental inventory atomic reservation, rollback, terminal release and legacy preservation',async()=>{
- const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(n=>n.endsWith('.sql')&&n!=='0016_rental_capacity_required.sql').sort())db.exec(await readFile(new URL(n,dir),'utf8'));
+ const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');const dir=new URL('../v4/migrations/',import.meta.url);for(const n of (await readdir(dir)).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29&&n!=='0016_rental_capacity_required.sql').sort())db.exec(await readFile(new URL(n,dir),'utf8'));
  db.exec("INSERT INTO users(id,display_name,created_at) VALUES('owner','owner',1),('c','customer',1)");
  const add=(id,q)=>db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES(?,'c','cherax-rental-standard',?,'Rp220000',1,1)").run(id,q);
  add('legacy',1);assert.equal(db.prepare('SELECT count(*) n FROM rental_reservations').get().n,0);

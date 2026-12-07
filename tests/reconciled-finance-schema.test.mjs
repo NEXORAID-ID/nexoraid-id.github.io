@@ -26,7 +26,7 @@ test('reconciled finance and closure schema upgrades populated schema 15 through
   db.exec(await readFile(new URL(staged.at(-1),active),'utf8'));
   assert.deepEqual(db.prepare("SELECT * FROM orders WHERE id='old-order'").get(),before);
   const priorOrder=db.prepare("SELECT * FROM orders WHERE id='old-order'").get();
-  db.exec(await readFile(new URL(all.at(-1),active),'utf8'));
+  db.exec(await readFile(new URL(all[28],active),'utf8'));
   assert.deepEqual(db.prepare("SELECT * FROM orders WHERE id='old-order'").get(),priorOrder);
   for(const table of ["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE name='seller_payout_transfers'").get().n,0);

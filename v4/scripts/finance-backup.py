@@ -158,6 +158,8 @@ def source_snapshot():
         result["catalog_stock"]=stock
     if existing.intersection(restore.SELLER_KEYS):
         result["seller_record_digests"]=restore.seller_record_digests(query,existing,counts)
+    if existing.intersection(restore.CATALOG_KEYS):
+        result["catalog_record_digests"]=restore.catalog_record_digests(query,existing,counts)
     return result
 
 def pending_digest(ref,applied,*,allow_empty=False):
