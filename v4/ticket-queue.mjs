@@ -32,6 +32,43 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
   const workers=rows.map(x=>({name:x.name.trim().slice(0,64),online:x.online===1,available:x.online===1&&x.active<x.capacity}));
   return json({ok:true,read_only:true,maintenance:Boolean(maintenance),total:workers.length,online:workers.filter(x=>x.online).length,available:workers.filter(x=>x.available).length,workers});
  }
+ if(b?.action==='ticket-monitor'){
+  // Separate order counts from Discord ticket counts: one ticket can contain multiple orders.
+  const start=Math.floor((t+25200)/86400)*86400-25200;
+  const [stats,roster]=await db.batch([
+   db.prepare(`WITH active AS (
+    SELECT o.id,o.status,o.assigned_to,
+    EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='paid') AS paid,
+    EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id) AS invoiced,
+    EXISTS(SELECT 1 FROM order_work w WHERE w.order_id=o.id AND w.worker_id=o.assigned_to) AS evidence
+    FROM orders o WHERE o.status NOT IN ('completed','cancelled')
+   ), stages AS (
+    SELECT CASE WHEN evidence=1 AND paid=1 THEN 'review'
+    WHEN status='processing' AND paid=1 THEN 'working'
+    WHEN paid=1 AND assigned_to IS NULL THEN 'waiting'
+    WHEN paid=1 THEN 'assigned'
+    WHEN invoiced=1 THEN 'payment'
+    ELSE 'quote' END AS stage FROM active
+   ) SELECT COUNT(*) AS active,
+    COUNT(CASE WHEN stage='quote' THEN 1 END) AS quote,
+    COUNT(CASE WHEN stage='payment' THEN 1 END) AS payment,
+    COUNT(CASE WHEN stage='waiting' THEN 1 END) AS waiting,
+    COUNT(CASE WHEN stage='assigned' THEN 1 END) AS assigned,
+    COUNT(CASE WHEN stage='working' THEN 1 END) AS working,
+    COUNT(CASE WHEN stage='review' THEN 1 END) AS review,
+    (SELECT COUNT(DISTINCT s.order_id) FROM all_order_settlements s JOIN orders o ON o.id=s.order_id WHERE o.status='completed' AND s.created_at>=? AND s.created_at<=?) AS completed_today
+    FROM stages`).bind(start,t),
+   db.prepare(`SELECT u.display_name AS name,
+    (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
+    FROM users u WHERE u.role='worker' AND u.id<>? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)
+    AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)
+    ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51`).bind(owner||'')
+  ]);
+  const counts=stats?.results?.[0],rows=roster?.results;
+  const keys=['active','quote','payment','waiting','assigned','working','review','completed_today'];
+  if(!counts||!keys.every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||counts.active!==keys.slice(1,7).reduce((n,k)=>n+counts[k],0)||!Array.isArray(rows)||rows.length>50||rows.some(w=>typeof w.name!=='string'||!w.name.trim()||!Number.isSafeInteger(w.active)||w.active<0))return err('Data monitor belum valid.',503);
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),...Object.fromEntries(keys.map(k=>[k,counts[k]])),workers:rows.map(w=>({name:w.name.trim().slice(0,64),active:w.active}))});
+ }
  if(b?.action==='readiness'){
   // Single read-only snapshot: never lease, backfill, mutate orders, or expose customer IDs.
   const counts=await db.prepare(`SELECT
