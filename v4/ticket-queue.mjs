@@ -19,18 +19,18 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  if(b?.action==='dispatch-policy')return json({ok:true,read_only:true,random_assignment_exclusive:exclusive===true});
  if(b?.action==='assignment-access-capability')return json({ok:true,read_only:true,mode:'scoped_v1',maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive===true});
  if(b?.action==='operational-status'){
-  // Only aggregate attendance/capacity from the authoritative database; no IDs or writes.
-  const counts=await db.prepare(`WITH workers AS (
-   SELECT u.id,CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR ${persistentPresenceSQL('p')}) THEN 1 ELSE 0 END AS online,
+  // Machine-authenticated, read-only roster: display names and attendance only.
+  const {results:rows}=await db.prepare(`SELECT u.display_name AS name,
+   CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR ${persistentPresenceSQL('p')}) THEN 1 ELSE 0 END AS online,
    ${workerCapacitySQL('u',maxTickets)} AS capacity,
    (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
    FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id
    WHERE u.role='worker' AND u.id<>? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)
    AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)
-  ) SELECT COUNT(*) AS total,COALESCE(SUM(online),0) AS online,
-   COALESCE(SUM(CASE WHEN online=1 AND active<capacity THEN 1 ELSE 0 END),0) AS available FROM workers`).bind(t,t-PRESENCE_TTL,owner||'').first();
-  if(!counts||!['total','online','available'].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||counts.available>counts.online||counts.online>counts.total)return err('Status operasional tidak valid.',503);
-  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),total:counts.total,online:counts.online,available:counts.available});
+   ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51`).bind(t,t-PRESENCE_TTL,owner||'').all();
+  if(!Array.isArray(rows)||rows.length>50||rows.some(x=>typeof x.name!=='string'||!x.name.trim()||![0,1].includes(x.online)||!Number.isSafeInteger(x.capacity)||x.capacity<1||x.capacity>5||!Number.isSafeInteger(x.active)||x.active<0))return err('Status operasional tidak valid.',503);
+  const workers=rows.map(x=>({name:x.name.trim().slice(0,64),online:x.online===1,available:x.online===1&&x.active<x.capacity}));
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),total:workers.length,online:workers.filter(x=>x.online).length,available:workers.filter(x=>x.available).length,workers});
  }
  if(b?.action==='readiness'){
   // Single read-only snapshot: never lease, backfill, mutate orders, or expose customer IDs.
