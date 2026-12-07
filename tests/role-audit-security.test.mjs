@@ -37,6 +37,6 @@ test('role mutation is owner-only, revokes affected sessions and records before/
   assert.equal((await cap(0,2)).status,200);
   assert.deepEqual(db.prepare("SELECT action FROM audit_events WHERE target_id=? AND action LIKE 'worker:capacity:%' ORDER BY id").all(target).map(x=>x.action),['worker:capacity:3','worker:capacity:2']);
   const team=await(await worker.fetch(new Request(origin+'/api/team',{headers:{cookie:'nexo_session='+tokens[0]}}),env)).json();
-  assert.equal(team.members.find(x=>x.id===target).capacity,2);assert.equal(team.members.find(x=>x.id===target).attendance_on,0);const inspect=(idx)=>worker.fetch(new Request(origin+'/api/team/membership?user_id='+target,{headers:{cookie:'nexo_session='+tokens[idx]}}),env);assert.equal((await inspect(2)).status,403);const check=await(await inspect(0)).json();assert.equal(check.worker_eligible,false);assert.equal(check.membership,'NOT_CONFIGURED');
+  assert.equal(team.members.find(x=>x.id===target).capacity,2);assert.equal(team.members.find(x=>x.id===target).attendance_on,0);const inspect=(idx)=>worker.fetch(new Request(origin+'/api/team/membership?user_id='+target,{headers:{cookie:'nexo_session='+tokens[idx]}}),env);assert.equal((await inspect(2)).status,403);const check=await(await inspect(0)).json();assert.equal(check.worker_eligible,false);assert.equal(check.membership,'NOT_CONFIGURED');assert.equal(check.worker_ref,createHash('sha256').update(target).digest('hex').slice(0,12));
  }finally{db.close();}
 });

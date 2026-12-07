@@ -51,6 +51,7 @@ export function roleFor(user,env,membership){
  // removal restricts every staff role, without mutating orders or grants.
  const staffRole=Object.hasOwn(DISCORD_STAFF_ROLES,user.role)?DISCORD_STAFF_ROLES[user.role]:null;
  if(staffRole&&(membership?.status===403||membership?.status===200&&!membership.roles?.includes(staffRole)))return 'customer';
+ if(user.role==='worker'&&membership?.status===200&&!discordWorkerRole(membership))return 'customer';
  return user.role;
 }
 async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return membership.status!==200?'customer':roleFor(user,env,membership);}
@@ -379,7 +380,7 @@ async function handle(r,env){
   if(user.role!=='owner')return err('Khusus Owner.',403);const id=url.searchParams.get('user_id');if(!validId(id))return err('ID anggota tidak valid.',400);
   const target=await env.DB.prepare('SELECT u.id,'+teamRoleSql+' FROM users u WHERE u.id=?').bind(id).first();if(!target)return err('Anggota belum terdaftar.',404);
   const membership=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);const effective=membership.status===200?roleFor(target,env,membership):'unverified';
-  return json({membership:membership.reason,effective_role:effective,worker_eligible:effective==='worker'&&discordWorkerRole(membership)});
+  return json({membership:membership.reason,effective_role:effective,worker_eligible:effective==='worker'&&discordWorkerRole(membership),worker_ref:(await hash(id)).slice(0,12),role_conflict:membership.status===200&&membership.roles.includes(DISCORD_STAFF_ROLES.worker)&&membership.roles.includes(DISCORD_STAFF_ROLES.management)});
  }
  if(p==='/api/team'&&m==='GET'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
