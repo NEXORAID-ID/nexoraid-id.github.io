@@ -140,4 +140,4 @@ test('Discord membership deadline fails closed for stalled response headers and 
  }
 });
 
-test('management and owner roles cannot be eligible for worker assignment even when Penjoki is also present',()=>{const worker='1511392414516903966';assert.equal(discordWorkerRole({status:200,roles:[worker,'1503411734885568653']}),false);assert.equal(discordWorkerRole({status:200,roles:[worker,'1488312583546212382']}),false);assert.equal(discordWorkerRole({status:200,roles:[worker,'1553279763223814204']}),true);});
+test('dual Management and Penjoki Discord roles remain worker-eligible; Owner is excluded',()=>{const worker='1511392414516903966';assert.equal(discordWorkerRole({status:200,roles:[worker,'1503411734885568653']}),true);assert.equal(discordWorkerRole({status:200,roles:[worker,'1488312583546212382']}),false);assert.equal(discordWorkerRole({status:200,roles:[worker,'1553279763223814204']}),true);assert.equal(discordWorkerRole({status:200,roles:['1503411734885568653']}),false);});
