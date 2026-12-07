@@ -54,7 +54,8 @@ export function roleFor(user,env,membership){
  if(user.role==='worker'&&membership?.status===200&&!discordWorkerRole(membership))return 'customer';
  return user.role;
 }
-async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return 'owner';const membership=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return membership.status!==200?'customer':roleFor(user,env,membership);}
+export function actorCapabilities(user,env,membership){const role=explicitOwner(user.id,env)?'owner':membership?.status===200?roleFor(user,env,membership):'customer';return {role,worker_access:role!=='owner'&&(role==='worker'||user.base_role==='worker'&&role==='management')&&discordWorkerRole(membership)};}
+async function resolveActorRole(user,env){if(explicitOwner(user.id,env))return {role:'owner',worker_access:false};return actorCapabilities(user,env,await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch));}
 async function ownerTarget(id,env){if(explicitOwner(id,env))return true;if(!env.DISCORD_MEMBERSHIP_BOT_TOKEN)return false;const m=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);return m.status===503?null:discordOwnerRole(m);}
 const teamRoleSql="CASE WHEN EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) THEN 'management' ELSE u.role END AS role";
 export const overseesOrders=role=>role==='owner'||role==='management';
@@ -73,15 +74,15 @@ async function session(r,env){
  const token=getCookie(r,'nexo_session');
  if(!validSessionToken(token))return null;
  const digest=await hash(token);
- const read=()=>env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(digest,now()).first();
+ const read=()=>env.DB.prepare('SELECT u.id,u.display_name,u.role AS base_role,'+teamRoleSql+' FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)').bind(digest,now()).first();
  const user=await read();
  if(!user)return null;
  if(explicitOwner(user.id,env))return {...user,role:'owner'};
- const role=await resolveActorRole(user,env);
+ const capabilities=await resolveActorRole(user,env);
  // Recheck revocation, expiry, suspension and D1 grants after upstream lookup.
  const current=await read();
- if(!current||current.id!==user.id||current.role!==user.role)return null;
- return {...current,role};
+ if(!current||current.id!==user.id||current.role!==user.role||current.base_role!==user.base_role)return null;
+ return {...current,...capabilities};
 }
 export function oauthFailure(status,value){
  const known=['invalid_client','invalid_grant','invalid_request','unauthorized_client','unsupported_grant_type','invalid_scope'];
@@ -228,9 +229,9 @@ async function handle(r,env){
   // Finance status is strictly read-only: even an unknown actor must not create a user.
   const financeRead=m==='GET'&&(p==='/api/workspace/payouts'||/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p));
   if(env.MAINTENANCE_MODE!=='true'&&!financeRead)await env.DB.prepare("INSERT INTO users(id,display_name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=?) ON CONFLICT(id) DO NOTHING").bind(actor,'Discord '+actor,now(),actor).run();
-  const u=await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
+  const u=await env.DB.prepare('SELECT u.id,u.display_name,u.role AS base_role,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
   if(u?.suspended)return err('Akun ditangguhkan.',403);
-  botUser=u?{id:u.id,display_name:u.display_name,role:await resolveActorRole(u,env)}:null;
+  botUser=u?{id:u.id,display_name:u.display_name,...await resolveActorRole(u,env)}:null;
   if(botUser?.role==='worker'){
    const verified=await guildMembership(env,actor,env.DISCORD_MEMBERSHIP_FETCH||fetch);
    if(verified.status!==200)return err(membershipMessage(verified.status),verified.status);
@@ -311,9 +312,9 @@ async function handle(r,env){
  if(!user)return err('Silakan masuk melalui Discord.',401);
  if(botOwnerOrderAction&&user.role!=='owner')return err('Khusus Owner.',403);
  if(p==='/api/auth/refresh'&&m==='POST'&&!bot){
-  if(user.role!=='worker')return err('Sesi ini tidak memerlukan perpanjangan Penjoki.',403);
+  if(!user.worker_access)return err('Sesi ini tidak memerlukan perpanjangan Penjoki.',403);
   const token=getCookie(r,'nexo_session');
-  const renewal=await renewWorkerSession(env.DB,await hash(token),user.id,async()=>discordWorkerRole(await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch)));
+  const renewal=await renewWorkerSession(env.DB,await hash(token),user.id,async()=>discordWorkerRole(await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch)),undefined,user.role==='management');
   if(renewal.status!==200)return err(renewal.status===401?'Sesi sudah berakhir. Masuk kembali.':'Role Penjoki belum dapat diverifikasi.',renewal.status);
   const response=json({ok:true,expires_at:renewal.expires_at,renewed:renewal.renewed});
   if(renewal.renewed)response.headers.append('set-cookie',cookie('nexo_session',token,Math.max(0,renewal.expires_at-now())));
@@ -323,7 +324,7 @@ async function handle(r,env){
   const check=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
  }
- if(p==='/api/me'&&m==='GET'){const earned=user.role==='owner'||user.role==='worker'?null:await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{}),...(sellerAttributionEnabled(env)?{seller_attribution_enabled:true}:{}),...(sellerCommissionReviewEnabled(env)?{seller_commission_review_enabled:true}:{}),...(sellerLedgerEnabled(env)?{seller_ledger_enabled:true}:{}),...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)?{seller_manual_payout_enabled:true}:{})}});}
+ if(p==='/api/me'&&m==='GET'){const earned=user.role==='owner'||user.worker_access?null:await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.worker_access||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{}),...(sellerAttributionEnabled(env)?{seller_attribution_enabled:true}:{}),...(sellerCommissionReviewEnabled(env)?{seller_commission_review_enabled:true}:{}),...(sellerLedgerEnabled(env)?{seller_ledger_enabled:true}:{}),...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)?{seller_manual_payout_enabled:true}:{})}});}
  if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));return response;}
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
  if(!bot&&p==='/api/team/seller-financial-reconciliation')return sellerReconciliation({p,m,url,user,env});
@@ -347,10 +348,10 @@ async function handle(r,env){
  if(match&&m==='POST'){
   const [_,id,action]=match;const t=now();
   if(action==='claim'){
-   if(user.role!=='worker')return err('Akses penjoki diperlukan.',403);
+   if(!user.worker_access)return err('Akses penjoki diperlukan.',403);
    if(exclusiveDispatch(env)||await manualClaimBlocked(env.DB,id,env))return err('Order website dibagikan otomatis. Konfirmasi ON untuk menerima order.',409);
    const presence=await env.DB.prepare('SELECT available FROM worker_presence WHERE worker_id=?').bind(user.id).first();if(presence?.available===0)return err('Aktifkan ketersediaan untuk mengambil order.',409);
-   const results=await env.DB.batch([env.DB.prepare("UPDATE orders SET status='claimed',assigned_to=?,updated_at=? WHERE id=? AND status='requested' AND assigned_to IS NULL AND customer_id<>? AND NOT EXISTS(SELECT 1 FROM worker_presence WHERE worker_id=? AND available=0) AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(user.id,t,id,user.id,user.id,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'claim',?,? WHERE changes()=1").bind(user.id,id,t)]);
+   const results=await env.DB.batch([env.DB.prepare("UPDATE orders SET status='claimed',assigned_to=?,updated_at=? WHERE id=? AND status='requested' AND assigned_to IS NULL AND customer_id<>? AND NOT EXISTS(SELECT 1 FROM worker_presence WHERE worker_id=? AND available=0) AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(user.id,t,id,user.id,user.id,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'claim',?,? WHERE changes()=1").bind(user.id,id,t)]);
    return results[0].meta.changes?json({ok:true}):err('Order tidak tersedia.',409);
   }
   if(user.role==='worker'&&exclusiveDispatch(env))return err('Penjoki bekerja melalui tiket Discord.',403);
@@ -369,7 +370,7 @@ async function handle(r,env){
  if(p.endsWith('/ticket')){const linked=await ticketLinks({p,m,user,env,bot,r,readBody:body});if(linked)return linked;}
  if((!bot||botPaymentProof)&&p.startsWith('/api/collaboration/')){const extra=await collaboration({p,m,url,user,env,r,readBody:body});if(extra)return extra;}
  if(!bot&&p==='/api/workspace/cash-ledger')return cashLedger({p,m,user,env,r,readBody:body});
- if(bot&&p==='/api/workspace/payouts'&&user.role!=='worker')return err('Khusus penjoki.',403);
+ if(bot&&p==='/api/workspace/payouts'&&!user.worker_access)return err('Khusus penjoki.',403);
  if((!bot||botOwnerOrderAction||p==='/api/workspace/presence'||p==='/api/workspace/payouts'&&m==='GET')&&p.startsWith('/api/workspace/')){const extra=await workspace({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
  if(!bot||botOwnerOrderAction||p.endsWith('/evidence')||p.endsWith('/finance')){const extra=await operations({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
  if(p==='/api/security/retention-review'&&m==='GET'&&!bot){
@@ -378,15 +379,15 @@ async function handle(r,env){
  }
  if(p==='/api/team/membership'&&m==='GET'&&!bot){
   if(user.role!=='owner')return err('Khusus Owner.',403);const id=url.searchParams.get('user_id');if(!validId(id))return err('ID anggota tidak valid.',400);
-  const target=await env.DB.prepare('SELECT u.id,'+teamRoleSql+' FROM users u WHERE u.id=?').bind(id).first();if(!target)return err('Anggota belum terdaftar.',404);
+  const target=await env.DB.prepare('SELECT u.id,u.role AS base_role,'+teamRoleSql+' FROM users u WHERE u.id=?').bind(id).first();if(!target)return err('Anggota belum terdaftar.',404);
   const membership=await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch);const effective=membership.status===200?roleFor(target,env,membership):'unverified';
-  return json({membership:membership.reason,effective_role:effective,worker_eligible:effective==='worker'&&discordWorkerRole(membership),worker_ref:(await hash(id)).slice(0,12),role_conflict:membership.status===200&&membership.roles.includes(DISCORD_STAFF_ROLES.worker)&&membership.roles.includes(DISCORD_STAFF_ROLES.management)});
+  return json({membership:membership.reason,effective_role:effective,worker_eligible:actorCapabilities(target,env,membership).worker_access,worker_ref:(await hash(id)).slice(0,12),dual_role:membership.status===200&&membership.roles.includes(DISCORD_STAFF_ROLES.worker)&&membership.roles.includes(DISCORD_STAFF_ROLES.management)});
  }
  if(p==='/api/team'&&m==='GET'){
   if(user.role!=='owner')return err('Akses owner diperlukan.',403);
   const after=url.searchParams.get('after')||'';
   if(after&&!validId(after))return err('Cursor tidak valid.',400);
-  const rows=(await env.DB.prepare('SELECT u.id,u.display_name,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended,'+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+' AS capacity,EXISTS(SELECT 1 FROM worker_presence p WHERE p.worker_id=u.id AND p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR '+persistentPresenceSQL('p')+')) AS attendance_on,(SELECT COUNT(DISTINCT customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN (\'claimed\',\'confirmed\',\'processing\')) AS active_tickets,(SELECT COALESCE(SUM(worker_share),0) FROM all_order_settlements s WHERE s.worker_id=u.id) AS worker_earned FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(now(),now()-PRESENCE_TTL,after).all()).results;
+  const rows=(await env.DB.prepare('SELECT u.id,u.display_name,u.role AS base_role,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended,'+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+' AS capacity,EXISTS(SELECT 1 FROM worker_presence p WHERE p.worker_id=u.id AND p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR '+persistentPresenceSQL('p')+')) AS attendance_on,(SELECT COUNT(DISTINCT customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN (\'claimed\',\'confirmed\',\'processing\')) AS active_tickets,(SELECT COALESCE(SUM(worker_share),0) FROM all_order_settlements s WHERE s.worker_id=u.id) AS worker_earned FROM users u WHERE u.id>? ORDER BY u.id LIMIT 101').bind(now(),now()-PRESENCE_TTL,after).all()).results;
   const page=await Promise.all(rows.slice(0,100).map(async u=>({...u,role:u.id===user.id?user.role:roleFor(u,env),worker_ref:(await hash(u.id)).slice(0,12)})));
   return json({members:page,next:rows.length>100?page.at(-1).id:null});
  }
@@ -395,10 +396,10 @@ async function handle(r,env){
   const b=await body(r);
   if(!b||Object.keys(b).some(k=>!['user_id','capacity'].includes(k))||!validId(b.user_id)||!Number.isInteger(b.capacity)||b.capacity<1||b.capacity>5)return err('Kapasitas tiket harus 1–5.',400);
   const protectedOwner=await ownerTarget(b.user_id,env);if(protectedOwner===null)return err('Role Discord target belum terverifikasi.',503);if(protectedOwner)return err('Target Owner tidak dapat diatur.',400);
-  const target=await env.DB.prepare("SELECT u.id,"+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();
+  const target=await env.DB.prepare("SELECT u.id,"+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();
   if(!target)return err('Penjoki aktif tidak ditemukan.',404);
-  const result=await env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,u.id,? FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+"<>?").bind(user.id,'worker:capacity:'+b.capacity,now(),b.user_id,b.capacity).run();
-  if(!result.meta.changes){const current=await env.DB.prepare("SELECT "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();if(current?.capacity!==b.capacity)return err('Kapasitas atau role telah berubah.',409);}
+  const result=await env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,u.id,? FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+"<>?").bind(user.id,'worker:capacity:'+b.capacity,now(),b.user_id,b.capacity).run();
+  if(!result.meta.changes){const current=await env.DB.prepare("SELECT "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)").bind(b.user_id).first();if(current?.capacity!==b.capacity)return err('Kapasitas atau role telah berubah.',409);}
   return json({ok:true,changed:Boolean(result.meta.changes),capacity:b.capacity});
  }
  if(p==='/api/team/suspension'&&m==='POST'){

@@ -16,7 +16,7 @@ export async function renderExpenses({host,api,button,node,hn,pn,sn,smn,money,ex
 
 export function renderWorkerStatus({a,m,api,button,pn,money}){
  a.append(pn('Ref '+(m.worker_ref||'—')),pn('Absensi tercatat: '+(m.attendance_on?'ON':'OFF')+' · Tiket aktif '+(m.active_tickets??'—')+'/'+m.capacity),pn('Penghasilan tercatat: '+money(m.worker_earned)));
- const status=pn('Role Discord belum diperiksa pada sesi ini.');a.append(status);const check=button(a,'Periksa role Discord',async()=>{check.disabled=true;try{const r=await api('team/membership?user_id='+encodeURIComponent(m.id));status.textContent='Discord: '+r.membership+' · Role efektif: '+r.effective_role+(r.role_conflict?' · Konflik role Penjoki/Management':r.worker_eligible?' · Role penjoki terverifikasi (ACL tiket diperiksa terpisah)':' · Bukan role penjoki terverifikasi')+' · Ref '+r.worker_ref;}catch{status.textContent='Verifikasi Discord belum tersedia.';}finally{check.disabled=false;}});
+ const status=pn('Role Discord belum diperiksa pada sesi ini.');a.append(status);const check=button(a,'Periksa role Discord',async()=>{check.disabled=true;try{const r=await api('team/membership?user_id='+encodeURIComponent(m.id));status.textContent='Discord: '+r.membership+' · Role efektif: '+r.effective_role+(r.dual_role&&r.worker_eligible?' · Management + Penjoki terverifikasi':r.worker_eligible?' · Role penjoki terverifikasi (ACL tiket diperiksa terpisah)':' · Bukan role penjoki terverifikasi')+' · Ref '+r.worker_ref;}catch{status.textContent='Verifikasi Discord belum tersedia.';}finally{check.disabled=false;}});
 }
 
 // Booked commission is an expense once. Payout is a separate cash event.

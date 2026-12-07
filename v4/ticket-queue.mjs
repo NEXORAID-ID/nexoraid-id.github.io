@@ -25,7 +25,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    ${workerCapacitySQL('u',maxTickets)} AS capacity,
    (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
    FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id
-   WHERE u.role='worker' AND u.id<>? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)
+   WHERE u.role='worker' AND u.id<>?
    AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)
    ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51`).bind(t,t-PRESENCE_TTL,owner||'').all();
   if(!Array.isArray(rows)||rows.length>50||rows.some(x=>typeof x.name!=='string'||!x.name.trim()||![0,1].includes(x.online)||!Number.isSafeInteger(x.capacity)||x.capacity<1||x.capacity>5||!Number.isSafeInteger(x.active)||x.active<0))return err('Status operasional tidak valid.',503);
@@ -60,7 +60,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
     FROM stages`).bind(start,t),
    db.prepare(`SELECT u.display_name AS name,
     (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
-    FROM users u WHERE u.role='worker' AND u.id<>? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)
+    FROM users u WHERE u.role='worker' AND u.id<>?
     AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)
     ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51`).bind(owner||'')
   ]);

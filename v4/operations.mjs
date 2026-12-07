@@ -61,7 +61,7 @@ export async function dashboardSummary(db,user,exclusive=false){
  if(user.role==='seller')result.seller=await sellerOverview(db,user);
  if(user.role==='owner'){[result.attention,result.payments]=await Promise.all([ownerAttention(db),ownerOrderPayments(db)]);}
  else result.activity=await dashboardActivity(db,user);
- if(user.role==='owner'||user.role==='worker'||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
+ if(user.role==='owner'||user.role==='worker'||user.worker_access||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
   const worker=user.role!=='owner';
   const row=await db.prepare(worker?'SELECT COUNT(*) AS count,COALESCE(SUM(worker_share),0) AS worker_share FROM all_order_settlements WHERE worker_id=?':'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').bind(...(worker?[user.id]:[])).first();
   result.settlement=row;
@@ -98,7 +98,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const events=rows.slice(0,50);return json({events,next:rows.length>50?events.at(-1).id:null});
  }
  if(p==='/api/settlements'&&m==='GET'){
-  if(!['owner','worker'].includes(user.role)&&!await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first())return err('Akses keuangan tidak diizinkan.',403);
+  if(!['owner','worker'].includes(user.role)&&!user.worker_access&&!await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first())return err('Akses keuangan tidak diizinkan.',403);
   const worker=user.role!=='owner',before=url.searchParams.get('before')||'';
   if(before&&!uuid.test(before))return err('Cursor tidak valid.',400);
   if(!worker)return json(await ownerSettlementPage(db,before));
@@ -119,7 +119,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(!over)return err('Akses management diperlukan.',403);
   if(await manualClaimBlocked(db,id,env))return json({workers:[],truncated:false,automatic:true});
   if(!['requested','claimed','confirmed'].includes(order.status))return json({workers:[],truncated:false});
-  const rows=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN w.available=1 AND (w.updated_at>? OR "+persistentPresenceSQL('w')+") AND w.updated_at<=? THEN 1 ELSE 0 END AS available FROM users u LEFT JOIN worker_presence w ON w.worker_id=u.id WHERE u.role='worker' AND u.id<>? AND u.id<>? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) ORDER BY available DESC,u.display_name,u.id LIMIT 101").bind(now()-PRESENCE_TTL,now(),order.customer_id,env.OWNER_DISCORD_ID||'').all()).results;
+  const rows=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN w.available=1 AND (w.updated_at>? OR "+persistentPresenceSQL('w')+") AND w.updated_at<=? THEN 1 ELSE 0 END AS available FROM users u LEFT JOIN worker_presence w ON w.worker_id=u.id WHERE u.role='worker' AND u.id<>? AND u.id<>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) ORDER BY available DESC,u.display_name,u.id LIMIT 101").bind(now()-PRESENCE_TTL,now(),order.customer_id,env.OWNER_DISCORD_ID||'').all()).results;
   return json({workers:rows.slice(0,100),truncated:rows.length>100});
  }
  if(action==='finance'){
@@ -242,7 +242,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(!validId(b.worker_id)||b.worker_id===order.customer_id||explicitOwner(b.worker_id,env))return err('Penjoki tidak valid.',400);
   if(env.DISCORD_MEMBERSHIP_BOT_TOKEN){const m=await guildMembership(env,b.worker_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);if(m.status===503)return err('Role Discord penjoki belum terverifikasi.',503);if(discordOwnerRole(m))return err('Owner bukan penjoki.',400);}
   // Override only before work starts, and never assign a management member.
-  return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND customer_id<>? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(b.worker_id,t,id,b.worker_id,b.worker_id),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
+  return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND customer_id<>? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(b.worker_id,t,id,b.worker_id,b.worker_id),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
  }
  if(action==='cancel'){
   if(!owns||order.status!=='requested')return err('Hanya permintaan sendiri yang belum diambil dapat dibatalkan.',403);

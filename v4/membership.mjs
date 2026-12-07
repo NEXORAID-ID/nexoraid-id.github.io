@@ -47,7 +47,7 @@ export function workerRoleSyncStatements(db,id,verified,t,persistent=false){
  // seller grants remain owner-controlled. The worker transition and audit
  // run in the same login transaction; active-order downgrade trigger remains.
  const from=verified?'customer':'worker',to=verified?'worker':'customer';
- const eligible="id=? AND role=? AND NOT EXISTS(SELECT 1 FROM management_grants WHERE user_id=users.id)";
+ const eligible="id=? AND role=?";
  return [
   db.prepare("DELETE FROM sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM users WHERE "+eligible+")").bind(id,id,from),
   db.prepare("UPDATE users SET role=? WHERE "+eligible).bind(to,id,from),

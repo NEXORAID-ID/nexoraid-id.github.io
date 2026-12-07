@@ -47,7 +47,7 @@ export function reportPeriod(params,now){
 export async function workspace({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=epoch(),get=m==='GET',post=m==='POST';
  if(p==='/api/workspace/payouts'&&(get||post)){
-  const entitled=user.role==='worker'||Boolean(await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first());if(!owner(user)&&!entitled)return deny();
+  const entitled=user.role==='worker'||user.worker_access||Boolean(await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first());if(!owner(user)&&!entitled)return deny();
   if(get){
    const cursor=url.searchParams.get('before')||'';
    if(cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
@@ -80,7 +80,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const period=reportPeriod(url.searchParams,t);if(!period)return err('Periode tidak valid.');
   const {value:month,annual,start,end}=period;
   const counts=(await db.prepare('SELECT status,COUNT(*) AS count FROM orders WHERE created_at>=? AND created_at<? GROUP BY status').bind(start,end).all()).results;
-  const workers=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") THEN 1 ELSE 0 END AS available,COUNT(o.id) AS completed FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id LEFT JOIN orders o ON o.assigned_to=u.id AND o.status='completed' AND o.updated_at>=? AND o.updated_at<? WHERE u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) GROUP BY u.id ORDER BY completed DESC,u.id LIMIT 100").bind(t,t-PRESENCE_TTL,start,end).all()).results;
+  const workers=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") THEN 1 ELSE 0 END AS available,COUNT(o.id) AS completed FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id LEFT JOIN orders o ON o.assigned_to=u.id AND o.status='completed' AND o.updated_at>=? AND o.updated_at<? WHERE u.role='worker' GROUP BY u.id ORDER BY completed DESC,u.id LIMIT 100").bind(t,t-PRESENCE_TTL,start,end).all()).results;
   const attendance=(await db.prepare("WITH e AS (SELECT actor_id,action,created_at,LEAD(created_at) OVER(PARTITION BY actor_id ORDER BY created_at,id) AS next_at FROM audit_events WHERE action IN ('worker:attendance:on','worker:attendance:off') AND actor_id=target_id AND created_at<=?) SELECT actor_id,SUM(MAX(0,MIN(COALESCE(next_at,?),?,?)-MAX(created_at,?))) AS seconds FROM e WHERE action='worker:attendance:on' AND created_at<? GROUP BY actor_id").bind(t,t,end,t,start,end).all()).results;
   const assignments=(await db.prepare("SELECT actor_id,COUNT(DISTINCT target_id) AS n FROM audit_events WHERE action='order:auto_assign' AND created_at>=? AND created_at<? GROUP BY actor_id").bind(start,end).all()).results;
   const active=(await db.prepare("SELECT assigned_to,COUNT(*) AS n FROM orders WHERE status IN ('claimed','confirmed','processing') AND assigned_to IS NOT NULL GROUP BY assigned_to").all()).results;
@@ -89,7 +89,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   return json(result);
  }
  if(p==='/api/workspace/presence'&&(get||post)){
-  if(user.role!=='worker')return deny();
+  if(user.role!=='worker'&&!user.worker_access)return deny();
   if(get){const row=await db.prepare('SELECT p.available,p.updated_at,'+persistentPresenceSQL('p')+' AS persistent FROM worker_presence p WHERE worker_id=?').bind(user.id).first();const available=activePresence(row,t),persistent=available&&Boolean(row?.persistent);const load=await db.prepare("SELECT "+workerCapacitySQL('u',env.WORKER_MAX_ACTIVE_TICKETS)+" AS capacity,(SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active_tickets FROM users u WHERE u.id=?").bind(user.id).first();if(!load)return deny();return json({available,persistent,expires_at:available&&!persistent?row.updated_at+PRESENCE_TTL:null,...load});}
   const b=await readBody(r);if(typeof b?.available!=='boolean')return err('Status tidak valid.');
   // Idempotent repeated ON/OFF does not restart attendance or fairness counters.

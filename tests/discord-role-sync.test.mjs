@@ -26,9 +26,9 @@ test('D1 sync grants only verified worker, revokes stale sessions, preserves own
  db.exec("INSERT INTO management_grants VALUES('m',1);INSERT INTO sessions VALUES('old','444444444444444444',999999)");
  const sync=(who,verified)=>{for(const q of workerRoleSyncStatements(adapter,who,verified,100))q.run();};
  sync(id,true);assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'worker');assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions').get().n,0);
- sync('s',true);sync('m',true);assert.equal(db.prepare("SELECT role FROM users WHERE id='s'").get().role,'seller');assert.equal(db.prepare("SELECT role FROM users WHERE id='m'").get().role,'customer');
+ sync('s',true);sync('m',true);assert.equal(db.prepare("SELECT role FROM users WHERE id='s'").get().role,'seller');assert.equal(db.prepare("SELECT role FROM users WHERE id='m'").get().role,'worker');assert.equal(db.prepare("SELECT COUNT(*) n FROM management_grants WHERE user_id='m'").get().n,1);
  sync(id,false);assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'customer');
- assert.equal(db.prepare('SELECT COUNT(*) n FROM audit_events').get().n,2);db.close();
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM audit_events').get().n,3);db.close();
 });
 
 test('actual OAuth callback creates verified worker session and /api/me resolves role without manual grant',async()=>{
@@ -141,3 +141,5 @@ test('Discord membership deadline fails closed for stalled response headers and 
 });
 
 test('dual Management and Penjoki Discord roles remain worker-eligible; Owner is excluded',()=>{const worker='1511392414516903966';assert.equal(discordWorkerRole({status:200,roles:[worker,'1503411734885568653']}),true);assert.equal(discordWorkerRole({status:200,roles:[worker,'1488312583546212382']}),false);assert.equal(discordWorkerRole({status:200,roles:[worker,'1553279763223814204']}),true);assert.equal(discordWorkerRole({status:200,roles:['1503411734885568653']}),false);});
+
+test('dual D1 management grant and verified worker membership preserve management without Owner privilege',async()=>{const {actorCapabilities}=await import('../v4/worker.mjs');const m='1503411734885568653',w='1511392414516903966';const actor={id,role:'management',base_role:'worker'},env={OWNER_DISCORD_ID:'999999999999999999'};assert.deepEqual(actorCapabilities(actor,env,{status:200,roles:[m,w]}),{role:'management',worker_access:true});assert.deepEqual(actorCapabilities(actor,env,{status:200,roles:[m]}),{role:'management',worker_access:false});assert.deepEqual(actorCapabilities(actor,env,{status:503}),{role:'customer',worker_access:false});assert.deepEqual(actorCapabilities({...actor,base_role:'customer'},env,{status:200,roles:[m,w]}),{role:'management',worker_access:false});assert.deepEqual(actorCapabilities(actor,env,{status:200,roles:[m,w,'1488312583546212382']}),{role:'owner',worker_access:false});});

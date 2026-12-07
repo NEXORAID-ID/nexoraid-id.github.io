@@ -12,7 +12,7 @@ const sameTicketFree=(orderId,capacity)=>`(SELECT COUNT(DISTINCT busy.customer_i
 // The entire channel/ticket mapping must agree; one valid link must not hide
 // a second link belonging to a different customer, guild, or ticket.
 const canonicalLinkGuard="NOT EXISTS(SELECT 1 FROM order_ticket_links other WHERE (other.channel_id=l.channel_id OR other.guild_id=l.guild_id AND other.ticket_id=l.ticket_id) AND (other.guild_id<>l.guild_id OR other.customer_id<>l.customer_id OR other.channel_id<>l.channel_id OR other.ticket_id<>l.ticket_id))";
-const eligible="u.role='worker' AND u.id<>? AND u.id<>? AND p.available=1 AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") AND p.updated_at<=? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AND "+freeWorkerSQL;
+const eligible="u.role='worker' AND u.id<>? AND u.id<>? AND p.available=1 AND (p.updated_at>? OR "+persistentPresenceSQL('p')+") AND p.updated_at<=? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AND "+freeWorkerSQL;
 export async function dispatchAvailableOrder(db,{now,owner,verifyWorker,clock=()=>now,autoInvoice=false,maxTickets=1,paymentFirst=false}){
  // Only new canonical web orders with a confirmed ticket mapping; never import historic channels.
  const paymentEligible=paymentFirst?"EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='paid')":paidDirectOrLegacySQL;

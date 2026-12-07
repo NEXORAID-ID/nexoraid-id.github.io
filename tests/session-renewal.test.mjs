@@ -37,3 +37,5 @@ test('refresh HTTP route cannot revive expired or missing sessions',async()=>{
 test('refresh HTTP route refuses unavailable or revoked Discord role without prolonging expiry',async()=>{
  const {db,env,refresh,t}=endpointFixture();try{for(const response of [()=>Response.json({},{status:429}),()=>Response.json({user:{id},roles:[]})]){env.DISCORD_MEMBERSHIP_FETCH=async()=>response();assert.equal((await refresh()).status,403);assert.equal(db.prepare('SELECT expires_at FROM sessions').get().expires_at,t+100)}}finally{db.close()}
 });
+
+test('existing dual Management and Penjoki grant can renew only while membership stays verified',async()=>{const {db,DB}=fixture();try{db.exec("INSERT INTO management_grants VALUES('u')");assert.equal((await renewWorkerSession(DB,'h','u',async()=>true,()=>1000,true)).status,200);assert.equal(read(db),1900);}finally{db.close()}});
