@@ -233,10 +233,10 @@ async function handle(r,env){
   const u=await env.DB.prepare('SELECT u.id,u.display_name,u.role AS base_role,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
   if(u?.suspended)return err('Akun ditangguhkan.',403);
   botUser=u?{id:u.id,display_name:u.display_name,...await resolveActorRole(u,env)}:null;
-  if(botUser?.role==='worker'){
+  if(botUser?.worker_access){
    const verified=await guildMembership(env,actor,env.DISCORD_MEMBERSHIP_FETCH||fetch);
    if(verified.status!==200)return err(membershipMessage(verified.status),verified.status);
-   if(!discordWorkerRole(verified))return err('Role Penjoki Discord tidak lagi terverifikasi.',403);
+   if(!discordWorkerRole(verified)||botUser.role==='management'&&!verified.roles.includes(DISCORD_STAFF_ROLES.management))return err('Role Discord tidak lagi terverifikasi.',403);
   }
  }else if(m!=='GET'&&r.headers.get('origin')!==env.PUBLIC_ORIGIN)return err('Origin tidak diizinkan.',403);
  // OAuth GET endpoints also mutate sessions and roles. Block new login and
