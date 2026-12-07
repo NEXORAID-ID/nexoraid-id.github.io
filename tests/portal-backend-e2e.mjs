@@ -40,7 +40,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Ulangi pengiriman pesanan',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('pesanan berhasil tercatat'));
  assert.deepEqual(JSON.parse(lastOrderBody),lost);assert.equal(db.prepare('SELECT COUNT(*) n FROM orders').get().n,1);
- await page.locator('#orderDialog[open]').waitFor();await page.locator('#closeDetail').click();
+ await page.locator('#orderDetail[data-order-mode]').waitFor();await page.locator('#closeDetail').click();
  console.log('Browser lost-response checkout recovery passed: original cart key and payload persisted and locked after reload.');
  const order=db.prepare('SELECT * FROM orders').get();assert.equal(order.customer_id,id);assert.equal(order.estimate,150000);
  assert.equal(db.prepare('SELECT COUNT(*) n FROM web_ticket_outbox WHERE order_id=?').get(order.id).n,1);
@@ -139,7 +139,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  assert.equal((await api('seller','/api/orders/'+order.id)).status,404);
  assert.equal((await api('seller','/api/team')).status,403);
  assert.equal((await api('seller','/api/orders/'+order.id+'/claim',{})).status,403);
- const open=async role=>{const p=pages[role];await p.reload();await p.waitForFunction(()=>document.querySelector('#status')?.textContent==='Terhubung.');await p.getByRole('button',{name:role==='customer'||role==='seller'?/^(Lihat pesanan|Bayar sekarang)$/: 'Detail & tindakan',exact:true}).first().click();await p.locator('#orderDialog[open]').waitFor();if(['owner','management','worker'].includes(role)){const closed=p.locator('#orderDetail details[data-order-group]:not([open]) > summary');while(await closed.count())await closed.first().click();}return p;};
+ const open=async role=>{const p=pages[role];await p.reload();await p.waitForFunction(()=>document.querySelector('#status')?.textContent==='Terhubung.');await p.getByRole('button',{name:role==='customer'||role==='seller'?/^(Lihat pesanan|Bayar sekarang)$/: 'Detail & tindakan',exact:true}).first().click();await p.locator('#orderDetail[data-order-mode]').waitFor();if(['owner','management','worker'].includes(role)){const closed=p.locator('#orderDetail details[data-order-group]:not([open]) > summary');while(await closed.count())await closed.first().click();}return p;};
  const submit=async(p,locator,endpoint)=>{const done=p.waitForResponse(r=>new URL(r.url()).pathname===endpoint&&r.request().method()==='POST');await locator.click();const response=await done;assert.equal(response.status(),200,endpoint+' '+await response.text());};
  const endpoint='/api/orders/'+order.id;
  let p=await open('worker');await submit(p,p.getByRole('button',{name:'Ambil pesanan',exact:true}),endpoint+'/claim');

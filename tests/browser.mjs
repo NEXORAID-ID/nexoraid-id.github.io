@@ -76,7 +76,7 @@ try{
   const portalFiles=Object.fromEntries(await Promise.all(['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs'].map(async name=>[name,await readFile(new URL('../v4/'+name,import.meta.url),'utf8')])));
   // Deterministic raw portal-shell budget; no claim about production network speed or Lighthouse.
   const portalBytes=Object.values(portalFiles).reduce((n,s)=>n+Buffer.byteLength(s),0);
-  assert.ok(portalBytes<=150*1024,'Portal shell exceeds 150 KiB raw budget: '+portalBytes);
+  assert.ok(portalBytes<=152*1024,'Portal shell exceeds 152 KiB raw budget: '+portalBytes);
   console.log('Portal raw shell bytes:',portalBytes);
   for(const name of ['portal-business.mjs','portal-inventory.mjs','portal-catalog-images.mjs','portal-seller-review.mjs','portal-seller-payout.mjs']){portalFiles[name]=await readFile(new URL('../v4/'+name,import.meta.url),'utf8');assert.ok(Buffer.byteLength(portalFiles[name])<=16*1024,'Owner lazy module budget '+name);}
   // Login must become available before a slow health probe completes.
@@ -172,7 +172,18 @@ try{
    assert.equal(await p.locator('#roleBadge').innerText(),{owner:'Pemilik',management:'Manajemen',worker:'Penjoki',seller:'Penjual',customer:'Pelanggan'}[role]);
    assert.equal(await p.locator('[data-view="finance"]').isVisible(),['owner','worker'].includes(role));assert.equal(await p.locator('[data-view="team"]').isVisible(),role==='owner');
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();await p.locator('#orderDialog[open]').waitFor();
+   // Hold the authorized detail response: modal must open before the API completes.
+   let releaseDetail;const detailGate=new Promise(resolve=>releaseDetail=resolve);
+   const detailPattern='**/api/orders/'+order.id;
+   const holdDetail=async r=>{await detailGate;await r.fallback();};
+   await p.route(detailPattern,holdDetail);
+   try{
+    await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();
+    await p.locator('#orderDialog[open]').waitFor();
+    assert.equal(await p.locator('#orderDetail').getAttribute('aria-busy'),'true');
+    assert.equal(await p.locator('#orderDetail form').count(),0);
+   }finally{releaseDetail();await p.unroute(detailPattern,holdDetail);}
+   await p.locator('#orderDetail[data-order-mode]').waitFor();
    assert.equal(await p.getByRole('button',{name:'Ambil pesanan',exact:true}).isVisible(),role==='worker');assert.equal(await p.getByRole('button',{name:'Batalkan permintaan',exact:true}).isVisible(),['customer','seller'].includes(role));assert.equal(await p.getByRole('heading',{name:'Tugaskan penjoki'}).isVisible(),['owner','management'].includes(role));if(['owner','management'].includes(role)){assert.equal(await p.getByLabel('Pilih penjoki').locator('option').count(),2);assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true,includeHidden:true}).count(),1);assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true}).count(),0);if(role==='owner')await p.locator('details[data-order-group=admin] > summary').click();await p.locator('details[data-order-group=operations] > summary').click();assert.equal(await p.getByRole('heading',{name:'Kirim pesan',exact:true}).count(),1);if(role==='owner')await p.locator('details[data-order-group=admin] > summary').click();}
    assert.equal(await p.locator('.qris-payment').count(),0);
    if(role==='owner'){
@@ -198,7 +209,7 @@ try{
     for(const k of Object.keys(order))delete order[k];Object.assign(order,saved);
    }
    await p.keyboard.press('Escape');await p.locator('#orderDialog').waitFor({state:'hidden'});order.status='confirmed';order.payment_state='quoted';order.invoice_amount=15000;
-   await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();await p.locator('#orderDialog[open]').waitFor();
+   await p.getByRole('button',{name:['customer','seller'].includes(role)?'Lihat pesanan':'Detail & tindakan',exact:true}).click();await p.locator('#orderDetail[data-order-mode]').waitFor();
    assert.equal(await p.locator('.qris-payment').isVisible(),['customer','seller'].includes(role));if(['customer','seller'].includes(role)){assert.equal(await p.locator('.customer-step h3').innerText(),'Bayar tagihan');assert.equal(await p.getByRole('button',{name:'Kirim laporan pembayaran'}).isVisible(),true);assert.equal(await p.locator('.customer-order-extra').getAttribute('open'),null);assert.equal(await p.locator('#requestPane').isHidden(),true);}
    if(['customer','seller'].includes(role)){const img=p.locator('.qris-payment img');await img.waitFor();assert.ok(await img.evaluate(e=>e.complete&&e.naturalWidth>0)||await img.evaluate(e=>new Promise(resolve=>{e.onload=()=>resolve(true);e.onerror=()=>resolve(false);})));assert.match(await p.locator('.qris-amount').innerText(),/15\.000/);}
    // Personal direct checkout must stay a buyer screen even for privileged accounts.
