@@ -73,3 +73,19 @@ test('five roles only receive meaningful events; summary avoids item fetch; read
  assert.equal((await (await call('customer','c')).json()).unread,0);
  }finally{sql.close();}
 });
+
+test('seller events follow attributed seller and payout ownership, not buyer ownership; missing optional schema is safe',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT PRIMARY KEY,last_id INTEGER);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);INSERT INTO orders VALUES('sale','buyer',NULL,'completed'),('foreign','other',NULL,'completed');INSERT INTO audit_events VALUES(1,'seller:attribution_created','sale',1,'o'),(2,'seller:commission_reviewed','sale',2,'o'),(3,'seller:candidate_earning','sale',3,'o'),(4,'seller:payout_intent_approved','pay',4,'o'),(5,'seller:payout_external_recorded','pay',5,'o'),(6,'seller:candidate_earning','foreign',6,'o'),(7,'seller:payout_intent_approved','otherpay',7,'o');");
+ const DB={prepare(q){return {async first(){return sql.prepare(q).get()||null},bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}}}};
+ const call=(role,id,read,enabled=true)=>business({p:'/api/business/notifications'+(read===undefined?'':'/read'),m:read===undefined?'GET':'POST',url:new URL('https://fixture.invalid'),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:String(enabled)},readBody:async()=>({last_id:read})});
+ assert.deepEqual((await (await call('seller','s')).json()).items,[]);
+ sql.exec("CREATE TABLE seller_sale_attributions(order_id TEXT,seller_id TEXT);CREATE TABLE seller_payout_intents(id TEXT,seller_id TEXT);INSERT INTO seller_sale_attributions VALUES('sale','s'),('foreign','other');INSERT INTO seller_payout_intents VALUES('pay','s'),('otherpay','other');");
+ for(const [role,id,ids] of [['seller','s',[5,4,3,2,1]],['worker','s',[5,4,3,2,1]],['owner','o',[7,6,5,4,3,2,1]],['management','m',[]],['customer','buyer',[]],['seller','unrelated',[]]]){
+ const data=await (await call(role,id)).json();assert.deepEqual(data.items.map(x=>x.id),ids);
+ }
+ assert.deepEqual((await (await call('seller','s',undefined,false)).json()).items,[]);
+ await call('seller','s',999);assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='s'").get().last_id,5);
+ assert.equal((await (await call('seller','s')).json()).unread,0);
+ }finally{sql.close();}
+});

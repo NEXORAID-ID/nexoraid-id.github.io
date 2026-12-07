@@ -461,7 +461,7 @@ fields(favorites,'Tambah favorit',[{key:'service_id',label:'Layanan favorit',opt
 async function performanceView(){const host=$('performanceBody');const d=await viewData(host,()=>api('performance'),()=>performanceView());if(!d.items.length)host.append(pn('Belum ada pekerjaan tercatat.'));for(const [idx,x] of d.items.entries()){const a=an();a.append(sn((d.scope==='team'?(idx+1)+'. ':'')+x.display_name),pn(x.completed+' selesai · '+x.active+' aktif · '+x.overdue+' terlambat'),pn(x.reviews?'Penilaian '+x.rating+'/5 dari '+x.reviews+' ulasan':'Belum ada ulasan'));host.append(a);}button(host,'Muat ulang kinerja',()=>performanceView());}
 const navigate=createNavigator({get:$,buttons:()=>document.querySelectorAll('[data-view]'),allowed:()=>!sessionInvalid&&Boolean(user),loaders:{performance:performanceView,shop:shopView,calendar:calendarView,business:businessView,notifications:()=>notifications(true),account:accountView,workspace:workspaceView,support:supportView,report:reportView,finance,audit,team}});
 async function view(name){
-if(user?.role==='worker'&&randomAssignmentExclusive&&!['orders','finance','workspace','account'].includes(name))return;
+if(user?.role==='worker'&&randomAssignmentExclusive&&!['orders','finance','workspace','account','notifications'].includes(name))return;
 if(name!=='shop')checkoutFocus=false;
 document.body.classList.toggle('checkout-focus',checkoutFocus&&name==='shop');
 return navigate(name);

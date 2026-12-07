@@ -306,6 +306,14 @@ try{
     }
     await p.setViewportSize({width:390,height:844});
    }
+   if(role==='worker'){
+    // Real production assignment mode must still permit the visible notification menu.
+    await p.route('**/api/health',r=>r.fulfill({json:{login_configured:true,random_assignment_exclusive:true}}));
+    await p.reload();await p.locator('#orders article').waitFor();
+    await p.locator('[data-view="notifications"]').click();
+    await p.locator('#notificationsView').waitFor();await p.locator('#notificationBody button').waitFor();
+    assert.equal(await p.locator('[data-view="notifications"]').getAttribute('aria-pressed'),'true');
+   }
    console.log('Role menu acceptance passed:',role,visibleMenus.length,visibleMenus.join(','));
    await p.setViewportSize({width:1440,height:900});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await ctx.close();

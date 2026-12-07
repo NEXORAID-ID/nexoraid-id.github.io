@@ -101,13 +101,16 @@ const notificationLabels={
  'refund:record':'Pengembalian dana tercatat','refund:completed':'Pengembalian dana tercatat','ticket:link':'Tiket tersedia',
  'support:open':'Permintaan bantuan baru','support:resolve':'Bantuan ditangani','support:escalate':'Bantuan perlu perhatian Owner',
  'payout:request':'Permintaan pencairan','payout:approved':'Pencairan disetujui','payout:paid':'Pencairan dibayar','payout:rejected':'Pencairan ditolak',
- 'seller:program_granted':'Program Seller diaktifkan','seller:program_revoked':'Program Seller dinonaktifkan'
+ 'seller:program_granted':'Program Seller diaktifkan','seller:program_revoked':'Program Seller dinonaktifkan',
+ 'seller:attribution_created':'Penjualan tercatat','seller:commission_reviewed':'Komisi ditinjau','seller:candidate_earning':'Komisi tercatat','seller:payout_intent':'Permintaan pencairan Seller','seller:payout_intent_approved':'Pencairan Seller disetujui','seller:payout_intent_rejected':'Pencairan Seller ditolak','seller:payout_external_recorded':'Pencairan Seller tercatat'
 };
 const buyerEvents=['order:create','invoice:quote','invoice:auto_quote','invoice:direct_checkout','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','payment:claim','payment:claim_rejected','payment:verified','status:claimed','status:confirmed','status:processing','status:completed','status:cancelled','order:customer_cancel','refund:record','refund:completed','ticket:link','support:open','support:resolve'];
 const operationalEvents=['claim','order:assign','order:auto_assign','order:handoff','work:evidence'];
 const payoutEvents=['payout:request','payout:approved','payout:paid','payout:rejected'];
 const programEvents=['seller:program_granted','seller:program_revoked'];
-function notificationScope(user,exclusive){
+async function notificationScope(user,exclusive,env){
+ const sellerOrderEvents=['seller:attribution_created','seller:commission_reviewed','seller:candidate_earning'];
+ const sellerPayoutEvents=['seller:payout_intent','seller:payout_intent_approved','seller:payout_intent_rejected','seller:payout_external_recorded'];
  const staff=['owner','management'].includes(user.role),owner=user.role==='owner',worker=user.role==='worker';
  const orderScope=staff?"a.target_id IN (SELECT id FROM orders)":worker?"a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(exclusive?"":" OR status='requested'")+")":"a.target_id IN (SELECT id FROM orders WHERE customer_id=?)";
  const orderEvents=[...buyerEvents.filter(a=>!a.startsWith('support:')),...(staff||worker?operationalEvents:[])];
@@ -119,6 +122,13 @@ function notificationScope(user,exclusive){
  if(worker){parts.push("(a.action='order:handoff' AND EXISTS(SELECT 1 FROM order_worker_handoffs h WHERE h.order_id=a.target_id AND h.created_at=a.created_at AND h.actor_id=a.actor_id AND h.from_worker=?))");args.push(user.id);}
  if(owner||worker||user.finance_access){parts.push("("+ (owner?"a.target_id IN (SELECT id FROM payout_requests)":"a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?)")+" AND "+inEvents(payoutEvents)+")");args.push(...(owner?[]:[user.id]),...payoutEvents);}
  if(!staff){parts.push("(a.target_id=? AND "+inEvents(programEvents)+")");args.push(user.id,...programEvents);}
+ // Seller attribution is not customer ownership. Only the recorded seller or Owner
+ // can see these event types; never broaden the ordinary order/customer scope.
+ if((owner||worker||user.role==='seller')&&env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'){
+  const schema=await env.DB.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='seller_sale_attributions') AS attribution,EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='seller_payout_intents') AS payout").first();
+  if(schema?.attribution===1){parts.push("(a.target_id IN (SELECT order_id FROM seller_sale_attributions"+(owner?"":" WHERE seller_id=?")+") AND "+inEvents(sellerOrderEvents)+")");args.push(...(owner?[]:[user.id]),...sellerOrderEvents);}
+  if(schema?.payout===1){parts.push("(a.target_id IN (SELECT id FROM seller_payout_intents"+(owner?"":" WHERE seller_id=?")+") AND "+inEvents(sellerPayoutEvents)+")");args.push(...(owner?[]:[user.id]),...sellerPayoutEvents);}
+ }
  return {scope:'('+parts.join(' OR ')+')',args};
 }
 function notificationLabel(action){return action.startsWith('order:completed_by_ticket_delete:')?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
@@ -126,7 +136,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
  if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map()),...(owner?{inventory_enabled:enabled,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
  if(p==='/api/business/notifications'&&get){
-  const {scope,args}=notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true');
+  const {scope,args}=await notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true',env);
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
   const seen=last?.last_id??0;
   const summaryOnly=url.searchParams.get('summary')==='1';
@@ -139,7 +149,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');
-  const {scope,args}=notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true');
+  const {scope,args}=await notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true',env);
   // Advance only through an actually visible event at or below the submitted
   // cursor. The company-wide audit sequence is never a buyer's read boundary.
   await db.prepare('INSERT INTO notification_reads(user_id,last_id) SELECT ?,COALESCE(MAX(a.id),0) FROM audit_events a WHERE '+scope+' AND a.id<=? ON CONFLICT(user_id) DO UPDATE SET last_id=MAX(last_id,excluded.last_id)').bind(user.id,...args,b.last_id).run();return json({ok:true});
