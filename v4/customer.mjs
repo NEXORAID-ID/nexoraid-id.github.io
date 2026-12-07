@@ -2,6 +2,7 @@ import {canonicalCartItems,matchesCartSnapshot} from './cart-shape.mjs';
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
+import {registryEnabled,registryReady,registryServices} from './candidates/catalog-product-registry.mjs';
 import {fixedPriceValue,catalogParentId} from '../catalog.js';
 import {directInvoiceStatements,directCheckoutEnabled,serviceFeeSQL,allocateCheckoutFee} from './direct-checkout.mjs';
 import {checkoutTotals} from './checkout-fee.mjs';
@@ -9,9 +10,9 @@ import {csvText} from './portal-ui.mjs';
 import {inventoryEnabled,inventoryReady} from './catalog-inventory.mjs';
 const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
 const err=(error,s=400)=>json({error},s);
-export function normalizeCart(items){
+export function normalizeCart(items,available=services){
  const normalized=canonicalCartItems(items);
- return normalized&&normalized.every(x=>services.some(s=>s.id===x.service_id&&s.orderable!==false))?normalized:null;
+ return normalized&&normalized.every(x=>available.some(s=>s.id===x.service_id&&s.orderable!==false))?normalized:null;
 }
 // All D1 order entry points share the same per-customer request namespace.
 async function legacyOrderId(customerId,key){
@@ -64,7 +65,10 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
  const old=await replay();if(old)return old;
  if(recoveryOnly)return err('Pesanan belum ditemukan. Tidak ada pesanan baru yang dibuat melalui pemulihan.',404);
  if(expectedPrices!==undefined&&(!Array.isArray(expectedPrices)||expectedPrices.length!==items.length||expectedPrices.some(p=>!p||Object.keys(p).length!==2||!Object.hasOwn(p,'unit_amount')||!items.some(i=>i.service_id===p.service_id)||!(p.unit_amount===null||Number.isSafeInteger(p.unit_amount)&&p.unit_amount>0&&p.unit_amount<=999999999))||new Set(expectedPrices.map(p=>p.service_id)).size!==items.length))return err('Snapshot harga tidak valid.');
- if(!normalizeCart(items))return err('Layanan atau jumlah tidak valid.');
+ const registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);
+ const available=registry?[...services,...await registryServices(db)]:services;
+ if(!normalizeCart(items,available))return err('Layanan atau jumlah tidak valid.');
+ if(items.some(i=>available.find(s=>s.id===i.service_id)?.registry_product)&&expectedPrices===undefined)return err('Konfirmasi harga produk terbaru diperlukan.',409);
  if(cartRevision!==undefined&&!sharedCartEnabled(env))return err('Keranjang akun belum tersedia.',503);
  if(inventoryEnabled(env)&&!await inventoryReady(db))return err('Inventory belum siap.',503);
  // Owner policy 2026-12-01: authenticated customers can order without guild membership.
@@ -75,9 +79,13 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
  const group=cartRevision===undefined?db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,?,?,?)').bind(id,user.id,key,signature,items.length,t):db.prepare('INSERT INTO checkout_groups VALUES(?,?,?,CASE WHEN EXISTS(SELECT 1 FROM customer_cart_drafts WHERE user_id=? AND revision=? AND items=?) THEN ? ELSE NULL END,?,?)').bind(id,user.id,key,user.id,cartRevision,signature,signature,items.length,t);
  const statements=[group],orderIds=[];
  for(const item of items){
-  const service=services.find(s=>s.id===item.service_id),orderId=items.length===1?legacyId:crypto.randomUUID();
+  const service=available.find(s=>s.id===item.service_id),orderId=items.length===1?legacyId:crypto.randomUUID();
   // Evaluate the CURRENT override and price inside the same D1 transaction as
   // the quota trigger, order, ticket outbox and audit. No pre-read pricing.
+  if(service.registry_product){
+   statements.push(db.prepare(`INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at)
+    SELECT ?,?,service_id,?,CASE WHEN unit_amount IS NULL THEN 'Sesuai Request' ELSE 'Rp'||replace(printf('%,d',unit_amount),',','.') END,unit_amount*?,?,? FROM catalog_product_registry WHERE service_id=? AND state='active' AND revision=? AND unit_amount IS ? AND (kind='joki' OR unit_amount IS NULL OR unit_amount>=10000)`).bind(orderId,user.id,item.quantity,item.quantity,t,t,item.service_id,service.revision,expectedPrices.find(p=>p.service_id===item.service_id).unit_amount),db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));orderIds.push(orderId);continue;
+  }
   statements.push(db.prepare(`INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at)
    SELECT ?,?,?,?,CASE WHEN unit IS NULL THEN ? ELSE 'Rp'||replace(printf('%,d',unit),',','.') END,unit*?,?,?
    FROM (SELECT CASE WHEN COALESCE(c.amount,base.amount) IS NULL THEN NULL
@@ -130,10 +138,12 @@ export async function customer({p,m,user,env,r,readBody,sessionHash}){
  }
  if(p==='/api/customer/cart'){
   if(!sharedCartEnabled(env))return err('Keranjang akun belum tersedia.',503);
-  return sharedCart({db,user,m,readBody:()=>readBody(r),normalize:normalizeCart});
+  const registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);
+  const available=registry&&m==='POST'?[...services,...await registryServices(db)]:services;
+  return sharedCart({db,user,m,readBody:()=>readBody(r),normalize:items=>normalizeCart(items,available)});
  }
  if(p==='/api/customer/saved'&&m==='GET'){const rows=(await db.prepare('SELECT service_id FROM saved_services WHERE user_id=? ORDER BY service_id').bind(user.id).all()).results;return json({saved:rows.map(x=>x.service_id)});}
- if(p==='/api/customer/saved'&&m==='POST'){const b=await readBody(r);if(!services.some(s=>s.id===b?.service_id)||typeof b.saved!=='boolean')return err('Layanan tidak valid.');if(b.saved)await db.prepare('INSERT INTO saved_services VALUES(?,?,?) ON CONFLICT(user_id,service_id) DO NOTHING').bind(user.id,b.service_id,t).run();else await db.prepare('DELETE FROM saved_services WHERE user_id=? AND service_id=?').bind(user.id,b.service_id).run();return json({ok:true});}
+ if(p==='/api/customer/saved'&&m==='POST'){const b=await readBody(r);if(typeof b?.saved!=='boolean')return err('Layanan tidak valid.');const registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);const available=registry?[...services,...await registryServices(db)]:services;if(!available.some(s=>s.id===b.service_id)&&(b.saved||typeof b.service_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(b.service_id)))return err('Layanan tidak valid.');if(b.saved)await db.prepare('INSERT INTO saved_services VALUES(?,?,?) ON CONFLICT(user_id,service_id) DO NOTHING').bind(user.id,b.service_id,t).run();else await db.prepare('DELETE FROM saved_services WHERE user_id=? AND service_id=?').bind(user.id,b.service_id).run();return json({ok:true});}
  if(p==='/api/customer/sessions'&&m==='GET'){const rows=(await db.prepare('SELECT m.public_id,m.device,m.created_at,s.expires_at,s.token_hash FROM sessions s JOIN session_metadata m ON m.token_hash=s.token_hash WHERE s.user_id=? AND s.expires_at>? ORDER BY m.created_at DESC LIMIT 100').bind(user.id,t).all()).results;return json({sessions:rows.map(({token_hash,...x})=>({...x,current:token_hash===sessionHash}))});}
  if(p==='/api/customer/sessions/revoke'&&m==='POST'){const b=await readBody(r);if(typeof b?.id!=='string'||!/^[a-f0-9-]{32,36}$/i.test(b.id))return err('Sesi tidak valid.');const row=await db.prepare('SELECT s.token_hash FROM sessions s JOIN session_metadata m ON m.token_hash=s.token_hash WHERE m.public_id=? AND s.user_id=?').bind(b.id,user.id).first();if(!row)return err('Sesi tidak ditemukan.',404);if(row.token_hash===sessionHash)return err('Gunakan tombol keluar untuk sesi aktif.',409);await db.prepare('DELETE FROM sessions WHERE token_hash=? AND user_id=?').bind(row.token_hash,user.id).run();return json({ok:true});}
  if(p!=='/api/customer/checkout'||m!=='POST')return null;

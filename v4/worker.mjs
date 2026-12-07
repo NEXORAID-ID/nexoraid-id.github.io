@@ -17,6 +17,7 @@ import {sellerManualPayout,sellerManualPayoutEnabled,sellerManualPayoutReady} fr
 import {sellerReconciliation} from './seller-financial-reconciliation.mjs';
 import { workspace } from './workspace.mjs';
 import { business,memberCatalog,rateLimit } from './business.mjs';
+import {registryEnabled,registryReady} from './candidates/catalog-product-registry.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,publicCatalogImage} from './catalog-product-images.mjs';
 import {inventoryEnabled,inventoryReady} from './catalog-inventory.mjs';
 import { ticketLinks } from './ticket-links.mjs';
@@ -188,7 +189,7 @@ async function handle(r,env){
  const imageRoute=p.match(/^\/api\/catalog\/images\/([a-z0-9-]{1,100})$/);
  const limited=await publicRateLimit(r,env,imageRoute?'/api/catalog':p,m);if(limited)return limited;
  if(imageRoute&&m==='GET')return publicCatalogImage({db:env.DB,env,r,id:imageRoute[1],revision:url.searchParams.get('rev')});
- if(p==='/api/catalog'&&m==='GET'){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(images&&(!env.DB||!await catalogImagesReady(env.DB)))return err('Penyimpanan gambar belum siap.',503);if(enabled&&(!env.DB||!await inventoryReady(env.DB)))return err('Inventory belum siap.',503);const response=env.DB?json({services:await memberCatalog(env.DB,false,enabled,images?await catalogImageRevisions(env.DB):new Map()),catalog_revision:1}):json({services:services.map(({id,name,category,desc,price})=>({id,name,category,desc,price})),baseline:true});response.headers.set('access-control-allow-origin','*');return response;}
+ if(p==='/api/catalog'&&m==='GET'){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&(!env.DB||!await registryReady(env.DB)))return err('Registry produk belum siap.',503);if(images&&(!env.DB||!await catalogImagesReady(env.DB)))return err('Penyimpanan gambar belum siap.',503);if(enabled&&(!env.DB||!await inventoryReady(env.DB)))return err('Inventory belum siap.',503);const response=env.DB?json({services:await memberCatalog(env.DB,false,enabled,images?await catalogImageRevisions(env.DB):new Map(),registry),catalog_revision:1}):json({services:services.map(({id,name,category,desc,price})=>({id,name,category,desc,price})),baseline:true});response.headers.set('access-control-allow-origin','*');return response;}
  if(!env.DB||!env.PUBLIC_ORIGIN||url.origin!==env.PUBLIC_ORIGIN)return err('Layanan akun belum dikonfigurasi untuk domain ini.',503);
  if(p==='/api/bot/ticket-queue'){
  const key=env.NEXORAID_TICKET_MACHINE_KEY||'';

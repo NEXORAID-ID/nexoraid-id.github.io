@@ -38,3 +38,26 @@ export async function ownerProducts(db,user){
  if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
  return res(200,{items:(await db.prepare('SELECT service_id,name,category,description,kind,unit_amount,state,revision,created_at,updated_at FROM catalog_product_registry ORDER BY updated_at DESC,service_id LIMIT 100').all()).results});
 }
+
+export const registryEnabled=env=>env?.CATALOG_PRODUCT_REGISTRY_CANDIDATE_ENABLED==='true';
+export async function registryReady(db){
+ try{return (await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='catalog_product_registry') OR (type='trigger' AND name IN ('catalog_product_registry_insert_guard','catalog_product_registry_update_guard','catalog_product_registry_no_delete'))").first())?.n===4;}catch{return false;}
+}
+export async function registryServices(db){
+ const rows=(await db.prepare("SELECT service_id,name,category,description,unit_amount,revision FROM catalog_product_registry WHERE state='active' ORDER BY service_id LIMIT 1001").all()).results;
+ if(rows.length>1000)throw Error('catalog_registry_limit');
+ return rows.filter(r=>validId(r.service_id)).map(r=>({id:r.service_id,name:r.name,category:r.category,desc:r.description,price:r.unit_amount===null?'Sesuai Request':'Rp'+r.unit_amount.toLocaleString('id-ID'),unit_amount:r.unit_amount,base_unit_amount:r.unit_amount,enabled:true,registry_product:true,revision:r.revision}));
+}
+export async function registryProductApi({db,user,m,readBody,r,stamp}){
+ if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
+ if(!await registryReady(db))return res(503,{error:'Registry produk belum siap.'});
+ if(m==='GET')return ownerProducts(db,user);
+ if(m!=='POST')return res(405,{error:'Metode tidak diizinkan.'});
+ const b=await readBody(r);if(!b||Object.keys(b).some(k=>!['action','product'].includes(k)))return res(400,{error:'Permintaan tidak valid.'});
+ if(b.action==='publish'||b.action==='edit'){
+  const row=await db.prepare('SELECT kind,unit_amount,state,revision FROM catalog_product_registry WHERE service_id=?').bind(b.product?.service_id??'').first();
+  const amount=b.action==='edit'?b.product?.unit_amount:row?.unit_amount;
+  if(row?.kind==='other'&&(b.action==='publish'||row.state==='active')&&Number.isSafeInteger(amount)&&amount<10000)return res(409,{error:'Invoice non-joki di bawah Rp10.000 masih membutuhkan migrasi.'});
+ }
+ return mutateProduct(db,user,b.action,b.product,stamp);
+}

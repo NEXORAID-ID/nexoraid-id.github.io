@@ -9,7 +9,7 @@ export function mergeLiveCatalog(baseline,response){
  const known=new Set(baseline.map(s=>s.id)),childrenByParent=new Map();
  for(const item of baseline){if(!item.parent_id)continue;const list=childrenByParent.get(item.parent_id)||[];list.push(item);childrenByParent.set(item.parent_id,list);}
  if(byId.size!==response.services.length)throw Error('Duplicate catalogue service');
- return baseline.flatMap(s=>{
+ const staticItems=baseline.flatMap(s=>{
   const live=byId.get(s.id);
   const parent=catalogParentId(s);
   if(!live||live.enabled!==true||parent&&known.has(parent)&&byId.get(parent)?.enabled!==true)return [];
@@ -45,6 +45,9 @@ export function mergeLiveCatalog(baseline,response){
   if(live.price===s.price)return [{...s,...policy}];
   return [{...s,...policy,price:live.price,details:[['Harga portal saat ini',live.price],...s.details.filter(([k,v])=>!/Rp\s*[\d.]/i.test(String(k)+' '+String(v)))]}];
  });
+ const custom=response.services.filter(s=>s.registry_product===true&&!known.has(s.id));
+ for(const s of custom){if(s.enabled!==true||typeof s.id!=='string'||!/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.id)||s.id.length>100||!['gaming','software','mobile','accounts'].includes(s.category)||typeof s.name!=='string'||s.name.length>120||typeof s.desc!=='string'||s.desc.length>2000||typeof s.price!=='string'||s.price.length>100||!(s.unit_amount===null||Number.isSafeInteger(s.unit_amount)&&s.unit_amount>0)||s.unit_amount!==fixedPriceValue(s.price))throw Error('Invalid registry product');}
+ return staticItems.concat(custom.map(s=>({id:s.id,name:s.name,category:s.category,desc:s.desc,price:s.price,base_unit_amount:s.unit_amount,unit_amount:s.unit_amount,details:[],badge:'',registry_product:true})));
 }
 export async function getLiveCatalog(baseline,location,fetcher=fetch,timeoutMs=3500){
  const hosts=['nexoraid-v4.nexoraid.workers.dev','nexoraid-id.github.io'];

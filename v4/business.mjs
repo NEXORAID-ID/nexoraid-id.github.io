@@ -2,6 +2,7 @@ import {reconciliationPeriod,sellerFinancialReconciliation} from './seller-finan
 import {sellerTransferEnabled} from './seller-transfer-simulation.mjs';
 import {sellerManualPayoutEnabled,sellerManualPayoutReady} from './seller-payout-manual.mjs';
 import {services} from '../services-data.js';
+import {registryEnabled,registryReady,registryServices,registryProductApi} from './candidates/catalog-product-registry.mjs';
 import {sellerRatesEnabled,sellerRatesReady,ownerSellerRates,validateSellerRate,sellerRateStatement} from './seller-rates.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,ownerCatalogImage} from './catalog-product-images.mjs';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
@@ -29,7 +30,7 @@ export function applyOverride(s,row,at=now(),quantity=1){
  const price=n===null?null:Math.max(1,Math.floor(n*(100-pct)/100));
  return {...s,price:price===null?s.price:'Rp'+price.toLocaleString('id-ID'),unit_amount:price,base_unit_amount:n,enabled:row?.enabled!==0,promo_percent:pct,policy:{configured:scheduled,warranty_days:row?.warranty_days??null,warranty_terms:row?.warranty_terms??null,promo}};
 }
-export async function memberCatalog(db,includeDisabled=false,finiteInventory=false,imageRevisions=new Map()){
+export async function memberCatalog(db,includeDisabled=false,finiteInventory=false,imageRevisions=new Map(),registry=false){
  const at=now();
  // Independent read-only catalog inputs share a deadline, not a serial network chain.
  const [rows,stock,finite]=await Promise.all([
@@ -43,7 +44,7 @@ export async function memberCatalog(db,includeDisabled=false,finiteInventory=fal
  const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';if(finite.has(s.id)){live.stock_managed=true;live.availability=finite.get(s.id);}return live;});
  const families=new Map();for(const child of effective){const parent=catalogParentId(child);if(parent){const list=families.get(parent)||[];list.push(child);families.set(parent,list);}}
  for(const s of effective){const children=families.get(s.id)||[];if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.orderable!==false&&v.unit_amount!==null&&!['sold_out','unconfigured'].includes(v.availability)).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
- return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})}));
+ return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})})).concat(registry?(await registryServices(db)).map(s=>({...s,subcategory:catalogSubcategory(s)})):[]);
 }
 export function validatePolicy(b){
  if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false))return null;
@@ -138,7 +139,7 @@ async function notificationScope(user,exclusive,env){
 function notificationLabel(action){return (action.startsWith('order:completed_by_ticket_delete:')||action.startsWith('order:done:discord:'))?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
- if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map()),...(owner?{inventory_enabled:enabled,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
+ if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map(),registry),...(owner?{inventory_enabled:enabled,registry_enabled:registry,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
  if(p==='/api/business/notifications'&&get){
   const {scope,args}=await notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true',env);
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
@@ -160,6 +161,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
+ if(p==='/api/business/products'){if(!registryEnabled(env))return err('Registry produk belum diaktifkan.',503);const result=await registryProductApi({db,user,m,readBody,r,stamp:t});return json(result.body,result.status);}
  if(p==='/api/business/seller-rates'&&(get||post)){
   if(!sellerRatesEnabled(env)||!await sellerRatesReady(db))return err('Pengaturan komisi Seller belum diaktifkan.',503);
   if(get)return json(await ownerSellerRates(db));
