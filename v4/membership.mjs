@@ -41,7 +41,7 @@ export async function oauthGuildMember(id,token,request=fetch,timeoutMs=8000){
 }
 export function explicitOwner(id,env){return validId(id)&&(id===ADDITIONAL_OWNER_ID||validId(env?.OWNER_DISCORD_ID)&&id===env.OWNER_DISCORD_ID);}
 export function discordOwnerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(OWNER_ROLE_ID);}
-export function discordWorkerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(WORKER)&&!membership.roles.includes(MANAGEMENT)&&!discordOwnerRole(membership);}
+export function discordWorkerRole(membership){return membership?.status===200&&Array.isArray(membership.roles)&&membership.roles.includes(WORKER)&&!discordOwnerRole(membership);}
 export function workerRoleSyncStatements(db,id,verified,t,persistent=false){
  // D1 remains the source of effective permissions. Explicit management and
  // seller grants remain owner-controlled. The worker transition and audit
