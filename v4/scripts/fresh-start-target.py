@@ -120,6 +120,8 @@ def validate_source(query,source,expected,migrations,confirm_queue,real=False,st
     report=counts(query,found-bundle.TRANSIENT)
     if any(report.get(t,0) for t in bundle.SELLER_REVIEW):
         raise ValueError("Seller records require separate preservation and reconciliation")
+    if any(report.get(t,0) for t in bundle.CATALOG_REVIEW):
+        raise ValueError("Catalog and rental records require separate preservation and reconciliation")
     for t,n in report.items():
         before=bundle.count(source,t) if t in source_found else 0
         if n!=before:

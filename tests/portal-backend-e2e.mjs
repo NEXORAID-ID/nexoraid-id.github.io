@@ -90,7 +90,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
   assert.equal(await p.locator('[data-view="finance"]').isVisible(),['owner','worker'].includes(role));
  }
  // Enable the isolated candidate explicitly for real browser upload and removal.
- db.exec(await readFile(new URL('../v4/candidates/catalog-product-images.sql',import.meta.url),'utf8'));
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM catalog_product_images").get().n,0);
  env.CATALOG_IMAGES_ENABLED='true';
  {
   const op=pages.owner,sku='optiwindows',png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');

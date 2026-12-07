@@ -107,6 +107,8 @@ def compare(source_q,dest_q,e,migrations,expected):
     dc=target.counts(dest_q,expected)
     if any(sc.get(t,0) for t in bundle.SELLER_REVIEW):
         raise ValueError("Seller records require separate preservation and reconciliation")
+    if any(sc.get(t,0) for t in bundle.CATALOG_REVIEW):
+        raise ValueError("Catalog and rental records require separate preservation and reconciliation")
     real=e.get("confirmed_archive") is True
     allowed=set(bundle.CONFIG)|({"cash_opening"} if real else set())
     if sc!=e.get("source_counts") or dc!=e.get("target_counts") or any(dc[t] for t in expected-allowed):

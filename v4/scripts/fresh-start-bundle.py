@@ -22,11 +22,12 @@ REVIEW = {"audit_events", "payout_requests", "operating_expenses", "supplier_mov
 
 # Seller configuration and financial rows must not be silently discarded by a reset.
 SELLER_REVIEW = set(["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"])
-REVIEW |= SELLER_REVIEW
+CATALOG_REVIEW = {"catalog_product_registry", "catalog_inventory", "catalog_product_images", "rental_on_demand_policy", "rental_on_demand_orders"}
+REVIEW |= SELLER_REVIEW | CATALOG_REVIEW
 SELLER_MIGRATION = "0029_seller_finance.sql"
 
 def missing_tables(history):
-    introduced = [("0025_direct_checkout.sql", {"checkout_fee_charges"}), ("0026_customer_cart_drafts.sql", {"customer_cart_drafts"}), ("0027_worker_handoffs.sql", {"order_worker_handoffs"}), (SELLER_MIGRATION, SELLER_REVIEW)]
+    introduced = [("0025_direct_checkout.sql", {"checkout_fee_charges"}), ("0026_customer_cart_drafts.sql", {"customer_cart_drafts"}), ("0027_worker_handoffs.sql", {"order_worker_handoffs"}), (SELLER_MIGRATION, SELLER_REVIEW), ("0030_owner_catalog_operations.sql", CATALOG_REVIEW)]
     return set().union(*(t for n,t in introduced if n not in history))
 
 def tables(db):
@@ -65,11 +66,14 @@ def config_bundle(source_sql, *, confirm_trial, discard_trial_audit, archive_app
         checked(source)
         expected = set(CONFIG) | TRANSIENT | ORDERS | REVIEW
         found = tables(source)
-        base = expected - SELLER_REVIEW
-        if tables(target) != expected or found not in (expected, base, base - {"order_worker_handoffs"}, base - {"order_worker_handoffs", "customer_cart_drafts"}, base - {"order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges"}):
+        base29 = expected - CATALOG_REVIEW
+        base = base29 - SELLER_REVIEW
+        if tables(target) != expected or found not in (expected, base29, base, base - {"order_worker_handoffs"}, base - {"order_worker_handoffs", "customer_cart_drafts"}, base - {"order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges"}):
             raise ValueError("Unclassified schema")
         if any(count(source,t) for t in SELLER_REVIEW & found):
             raise ValueError("Seller records require separate preservation and reconciliation")
+        if any(count(source,t) for t in CATALOG_REVIEW & found):
+            raise ValueError("Catalog and rental records require separate preservation and reconciliation")
         stale=archive_approval.get("stale_status") if real else None
         if stale is None and source.execute("SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')").fetchone()[0]:
             raise ValueError("Active orders require resolution")
