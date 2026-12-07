@@ -13,7 +13,7 @@ test('heist detail uses active exact SKU prices and removes disabled login optio
 test('live catalog never displays orphan heist children if known parent is absent',()=>{assert.deepEqual(mergeLiveCatalog(family,{catalog_revision:1,services:family.slice(1).map(s=>({...s,enabled:true}))}),[]);});
 test('guarded checkout SQL rolls back entire fixture transaction when parent is disabled',()=>{
  const source=readFileSync(new URL('../v4/customer.mjs',import.meta.url),'utf8');
- const sql=source.split('INSERT INTO orders(id,')[1].split('`)')[0];
+ const statements=[...source.matchAll(/INSERT INTO orders\(id,([\s\S]*?)`\)/g)].map(m=>m[1]);const sql=statements.find(q=>q.includes('FROM (SELECT CASE WHEN COALESCE(c.amount,base.amount)'));assert.ok(sql,'static variant checkout statement must exist');
  const db=new DatabaseSync(':memory:');
  try{
  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE orders(id TEXT PRIMARY KEY,customer_id TEXT,service_id TEXT,quantity INTEGER,catalog_price TEXT,estimate INTEGER,created_at INTEGER,updated_at INTEGER); CREATE TABLE catalog_overrides(service_id TEXT PRIMARY KEY,amount INTEGER,enabled INTEGER,promo_percent INTEGER); CREATE TABLE service_policies(service_id TEXT PRIMARY KEY,promo_start INTEGER,promo_end INTEGER,promo_min_quantity INTEGER,promo_percent INTEGER); CREATE TABLE checkout_groups(id TEXT PRIMARY KEY); CREATE TABLE checkout_items(checkout_id TEXT NOT NULL REFERENCES checkout_groups(id),order_id TEXT NOT NULL UNIQUE REFERENCES orders(id),PRIMARY KEY(checkout_id,order_id));');
