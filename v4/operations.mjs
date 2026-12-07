@@ -1,4 +1,5 @@
 import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
+import {ownerOrderPayments} from './financial-report.mjs';
 import {handoffOrder} from './worker-handoff.mjs';
 import {explicitOwner,guildMembership,discordOwnerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
@@ -58,7 +59,7 @@ export async function dashboardSummary(db,user,exclusive=false){
  const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const row of counts)totals[row.status]=row.count;
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
  if(user.role==='seller')result.seller=await sellerOverview(db,user);
- if(user.role==='owner')result.attention=await ownerAttention(db);
+ if(user.role==='owner'){[result.attention,result.payments]=await Promise.all([ownerAttention(db),ownerOrderPayments(db)]);}
  else result.activity=await dashboardActivity(db,user);
  if(user.role==='owner'||user.role==='worker'||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
   const worker=user.role!=='owner';
@@ -103,7 +104,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const where=worker?'worker_id=? AND order_id>?':'order_id>?';
   const columns=worker?'order_id,kind,worker_share,created_at':'order_id,worker_id,kind,gross,worker_share,owner_share,created_at';
   const rows=(await db.prepare('SELECT '+columns+' FROM all_order_settlements WHERE '+where+' ORDER BY order_id LIMIT 51').bind(...(worker?[user.id,before]:[before])).all()).results;
-  const settlements=rows.slice(0,50);return json({settlements,next:rows.length>50?settlements.at(-1).order_id:null});
+  const settlements=rows.slice(0,50);const payments=worker?{}:{payments:await ownerOrderPayments(db),settlement:await db.prepare('SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').first()};return json({settlements,next:rows.length>50?settlements.at(-1).order_id:null,...payments});
  }
  const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})(?:\/(quote|payment|evidence|assign|cancel|seller-fee|cost-basis|finance|assignable|handoff|archive))?$/);
  if(!match||!uuid.test(match[1]))return null;

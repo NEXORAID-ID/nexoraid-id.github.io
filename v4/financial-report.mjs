@@ -22,3 +22,10 @@ export async function financialReport(db,{start,end,annual=false}){
  const cash_month=cash_daily.reduce((a,d)=>({incoming:a.incoming+d.incoming,outgoing:a.outgoing+d.outgoing,net:a.net+d.net,movement_count:a.movement_count+d.movement_count}),{incoming:0,outgoing:0,net:0,movement_count:0});
  return {...totals,recorded_margin:totals.owner_share-totals.expenses-totals.completed_refund_cost,daily,cash_daily,cash_month};
 }
+
+// Owner-only all-time receipt totals. Actual verified money is not settlement or profit.
+export async function ownerOrderPayments(db){
+ return db.prepare(`WITH movement AS (SELECT COALESCE(SUM(CASE WHEN kind='payment' THEN delta ELSE 0 END),0) AS received,COALESCE(SUM(CASE WHEN kind='refund' THEN -delta ELSE 0 END),0) AS refunded FROM cash_order_movements),
+ active AS (SELECT COUNT(CASE WHEN p.received>0 THEN 1 END) AS active_received_orders,COALESCE(SUM(MAX(0,p.received-p.excess_returned-p.partial_returned)),0) AS active_received FROM order_payment_totals p JOIN orders o ON o.id=p.order_id WHERE o.status IN ('requested','claimed','confirmed','processing'))
+ SELECT movement.*,received-refunded AS net_received,active.* FROM movement CROSS JOIN active`).first();
+}
