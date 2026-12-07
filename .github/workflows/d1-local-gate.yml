@@ -94,8 +94,9 @@ jobs:
           for mode in simulation manual; do (
           scratch="$(mktemp -d)"
           config=v4/.generated/checkout-fixture-$mode.json
-          port=8791; expected=206; payout=seller-payout-transfer
-          if [ "$mode" = manual ]; then port=8792; expected=212; payout=seller-payout-manual; fi
+           # Three additional assertions check stale Discord quote rejection and zero order/outbox writes.
+          port=8791; expected=209; payout=seller-payout-transfer
+          if [ "$mode" = manual ]; then port=8792; expected=215; payout=seller-payout-manual; fi
           trap 'rm -rf "$scratch" "v4/.generated/schema28-$mode"; rm -f "$config"' EXIT
           node --input-type=module -e 'import fs from "node:fs";const c=JSON.parse(fs.readFileSync("v4/.generated/wrangler.json"));c.name="nexoraid-checkout-fixture";c.main="../../tests/d1-checkout-runtime.mjs";delete c.assets;delete c.secrets;fs.writeFileSync(process.argv[1],JSON.stringify(c));' "$config"
           if [ "$mode" = simulation ]; then
