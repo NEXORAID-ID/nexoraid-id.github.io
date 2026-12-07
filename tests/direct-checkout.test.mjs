@@ -315,6 +315,12 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(owner,transferRoute,{...sim,intent_id:thirdIntent,reference:'fixture-zero-transfer'})).status,409);
   assert.equal((await call(seller,'seller/ledger',{order_id:id3,confirmed:true})).status,409);
   assert.equal((await dispatch()).assigned,true);assert.ok([a,b].includes(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(queued.id).assigned_to));
+  // Fixed-price digital products now use the same direct checkout and fee.
+  const priced=await call(c2,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'fixed-digital-checkout-001'});
+  assert.equal(priced.status,201);const fixed=(await priced.json()).order;
+  assert.equal(fixed.invoice_amount,14500);assert.equal(fixed.direct_checkout,1);assert.equal(fixed.service_fee,500);
+  assert.equal((await call(c2,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'fixed-digital-checkout-001'})).status,200);
+  assert.equal((await call(c2,'orders/'+fixed.id+'/cancel',{})).status,200);
   // Request-only supplier products must not create a payable automatic invoice.
   const preorder=await call(c2,'orders',{service_id:'digital-mlbb-fluorite',quantity:1,request_id:'supplier-preorder-001'});
   assert.equal(preorder.status,201);
