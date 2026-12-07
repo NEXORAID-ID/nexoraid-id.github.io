@@ -315,8 +315,8 @@ test('direct checkout creates immutable invoice, screenshot claim and owner-only
   assert.equal((await call(owner,transferRoute,{...sim,intent_id:thirdIntent,reference:'fixture-zero-transfer'})).status,409);
   assert.equal((await call(seller,'seller/ledger',{order_id:id3,confirmed:true})).status,409);
   assert.equal((await dispatch()).assigned,true);assert.ok([a,b].includes(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(queued.id).assigned_to));
-  // On-demand supplier products must not create a payable automatic invoice.
-  const preorder=await call(c2,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'supplier-preorder-001'});
+  // Request-only supplier products must not create a payable automatic invoice.
+  const preorder=await call(c2,'orders',{service_id:'digital-mlbb-fluorite',quantity:1,request_id:'supplier-preorder-001'});
   assert.equal(preorder.status,201);
   const pre=(await preorder.json()).order;
   assert.equal(pre.invoice_amount,null);assert.equal(pre.direct_checkout,0);assert.equal(pre.service_fee,500);
