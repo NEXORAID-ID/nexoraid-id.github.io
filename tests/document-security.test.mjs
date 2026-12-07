@@ -59,6 +59,7 @@ test('anonymous portal renders login immediately without DB or upstream; cookie 
  const env={PUBLIC_ORIGIN:origin,DISCORD_CLIENT_ID:'fixture',DISCORD_CLIENT_SECRET:'fixture',DB:{prepare(){throw Error('no DB access');}},ASSETS:{fetch:async r=>new Response(r.method==='HEAD'?null:html,{headers:{'content-type':'text/html','cache-control':'max-age=60'}})}};
  const fast=await worker.fetch(new Request(origin+'/portal.html?login_error=invalid_state'),env);
  assert.equal(fast.headers.get('cache-control'),'no-store');const body=await fast.text();assert.match(body,/data-guest-ready="true"/);assert.match(body,/portal-guest\.mjs/);assert.doesNotMatch(body,/src="\/portal\.mjs"/);assert.doesNotMatch(body,/Memeriksa sesi akun|auth\/login" hidden/);
+ const checkout=await worker.fetch(new Request(origin+'/portal.html?view=shop&from=basket'),env);assert.match(await checkout.text(),/auth\/login" hidden/);
  const existing=await worker.fetch(new Request(origin+'/portal.html',{headers:{cookie:'nexo_session='+'a'.repeat(72)}}),env);assert.doesNotMatch(await existing.text(),/data-guest-ready/);
  const maintenance=await worker.fetch(new Request(origin+'/portal.html'),{...env,MAINTENANCE_MODE:'true'});assert.equal(maintenance.status,303);assert.equal(maintenance.headers.get('location'),'/login.html');
 });

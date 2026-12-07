@@ -18,6 +18,8 @@ if(status){
  status.textContent=handoffError||(error?(Object.hasOwn(loginMessages,error)?loginMessages[error]:'Login gagal. Coba lagi.'):'Masuk untuk mengakses dashboard.');
 }
 if(error)history.replaceState(null,'',location.pathname+location.hash);
+// Store storefront handoff before enabling OAuth navigation for checkout/deep links.
+const login=document.getElementById('login');if(login)login.hidden=false;
 if(window.isSecureContext&&'serviceWorker' in navigator){
  navigator.serviceWorker.register('/portal-sw.js',{scope:'/portal.html'}).catch(()=>{});
  const install=document.getElementById('installPortal');let pending;
