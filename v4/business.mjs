@@ -92,15 +92,36 @@ export async function rateLimit(db,id,t=now()){
  if(t%60<3)await db.prepare('DELETE FROM api_rate_limits WHERE bucket<?').bind(bucket-120).run();
  return Boolean(x.meta.changes);
 }
+// Notification allowlist: audit events remain complete in the Owner audit view.
+const notificationLabels={
+ 'order:create':'Pesanan baru','claim':'Pesanan diambil','order:assign':'Penjoki ditugaskan','order:auto_assign':'Penjoki ditugaskan','order:handoff':'Penugasan dialihkan',
+ 'invoice:quote':'Tagihan tersedia','invoice:auto_quote':'Tagihan tersedia','invoice:direct_checkout':'Tagihan tersedia','invoice:quote_supplier_confirmed':'Tagihan tersedia','invoice:quote_owner_confirmed':'Tagihan tersedia',
+ 'payment:claim':'Bukti pembayaran masuk','payment:claim_rejected':'Pembayaran perlu diperiksa ulang','payment:verified':'Pembayaran terverifikasi','work:evidence':'Hasil pengerjaan dikirim',
+ 'status:claimed':'Pesanan diterima','status:confirmed':'Pesanan dikonfirmasi','status:processing':'Pesanan dikerjakan','status:completed':'Pesanan selesai','status:cancelled':'Pesanan dibatalkan','order:customer_cancel':'Pesanan dibatalkan',
+ 'refund:record':'Pengembalian dana tercatat','refund:completed':'Pengembalian dana tercatat','ticket:link':'Tiket tersedia',
+ 'support:open':'Permintaan bantuan baru','support:resolve':'Bantuan ditangani','support:escalate':'Bantuan perlu perhatian Owner',
+ 'payout:request':'Permintaan pencairan','payout:approved':'Pencairan disetujui','payout:paid':'Pencairan dibayar','payout:rejected':'Pencairan ditolak',
+ 'seller:program_granted':'Program Seller diaktifkan','seller:program_revoked':'Program Seller dinonaktifkan'
+};
+const buyerEvents=['order:create','invoice:quote','invoice:auto_quote','invoice:direct_checkout','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','payment:claim','payment:claim_rejected','payment:verified','status:claimed','status:confirmed','status:processing','status:completed','status:cancelled','order:customer_cancel','refund:record','refund:completed','ticket:link','support:open','support:resolve'];
+const operationalEvents=['claim','order:assign','order:auto_assign','order:handoff','work:evidence'];
+const payoutEvents=['payout:request','payout:approved','payout:paid','payout:rejected'];
+const programEvents=['seller:program_granted','seller:program_revoked'];
 function notificationScope(user,exclusive){
- const staff=['owner','management'].includes(user.role),owner=user.role==='owner';
-  const roleScope=staff?"(a.target_id IN (SELECT id FROM orders) OR a.target_id IN (SELECT id FROM support_cases))":user.role==='worker'?"(a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(exclusive?"":" OR status='requested'")+") OR a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))":"(a.target_id IN (SELECT id FROM orders WHERE customer_id=?) OR a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?))";
-  // A former assignee receives only the handoff event, not subsequent order activity.
-  const outgoing=user.role==='worker'?" OR (a.action='order:handoff' AND EXISTS(SELECT 1 FROM order_worker_handoffs h WHERE h.order_id=a.target_id AND h.created_at=a.created_at AND h.actor_id=a.actor_id AND h.from_worker=?))":"";
-  const scope='('+roleScope+outgoing+')'+(staff?'':" AND a.action<>'support:escalate'")+(owner?'':" AND a.action NOT LIKE 'payment:proof_consumed:%' AND a.action NOT LIKE 'finance:%'");
-  const args=staff?[]:user.role==='worker'?[user.id,user.id,user.id,user.id,user.id]:[user.id,user.id];
- return {scope,args};
+ const staff=['owner','management'].includes(user.role),owner=user.role==='owner',worker=user.role==='worker';
+ const orderScope=staff?"a.target_id IN (SELECT id FROM orders)":worker?"a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(exclusive?"":" OR status='requested'")+")":"a.target_id IN (SELECT id FROM orders WHERE customer_id=?)";
+ const orderEvents=[...buyerEvents.filter(a=>!a.startsWith('support:')),...(staff||worker?operationalEvents:[])];
+ const inEvents=list=>"a.action IN ("+list.map(()=>'?').join(',')+")";
+ const parts=["("+orderScope+" AND ("+inEvents(orderEvents)+" OR a.action LIKE 'order:completed_by_ticket_delete:%'))"];
+ const args=[...(staff?[]:worker?[user.id,user.id]:[user.id]),...orderEvents];
+ const supportEvents=['support:open','support:resolve',...(staff?['support:escalate']:[])];
+ parts.push("("+ (staff?"a.target_id IN (SELECT id FROM support_cases)":"a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?)")+" AND "+inEvents(supportEvents)+")");args.push(...(staff?[]:[user.id]),...supportEvents);
+ if(worker){parts.push("(a.action='order:handoff' AND EXISTS(SELECT 1 FROM order_worker_handoffs h WHERE h.order_id=a.target_id AND h.created_at=a.created_at AND h.actor_id=a.actor_id AND h.from_worker=?))");args.push(user.id);}
+ if(owner||worker||user.finance_access){parts.push("("+ (owner?"a.target_id IN (SELECT id FROM payout_requests)":"a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?)")+" AND "+inEvents(payoutEvents)+")");args.push(...(owner?[]:[user.id]),...payoutEvents);}
+ if(!staff){parts.push("(a.target_id=? AND "+inEvents(programEvents)+")");args.push(user.id,...programEvents);}
+ return {scope:'('+parts.join(' OR ')+')',args};
 }
+function notificationLabel(action){return action.startsWith('order:completed_by_ticket_delete:')?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
  if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map()),...(owner?{inventory_enabled:enabled,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
@@ -108,10 +129,13 @@ export async function business({p,m,url,user,env,readBody,r}){
   const {scope,args}=notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true');
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
   const seen=last?.last_id??0;
-  const rows=(await db.prepare('SELECT a.id,a.action,a.target_id,a.created_at FROM audit_events a WHERE '+scope+' ORDER BY a.id DESC LIMIT 50').bind(...args).all()).results;
-  const unread=(await db.prepare('SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first()).n;
-  const overdue=staff||user.role==='worker'?(await db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first()).n:0;
-  return json({items:rows,unread,latest:rows[0]?.id??seen,overdue});
+  const summaryOnly=url.searchParams.get('summary')==='1';
+  const [rows,count,deadline]=await Promise.all([
+   summaryOnly?[]:db.prepare('SELECT a.id,a.action,a.target_id,a.created_at FROM audit_events a WHERE '+scope+' ORDER BY a.id DESC LIMIT 20').bind(...args).all().then(x=>x.results),
+   db.prepare('SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first(),
+   staff||user.role==='worker'?db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first():{n:0}
+  ]);
+  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen})),unread:count.n,latest:rows[0]?.id??seen,overdue:deadline.n});
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');

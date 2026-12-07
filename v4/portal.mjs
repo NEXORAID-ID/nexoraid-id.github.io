@@ -309,8 +309,26 @@ async function businessView(){return (await import('./portal-business.mjs')).ren
 const rentalLabel=s=>s?.availability==='sold_out'?'Stok habis':s?.availability==='unconfigured'?'Stok belum dikonfirmasi':s?.availability==='available'?'Stok tersedia saat diperiksa':'';
 const rentalBlocked=s=>['sold_out','unconfigured'].includes(s?.availability);
 async function refreshCatalog(){const data=await api('business/catalog');catalog=data.services;catalogById=new Map(catalog.map(s=>[s.id,s]));const select=$('service'),selected=select.value;select.replaceChildren();for(const s of catalog.filter(s=>s.orderable!==false)){const o=node('option',s.name+' — '+s.price+(rentalLabel(s)?' · '+rentalLabel(s):''));o.value=s.id;o.disabled=rentalBlocked(s);select.append(o);}if(catalog.some(s=>s.id===selected&&s.orderable!==false&&!rentalBlocked(s)))select.value=selected;}
-let notificationBusy=null;
-async function notifications(render=false){if(!notificationBusy)notificationBusy=api('business/notifications').finally(()=>{notificationBusy=null;});const host=$('notificationBody');if(render&&!host.children.length)loading(host);try{const d=await notificationBusy;$('notificationCount').textContent=d.unread||d.overdue?String(d.unread+(d.overdue||0)):'';if(render){finishLoading(host);host.replaceChildren();if(d.overdue)host.append(pn(d.overdue+' order lewat tenggat','overdue'));if(!d.items.length)host.append(pn('Belum ada aktivitas.'));for(const x of d.items){const a=an();a.append(sn(eventLabel(x.action)),smn(new Date(x.created_at*1000).toLocaleString('id-ID')+' · '+x.target_id));host.append(a);}button(host,'Tandai sudah dibaca',async()=>{await api('business/notifications/read',{last_id:d.latest});await notifications(true);});}}catch(e){if(render&&!sessionInvalid)showLoadError(host,()=>notifications(true).catch(e=>status(e.message,true)));throw e;}}
+let notificationBusy=null,notificationSummaryBusy=null,notificationSnapshot='';
+async function notifications(render=false){
+ const host=$('notificationBody');
+ if(render&&!host.children.length)loading(host);
+ try{
+  let d;
+  if(render){if(!notificationBusy)notificationBusy=api('business/notifications').finally(()=>notificationBusy=null);d=await notificationBusy;}
+  else{if(!notificationSummaryBusy)notificationSummaryBusy=api('business/notifications?summary=1').finally(()=>notificationSummaryBusy=null);d=await notificationSummaryBusy;}
+  if(sessionInvalid)return;
+  $('notificationCount').textContent=d.unread?d.unread>99?'99+':String(d.unread):'';
+  if(!render||$('notificationsView').hidden)return;
+  finishLoading(host);const snapshot=JSON.stringify(d);if(snapshot===notificationSnapshot&&host.querySelector('.notification-list'))return;notificationSnapshot=snapshot;
+  const list=node('div','','notification-list'),head=node('div','','notification-head');head.append(pn(d.unread?d.unread+' belum dibaca':'Semua sudah dibaca'));
+  button(head,'Tandai semua dibaca',async()=>{await api('business/notifications/read',{last_id:d.latest});notificationSnapshot='';await notifications(true);}).disabled=!d.unread;
+  host.replaceChildren(head,list);
+  if(d.overdue)list.append(pn(d.overdue+' pesanan lewat tenggat','overdue'));
+  if(!d.items.length)list.append(pn('Belum ada notifikasi.','empty'));
+  for(const x of d.items){const row=node('div','','notification-row'+(x.unread?' unread':''));row.append(sn(x.label||'Pembaruan pesanan'),smn(new Date(x.created_at*1000).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB'+(x.unread?' · Baru':'')));list.append(row);}
+ }catch(e){if(render&&!sessionInvalid)showLoadError(host,()=>notifications(true).catch(e=>status(e.message,true)));throw e;}
+}
 async function accountView(){const host=$('accountBody');const data=await viewData(host,()=>api('customer/sessions'),()=>accountView());host.append(pn(user.display_name+' · '+roles[user.role]),smn('Discord ID: '+user.id));if(['customer','seller'].includes(user.role)){const enrollment=an();enrollment.append(hn('Status Join Seller'));button(enrollment,'Periksa pendaftaran',async()=>{const d=await api('seller/enrollment');if(sessionInvalid||!enrollment.isConnected)return;enrollment.replaceChildren(hn('Status Join Seller'),pn(d.role==='seller'?'Role seller aktif.':'Role seller belum aktif; penetapan oleh Owner.'));if(d.enrollment){enrollment.append(pn((statuses[d.enrollment.status]||d.enrollment.status)+' · '+(d.enrollment.payment_state==='paid'?'Lunas':'Belum lunas')));button(enrollment,'Detail order',()=>detail(d.enrollment.order_id));}else enrollment.append(pn('Belum ada order Join Seller.'));});host.append(enrollment);}if(user.seller_program_enabled&&['seller','worker'].includes(user.role))(await import('./portal-seller-review.mjs')).renderSellerAccount({host,user,an,hn,pn,smn,button,api,money,statuses,sessionInvalid:()=>sessionInvalid});button(host,'Keluar dari semua perangkat',async()=>{if(confirm('Akhiri semua sesi NEXORAID?')){await api('auth/logout-all',{});location.reload();}});host.append(hn('Sesi perangkat'));if(!data.sessions.length)host.append(pn('Tidak ada sesi perangkat.','empty'));for(const s of data.sessions){const a=an();a.append(sn(s.device+(s.current?' · Sesi ini':'')),pn('Berlaku sampai '+new Date(s.expires_at*1000).toLocaleString('id-ID')));if(!s.current)button(a,'Cabut sesi',async()=>{await api('customer/sessions/revoke',{id:s.public_id});await accountView();});host.append(a);}}
 function renderCollaboration(host,o,data,buyerView=false){
 const id=o.id,owns=o.customer_id===user.id,assigned=!buyerView&&user.role==='worker'&&o.assigned_to===user.id,path='collaboration/orders/'+id+'/';

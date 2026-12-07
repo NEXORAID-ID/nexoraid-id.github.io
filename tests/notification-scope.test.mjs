@@ -14,7 +14,7 @@ test('exclusive notifications hide unassigned orders and overdue counts are scop
  const call=async(role,id,exclusive=true)=>(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:String(exclusive)}})).json();
  const worker=await call('worker','w');assert.deepEqual(worker.items.map(x=>x.target_id),['five','four','one']);assert.equal(worker.unread,3);assert.equal(worker.overdue,1);
  const legacy=await call('worker','w',false);assert.ok(legacy.items.some(x=>x.target_id==='three'));
- const staff=await call('owner','o');assert.equal(staff.items.length,5);assert.equal(staff.overdue,2);
+ const staff=await call('owner','o');assert.equal(staff.items.length,5);assert.equal(staff.overdue,2);assert.ok(staff.items.every(x=>x.label==='Pesanan baru'&&x.unread===true));
  const buyer=await call('customer','c');assert.equal(buyer.overdue,0);assert.ok(buyer.items.every(x=>x.target_id!=='four'));
  }finally{sql.close();}
 });
@@ -57,5 +57,19 @@ test('notification read cursor cannot advance through events invisible to the ac
  assert.equal((await (await call('customer','buyer')).json()).unread,1);
  assert.equal((await call('owner','owner','POST',{last_id:999})).status,200);
  assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='owner'").get().last_id,4);
+ }finally{sql.close();}
+});
+
+test('five roles only receive meaningful events; summary avoids item fetch; read cursor follows same allowlist',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT PRIMARY KEY,last_id INTEGER);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);INSERT INTO orders VALUES('a','c','w','processing'),('b','s',NULL,'requested');INSERT INTO payout_requests VALUES('pay','w');INSERT INTO audit_events VALUES(1,'order:create','a',1,'c'),(2,'finance:cost-basis','a',2,'o'),(3,'payment:proof_consumed:private','a',3,'o'),(4,'order:auto_assign','a',4,'o'),(5,'payment:verified','a',5,'o'),(6,'payout:approved','pay',6,'o'),(7,'seller:program_granted','s',7,'o'),(8,'order:completed_by_ticket_delete:internal','a',8,'o'),(9,'order:create','b',9,'s');");
+ let lists=0;const DB={prepare(q){return {bind(...args){return {async all(){lists++;return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null},async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}}}};
+ const call=(role,id,{summary=false,read}={})=>business({p:'/api/business/notifications'+(read===undefined?'':'/read'),m:read===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+(summary?'?summary=1':'')),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true'},readBody:async()=>({last_id:read})});
+ for(const [role,id,expected] of [['owner','o',[9,8,6,5,4,1]],['management','m',[9,8,5,4,1]],['worker','w',[8,6,5,4,1]],['customer','c',[8,5,1]],['seller','s',[9,7]]]){
+  const data=await (await call(role,id)).json();assert.deepEqual(data.items.map(x=>x.id),expected);assert.ok(data.items.every(x=>x.label&&!x.label.includes(':')));
+  const before=lists,brief=await (await call(role,id,{summary:true})).json();assert.equal(lists,before);assert.deepEqual(brief.items,[]);assert.equal(brief.unread,expected.length);
+ }
+ await call('customer','c',{read:999});assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='c'").get().last_id,8);
+ assert.equal((await (await call('customer','c')).json()).unread,0);
  }finally{sql.close();}
 });

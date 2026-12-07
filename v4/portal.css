@@ -61,3 +61,5 @@ body.session-expired>:not(#sessionExpired){display:none!important}
 @media(prefers-reduced-motion:reduce){.dashboard-mode *{scroll-behavior:auto!important}.loading-skeleton{animation:none}}
 
 .catalog-image-preview{max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain}
+
+.notification-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 12px}.notification-head p{margin:0;color:var(--muted)}.notification-list{display:grid;gap:0}.notification-row{display:grid;gap:4px;padding:12px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.notification-row.unread{border-inline-start:3px solid var(--accent);background:var(--panel)}.notification-row small{color:var(--muted)}
