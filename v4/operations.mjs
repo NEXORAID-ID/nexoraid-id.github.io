@@ -1,7 +1,7 @@
 import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
 import {ownerOrderPayments,ownerSettlementPage} from './financial-report.mjs';
 import {handoffOrder} from './worker-handoff.mjs';
-import {explicitOwner,guildMembership,discordOwnerRole} from './membership.mjs';
+import {explicitOwner,guildMembership,discordOwnerRole,discordWorkerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
 import {directCheckoutEnabled,directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
 import {manualClaimBlocked,exclusiveDispatch} from './worker-dispatch.mjs';
@@ -240,8 +240,8 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(!over)return err('Akses management diperlukan.',403);
   if(await manualClaimBlocked(db,id,env))return err('Order website hanya dibagikan otomatis; penjoki tidak dapat dipilih.',409);
   if(!validId(b.worker_id)||b.worker_id===order.customer_id||explicitOwner(b.worker_id,env))return err('Penjoki tidak valid.',400);
-  if(env.DISCORD_MEMBERSHIP_BOT_TOKEN){const m=await guildMembership(env,b.worker_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);if(m.status===503)return err('Role Discord penjoki belum terverifikasi.',503);if(discordOwnerRole(m))return err('Owner bukan penjoki.',400);}
-  // Override only before work starts, and never assign a management member.
+  if(env.DISCORD_MEMBERSHIP_BOT_TOKEN){const m=await guildMembership(env,b.worker_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);if(m.status===503)return err('Role Discord penjoki belum terverifikasi.',503);if(discordOwnerRole(m))return err('Owner bukan penjoki.',400);if(!discordWorkerRole(m))return err('Role Penjoki Discord tujuan belum terverifikasi.',403);}
+  // A dual-role worker is eligible; management-only, suspended and Owner are not.
   return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND customer_id<>? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(b.worker_id,t,id,b.worker_id,b.worker_id),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
  }
  if(action==='cancel'){
