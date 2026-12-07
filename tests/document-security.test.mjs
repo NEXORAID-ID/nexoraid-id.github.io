@@ -19,7 +19,8 @@ test('HTML responses deny embedding and preserve existing CSP and cache policy',
   assert.match(r.headers.get('content-security-policy'),/default-src 'self'/);
   assert.equal(r.headers.get('x-content-type-options'),'nosniff');
   assert.equal(r.headers.get('referrer-policy'),'no-referrer');
-  assert.equal(r.headers.get('cache-control'),'max-age=60');
+  // Login availability is rendered from live maintenance state, never cached.
+  assert.equal(r.headers.get('cache-control'),p==='/login.html'?'no-store':'max-age=60');
   assert.equal(await r.text(),p==='/'?'/index.html':p==='/not-found'?'/404.html':p);
  }
  const h=await worker.fetch(new Request(origin+'/portal.html',{method:'HEAD'}),{ASSETS});
