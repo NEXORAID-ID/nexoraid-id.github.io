@@ -61,7 +61,7 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(id2).status,'cancelled');
   assert.equal(totals(id2).partial_returned,50000);
   assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM order_settlements WHERE order_id=?').get(id2).n,0);
-  const response=await call(customer,'orders',{service_id:'digital-expressvpn-v-1',quantity:1,request_id:'preorder-payment-first-001'});
+  const response=await call(customer,'orders',{service_id:'digital-mlbb-fluorite',quantity:1,request_id:'preorder-payment-first-001'});
   assert.equal(response.status,201);const pre=(await response.json()).order;
   assert.equal(pre.invoice_amount,null);assert.equal(sql.prepare('SELECT assigned_to FROM orders WHERE id=?').get(pre.id).assigned_to,null);
   sql.prepare('INSERT INTO order_ticket_links VALUES(?,?,?,?,?,?)').run(pre.id,customer,guild,ch,'0001',time);
