@@ -159,7 +159,7 @@ async function handle(r,env){
   if(p==='/portal.html'&&['GET','HEAD'].includes(m)&&asset.ok&&!getCookie(r,'nexo_session')&&oauthReady(env)){
    const headers=new Headers(asset.headers);headers.set('cache-control','no-store');headers.delete('etag');headers.delete('content-length');
    if(m==='HEAD')return new Response(null,{status:asset.status,headers});
-   const html=(await asset.text()).replace('<body><main>','<body data-guest-ready="true"><main>').replace('Memeriksa sesi akun...','Masuk untuk mengakses dashboard.').replace('id="login" href="/api/auth/login" hidden','id="login" href="/api/auth/login"');
+   const html=(await asset.text()).replace('<body><main>','<body data-guest-ready="true"><main>').replace('Memeriksa sesi akun...','Masuk untuk mengakses dashboard.').replace('id="login" href="/api/auth/login" hidden','id="login" href="/api/auth/login"').replace('<script type="module" src="/portal.mjs"></script>','<script type="module" src="/portal-guest.mjs"></script>');
    return new Response(html,{status:asset.status,headers});
   }
   if(p==='/login.html'&&['GET','HEAD'].includes(m)&&asset.ok){
@@ -321,7 +321,7 @@ async function handle(r,env){
   const check=await guildMembership(env,user.id,env.DISCORD_MEMBERSHIP_FETCH||fetch);
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
  }
- if(p==='/api/me'&&m==='GET'){const earned=await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{}),...(sellerAttributionEnabled(env)?{seller_attribution_enabled:true}:{}),...(sellerCommissionReviewEnabled(env)?{seller_commission_review_enabled:true}:{}),...(sellerLedgerEnabled(env)?{seller_ledger_enabled:true}:{}),...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)?{seller_manual_payout_enabled:true}:{})}});}
+ if(p==='/api/me'&&m==='GET'){const earned=user.role==='owner'||user.role==='worker'?null:await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,finance_access:user.role==='owner'||user.role==='worker'||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{}),...(sellerAttributionEnabled(env)?{seller_attribution_enabled:true}:{}),...(sellerCommissionReviewEnabled(env)?{seller_commission_review_enabled:true}:{}),...(sellerLedgerEnabled(env)?{seller_ledger_enabled:true}:{}),...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)?{seller_manual_payout_enabled:true}:{})}});}
  if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));return response;}
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
  if(!bot&&p==='/api/team/seller-financial-reconciliation')return sellerReconciliation({p,m,url,user,env});
