@@ -16,7 +16,7 @@ export function mergeLiveCatalog(baseline,response){
   if(typeof live.price!=='string'||live.price.length>100)throw Error('Invalid live price');
   const policy=live.policy?{policy:live.policy,base_unit_amount:live.base_unit_amount}:{};
   if(rentalIds.has(s.id)||live.stock_managed===true)policy.availability=['available','sold_out','unconfigured'].includes(live.availability)?live.availability:'unconfigured';
-  if(live.stock_managed===true)policy.stock_managed=true;
+  if(live.stock_managed===true)policy.stock_managed=true;if(rentalIds.has(s.id)&&live.fulfillment_mode==='on_demand')policy.fulfillment_mode='on_demand';
   const imageRevision=catalogImageRevision(live.image_revision);if(imageRevision)policy.image_revision=imageRevision;
   // A blocked baseline remains informational even if a stale API exposes another price.
   if(s.orderable===false)return [{...s,...policy}];
@@ -47,7 +47,7 @@ export function mergeLiveCatalog(baseline,response){
  });
  const custom=response.services.filter(s=>s.registry_product===true&&!known.has(s.id));
  for(const s of custom){if(s.enabled!==true||typeof s.id!=='string'||!/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.id)||s.id.length>100||!['gaming','software','mobile','accounts'].includes(s.category)||typeof s.name!=='string'||s.name.length>120||typeof s.desc!=='string'||s.desc.length>2000||typeof s.price!=='string'||s.price.length>100||!(s.unit_amount===null||Number.isSafeInteger(s.unit_amount)&&s.unit_amount>0)||s.unit_amount!==fixedPriceValue(s.price))throw Error('Invalid registry product');}
- return staticItems.concat(custom.map(s=>({id:s.id,name:s.name,category:s.category,desc:s.desc,price:s.price,base_unit_amount:s.unit_amount,unit_amount:s.unit_amount,details:[],badge:'',registry_product:true})));
+ return staticItems.concat(custom.map(s=>({id:s.id,name:s.name,category:s.category,desc:s.desc,price:s.price,base_unit_amount:s.unit_amount,unit_amount:s.unit_amount,details:[],badge:'',registry_product:true,...(s.stock_managed===true?{stock_managed:true,availability:['available','sold_out','unconfigured'].includes(s.availability)?s.availability:'unconfigured'}:{}),...(catalogImageRevision(s.image_revision)?{image_revision:s.image_revision}:{})})));
 }
 export async function getLiveCatalog(baseline,location,fetcher=fetch,timeoutMs=3500){
  const hosts=['nexoraid-v4.nexoraid.workers.dev','nexoraid-id.github.io'];

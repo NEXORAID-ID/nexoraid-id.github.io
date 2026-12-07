@@ -140,7 +140,7 @@ setupMarketplaceAccount();
 const catalogue=await cataloguePromise;
 const services=catalogue.services;
 const baselineParents=new Set(baselineServices.map(s=>s.parent_id).filter(Boolean));
-const stockLabel=s=>s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
+const stockLabel=s=>s.fulfillment_mode==='on_demand'?'Tersedia untuk dipesan':s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
 // Normal pricing is explained in the relevant purchase content. Only show
 // a degraded-catalog warning on shopping pages, never on policy/help pages.
 if(catalogue.production&&!catalogue.live){

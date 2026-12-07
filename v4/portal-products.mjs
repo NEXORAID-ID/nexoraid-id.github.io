@@ -12,3 +12,9 @@ export async function renderProducts({host,api,fields,node,button,hn,pn,money,re
  if(p.state==='draft')button(card,'Terbitkan',transition('publish'));button(card,'Arsipkan',transition('archive'));
  }
 }
+
+export async function renderRentalPolicy({host,api,fields,node,refresh}){
+ const section=node('section','');host.append(section);section.append(node('h3','Rental selalu tersedia (on-demand)'),node('p','On-demand menerima pesanan untuk dipenuhi oleh pemasok tanpa mengklaim stok fisik. Reservasi lama tetap tercatat. Pilih kapasitas jika pasokan tidak lagi terjamin.'));
+ let items;try{items=(await api('business/rental-policy')).items;}catch{section.append(node('p','Kebijakan rental belum tersedia.'));return;}
+ const form=fields(section,'Mode pemenuhan rental',[{key:'service_id',label:'Jenis rental',options:[['cherax-rental-standard','Standard'],['cherax-rental-premium','Premium']]},{key:'mode',label:'Mode',options:[['on_demand','Selalu bisa dipesan / on-demand'],['capacity','Batasi kapasitas aktual']]},{key:'reference',label:'Referensi konfirmasi pemasok atau kebijakan Owner',max:120}],async b=>{if(!confirm('Pastikan pasokan benar-benar dapat dipenuhi. Simpan kebijakan?'))return;await api('business/rental-policy',{service_id:b.service_id,enabled:b.mode==='on_demand',reference:b.reference,confirmed:true});await refresh();});const e=form.elements,update=()=>{const item=items.find(x=>x.service_id===e.service_id.value);e.mode.value=item?.enabled?'on_demand':'capacity';e.reference.value=item?.fulfillment_reference||'';};e.service_id.onchange=update;update();
+}

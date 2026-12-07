@@ -6,5 +6,12 @@ test('schema 30 is a real upgrade preserving existing orders, invoice, stock and
  db.exec(readFileSync(new URL('0030_owner_catalog_operations.sql',dir),'utf8'));
  for(const [n,rows] of Object.entries(before))assert.deepEqual(db.prepare('SELECT * FROM '+n).all(),rows);
  for(const n of ['catalog_product_registry','catalog_inventory','catalog_product_images','rental_on_demand_policy','rental_on_demand_orders'])assert.equal(db.prepare('SELECT COUNT(*) n FROM '+n).get().n,0);
+ db.prepare("INSERT INTO rental_on_demand_policy VALUES('cherax-rental-standard','Owner confirmed supplier','owner',2,1)").run();
+ db.exec("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at) VALUES('new-rental','customer','cherax-rental-standard',5,'Rp220.000',1100000,2,2)");
+ assert.equal(db.prepare("SELECT units FROM rental_on_demand_orders WHERE order_id='new-rental'").get().units,5);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM rental_reservations").get().n,1);
+ db.exec("UPDATE rental_on_demand_policy SET enabled=0,fulfillment_reference='Supplier paused' WHERE service_id='cherax-rental-standard'");
+ assert.throws(()=>db.exec("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at) VALUES('too-many','customer','cherax-rental-standard',5,'Rp220.000',1100000,3,3)"),/rental_stock_unavailable/);
+ assert.equal(db.prepare("SELECT fulfillment_reference FROM rental_on_demand_orders WHERE order_id='new-rental'").get().fulfillment_reference,'Owner confirmed supplier');
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{db.close();}});

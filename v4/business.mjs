@@ -30,21 +30,23 @@ export function applyOverride(s,row,at=now(),quantity=1){
  const price=n===null?null:Math.max(1,Math.floor(n*(100-pct)/100));
  return {...s,price:price===null?s.price:'Rp'+price.toLocaleString('id-ID'),unit_amount:price,base_unit_amount:n,enabled:row?.enabled!==0,promo_percent:pct,policy:{configured:scheduled,warranty_days:row?.warranty_days??null,warranty_terms:row?.warranty_terms??null,promo}};
 }
-export async function memberCatalog(db,includeDisabled=false,finiteInventory=false,imageRevisions=new Map(),registry=false){
+export async function memberCatalog(db,includeDisabled=false,finiteInventory=false,imageRevisions=new Map(),registry=false,rentalOnDemand=false){
  const at=now();
  // Independent read-only catalog inputs share a deadline, not a serial network chain.
- const [rows,stock,finite]=await Promise.all([
+ const [rows,stock,finite,rentalPolicy]=await Promise.all([
   db.prepare('SELECT s.service_id,o.amount,o.enabled,o.promo_percent,CASE WHEN p.service_id IS NOT NULL THEN 1 ELSE 0 END AS policy_exists,p.warranty_days,p.warranty_terms,p.promo_percent AS policy_percent,p.promo_start,p.promo_end,p.promo_terms,p.promo_min_quantity FROM (SELECT service_id FROM catalog_overrides UNION SELECT service_id FROM service_policies) s LEFT JOIN catalog_overrides o ON o.service_id=s.service_id LEFT JOIN service_policies p ON p.service_id=s.service_id').all(),
   db.prepare("SELECT c.service_id,c.units-COALESCE(SUM(CASE WHEN r.release_at IS NULL OR r.release_at>? THEN r.units ELSE 0 END),0) AS available FROM rental_capacity c LEFT JOIN rental_reservations r ON r.service_id=c.service_id GROUP BY c.service_id,c.units").bind(at).all(),
-  finiteInventory?inventoryAvailability(db):new Map()
+  finiteInventory?inventoryAvailability(db):new Map(),
+  rentalOnDemand?db.prepare('SELECT service_id,enabled FROM rental_on_demand_policy').all():{results:[]}
  ]);
+ const onDemand=new Set(rentalPolicy.results.filter(x=>x.enabled===1).map(x=>x.service_id));
  const overrides=new Map(rows.results.map(x=>[x.service_id,x]));
  // Publish only availability status, never supplier references or private capacity figures.
  const inventory=new Map(stock.results.map(x=>[x.service_id,x.available]));
- const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';if(finite.has(s.id)){live.stock_managed=true;live.availability=finite.get(s.id);}return live;});
+ const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';if(onDemand.has(s.id)){live.availability='available';live.fulfillment_mode='on_demand';}if(finite.has(s.id)){live.stock_managed=true;live.availability=finite.get(s.id);}return live;});
  const families=new Map();for(const child of effective){const parent=catalogParentId(child);if(parent){const list=families.get(parent)||[];list.push(child);families.set(parent,list);}}
  for(const s of effective){const children=families.get(s.id)||[];if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.orderable!==false&&v.unit_amount!==null&&!['sold_out','unconfigured'].includes(v.availability)).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
- return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})})).concat(registry?(await registryServices(db)).map(s=>({...s,subcategory:catalogSubcategory(s)})):[]);
+ return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed,fulfillment_mode})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(fulfillment_mode?{fulfillment_mode}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})})).concat(registry?(await registryServices(db)).map(s=>({...s,subcategory:catalogSubcategory(s),...(finite.has(s.id)?{stock_managed:true,availability:finite.get(s.id)}:{}),...(imageRevisions.has(s.id)?{image_revision:imageRevisions.get(s.id)}:{})})):[]);
 }
 export function validatePolicy(b){
  if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false))return null;
@@ -139,7 +141,7 @@ async function notificationScope(user,exclusive,env){
 function notificationLabel(action){return (action.startsWith('order:completed_by_ticket_delete:')||action.startsWith('order:done:discord:'))?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
- if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map(),registry),...(owner?{inventory_enabled:enabled,registry_enabled:registry,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
+ if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map(),registry,env.OWNER_CATALOG_RELEASE_ENABLED==='true'),...(owner?{inventory_enabled:enabled,registry_enabled:registry,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
  if(p==='/api/business/notifications'&&get){
   const {scope,args}=await notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true',env);
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
@@ -172,8 +174,8 @@ export async function business({p,m,url,user,env,readBody,r}){
  if(imageRoute&&post)return ownerCatalogImage({db,env,user,r,id:imageRoute[1],remove:Boolean(imageRoute[2]),time:t});
  if(p==='/api/business/catalog-inventory'&&(get||post)){
   if(!inventoryEnabled(env)||!await inventoryReady(db))return err('Inventory umum belum diaktifkan.',503);
-  if(get)return json({items:await ownerInventory(db),eligible:inventorySkuIds()});
-  const b=validateInventoryInput(await readBody(r));if(!b)return err('SKU, stok aktual, stok sebelumnya, referensi dan konfirmasi wajib.');
+  const eligible=inventorySkuIds(registryEnabled(env)?await registryServices(db):[]);if(get)return json({items:await ownerInventory(db),eligible});
+  const b=validateInventoryInput(await readBody(r),new Set(eligible));if(!b)return err('SKU, stok aktual, stok sebelumnya, referensi dan konfirmasi wajib.');
   try{return await record(db,inventoryUpdateStatement(db,b,user.id,t),user,'catalog:inventory',b.service_id,t);}catch(e){if(String(e.message).includes('catalog_stock_below_reserved'))return err('Stok aktual di bawah jumlah reservasi.',409);throw e;}
  }
  if(p==='/api/business/catalog-costs'&&get){
@@ -205,9 +207,15 @@ export async function business({p,m,url,user,env,readBody,r}){
   if(post){const b=await readBody(r),ref=str(b?.reference,4,80),note=str(b?.note,3,200);if(!ref||!note||!integer(b?.amount)||!['deposit','usage','withdrawal'].includes(b?.kind))return err('Data mutasi tidak valid.');
    const movement=crypto.randomUUID();return record(db,db.prepare("INSERT INTO supplier_movements SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM supplier_movements WHERE reference=?) AND (?='deposit' OR ?<=(SELECT COALESCE(SUM(CASE WHEN kind='deposit' THEN amount ELSE -amount END),0) FROM supplier_movements WHERE supplier_id=?))").bind(movement,id,b.kind,b.amount,ref,note,user.id,t,ref,b.kind,b.amount,id),user,'supplier:'+b.kind,movement,t);}
  }
+ if(p==='/api/business/rental-policy'&&(get||post)){
+  if(env.OWNER_CATALOG_RELEASE_ENABLED!=='true')return err('Kebijakan rental belum diaktifkan.',503);
+  if(get)return json({items:(await db.prepare('SELECT service_id,enabled,fulfillment_reference,created_at FROM rental_on_demand_policy ORDER BY service_id').all()).results});
+  const b=await readBody(r),ref=str(b?.reference,4,120);if(!['cherax-rental-standard','cherax-rental-premium'].includes(b?.service_id)||typeof b.enabled!=='boolean'||!ref||b.confirmed!==true)return err('Jenis rental, mode, referensi dan konfirmasi Owner wajib.');
+  return record(db,db.prepare('INSERT INTO rental_on_demand_policy(service_id,fulfillment_reference,actor_id,created_at,enabled) VALUES(?,?,?,?,?) ON CONFLICT(service_id) DO UPDATE SET fulfillment_reference=excluded.fulfillment_reference,actor_id=excluded.actor_id,created_at=excluded.created_at,enabled=excluded.enabled').bind(b.service_id,ref,user.id,t,Number(b.enabled)),user,'rental:fulfillment_policy',b.service_id,t);
+ }
  if(p==='/api/business/rental-stock'&&get){
   const items=(await db.prepare("SELECT c.service_id,c.units,c.reference,c.updated_at,COALESCE(SUM(CASE WHEN r.release_at IS NULL OR r.release_at>unixepoch() THEN r.units ELSE 0 END),0) AS reserved FROM rental_capacity c LEFT JOIN rental_reservations r ON r.service_id=c.service_id GROUP BY c.service_id").all()).results;
-  return json({items});
+  return json({items,policy_enabled:env.OWNER_CATALOG_RELEASE_ENABLED==='true'});
  }
  if(p==='/api/business/rental-stock'&&post){
   const b=await readBody(r),ref=str(b?.reference,4,120);

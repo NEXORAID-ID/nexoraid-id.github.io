@@ -217,8 +217,8 @@ class OwnerBackupTests(unittest.TestCase):
         self.addCleanup(fixture.tearDown)
         db=fixture.db
         db.row_factory=sqlite3.Row
-        for name in ("catalog-product-images.sql","catalog-inventory.sql"):
-            db.executescript((ROOT/"v4/candidates"/name).read_text())
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM catalog_product_images").fetchone()[0],0)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM catalog_inventory").fetchone()[0],0)
         data=b"x"*65536+b"y"*20
         db.execute("INSERT INTO catalog_product_images VALUES(?,?,'image/png',?,'o',1)",
                    ("fixture-sku","00000000-0000-4000-8000-000000000001",data))
@@ -320,7 +320,10 @@ class RecoveryDrill(unittest.TestCase):
                 for path in migrations:
                     candidate.executescript(path.read_text())
                 upgraded = restore.snapshot(candidate)
-                self.assertEqual(set(upgraded), set(original) | {"seller_record_digests"})
+                self.assertEqual(set(upgraded), set(original) | {"seller_record_digests","catalog_images","catalog_stock","catalog_record_digests"})
+                self.assertEqual(upgraded["catalog_images"],{})
+                self.assertEqual(upgraded["catalog_stock"],{})
+                self.assertEqual(set(upgraded["catalog_record_digests"]),set(restore.CATALOG_KEYS))
                 self.assertEqual(set(upgraded["seller_record_digests"]), set(restore.SELLER_KEYS)-{"seller_payout_transfers"})
                 self.assertEqual(upgraded["attachments"], original["attachments"])
                 for section in ("counts", "totals"):

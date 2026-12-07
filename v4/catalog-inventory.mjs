@@ -4,14 +4,14 @@ const rentalIds=new Set(['cherax-rental-standard','cherax-rental-premium']);
 const parentIds=new Set(services.map(catalogParentId).filter(Boolean));
 const finiteSkuIds=new Set(services.filter(s=>s.orderable!==false&&!parentIds.has(s.id)&&!rentalIds.has(s.id)).map(s=>s.id));
 export const inventoryEnabled=env=>env.CATALOG_INVENTORY_ENABLED==='true';
-export const inventorySkuIds=()=>[...finiteSkuIds];
+export const inventorySkuIds=(custom=[])=>[...finiteSkuIds,...custom.filter(s=>s.id.startsWith('custom-')).map(s=>s.id)];
 // Explicit local candidate flag; production configuration does not set this variable.
 export async function inventoryReady(db){
  try{const row=await db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE (type='table' AND name='catalog_inventory') OR (type='view' AND name='catalog_inventory_availability') OR (type='trigger' AND name IN ('catalog_inventory_insert_guard','catalog_inventory_update_guard','catalog_inventory_no_delete','catalog_inventory_order_guard','catalog_inventory_order_identity_guard','catalog_inventory_terminal_guard','catalog_inventory_consume'))").first();return row?.n===9;}catch{return false;}
 }
 const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=1000000;
-export function validateInventoryInput(b){
- if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['service_id','on_hand','expected_on_hand','reference','confirmed'].includes(k))||!finiteSkuIds.has(b.service_id)||!amount(b.on_hand)||!(b.expected_on_hand===null||amount(b.expected_on_hand))||typeof b.reference!=='string'||b.reference.trim().length<4||b.reference.trim().length>120||b.confirmed!==true)return null;
+export function validateInventoryInput(b,eligible=finiteSkuIds){
+ if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['service_id','on_hand','expected_on_hand','reference','confirmed'].includes(k))||!eligible.has(b.service_id)||!amount(b.on_hand)||!(b.expected_on_hand===null||amount(b.expected_on_hand))||typeof b.reference!=='string'||b.reference.trim().length<4||b.reference.trim().length>120||b.confirmed!==true)return null;
  return {service_id:b.service_id,on_hand:b.on_hand,expected_on_hand:b.expected_on_hand,reference:b.reference.trim()};
 }
 export async function inventoryAvailability(db){
