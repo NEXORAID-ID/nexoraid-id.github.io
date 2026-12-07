@@ -26,6 +26,7 @@ import { customer,deviceLabel,createCheckout } from './customer.mjs';
 import { ticketQueue } from './ticket-queue.mjs';
 import { DISCORD_STAFF_ROLES,membershipMessage,discordWorkerRole,discordOwnerRole,explicitOwner,oauthGuildMember,workerRoleSyncStatements,guildMembership } from './membership.mjs';
 import { cashLedger } from './cash-ledger.mjs';
+import { completeTicketOrder } from './ticket-order-done.mjs';
 import { publicRateLimit } from './public-rate-limit.mjs';
 import { readJsonObject as body } from './request-body.mjs';
 import { serveApi } from './api-response.mjs';
@@ -219,7 +220,7 @@ async function handle(r,env){
   p=p.replace('/api/bot/','/api/');
   botPaymentProof=m==='POST'&&/^\/api\/collaboration\/orders\/[a-f0-9-]{36}\/attachment\/payment$/.test(p);
   botOwnerOrderAction=m==='POST'&&(/^\/api\/orders\/[a-f0-9-]{36}\/(payment|handoff)$/.test(p)||/^\/api\/workspace\/orders\/[a-f0-9-]{36}\/reject-receipt$/.test(p));
-  if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(m==='GET'&&p==='/api/workspace/payouts')||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence)$/.test(p))||botOwnerOrderAction||botPaymentProof||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
+  if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(m==='GET'&&p==='/api/workspace/payouts')||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence|done)$/.test(p))||botOwnerOrderAction||botPaymentProof||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
   // In maintenance, authenticated bot mutations must stop before any actor provisioning.
   // Existing actors can still read orders; unknown actors cannot create a row via GET.
   if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
@@ -333,6 +334,8 @@ async function handle(r,env){
  if(!bot&&(p==='/api/seller/program'||p==='/api/team/seller-program'))return sellerProgram({p,m,url,user,env,readBody:body,r});
  if(!bot&&p.startsWith('/api/customer/')){const extra=await customer({p,m,user,env,r,readBody:body,sessionHash:await hash(getCookie(r,'nexo_session'))});if(extra)return extra;}
  if(!bot&&p.startsWith('/api/business/')){const extra=await business({p,m,url,user,env,readBody:body,r});if(extra)return extra;}
+ const done=p.match(/^\/api\/orders\/([a-f0-9-]{36})\/done$/);
+ if(done&&m==='POST'){if(!bot)return err('Gunakan order done di tiket Discord.',403);const result=await completeTicketOrder(env.DB,user,done[1],await body(r),env.OWNER_DISCORD_ID,now());return json(result.body,result.status);}
  if(p==='/api/orders'&&m==='GET')return listOrders(env.DB,user,url,exclusiveDispatch(env));
  if(p==='/api/orders'&&m==='POST'){
   const b=await body(r);
