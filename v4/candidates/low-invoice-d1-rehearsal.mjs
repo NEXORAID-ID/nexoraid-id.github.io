@@ -46,12 +46,12 @@ export function buildLowInvoiceD1Plan(db){
  for(const v of views)parts.push(v.sql);
  for(const sql of triggerSQL)parts.push(sql);
  for(const c of copies)parts.push('DROP TABLE '+c.stage);
- parts.push('DROP TABLE '+guard,"CREATE TABLE low_invoice_schema_v31 (version INTEGER PRIMARY KEY CHECK(version=31))","INSERT INTO low_invoice_schema_v31 VALUES(31)");
+ parts.push('DROP TABLE '+guard,"CREATE VIEW low_invoice_schema_v31 AS SELECT 31 AS version");
  return {tables:ordered,sql:parts.map(s=>s.trim().replace(/;$/,'')+';').join('\n')+'\n'};
 }
 export function schema30Fixture(){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
- const dir=new URL('../migrations/',import.meta.url);const names=readdirSync(dir).filter(n=>/^\d{4}_.+\.sql$/.test(n)).sort();
+ const dir=new URL('../migrations/',import.meta.url);const names=readdirSync(dir).filter(n=>/^\d{4}_.+\.sql$/.test(n)&&Number(n.slice(0,4))<=30).sort();
  if(names.length!==30||names.at(-1)!=='0030_owner_catalog_operations.sql')throw Error('Expected exact schema 30; re-review before changing migration inventory');
  for(const n of names)db.exec(readFileSync(new URL(n,dir),'utf8'));
  return db;

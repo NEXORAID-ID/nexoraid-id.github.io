@@ -26,3 +26,6 @@ No migration is promoted by this document.
 
 ## 2026-12-08 — FK-on low-price migration research
 A second candidate generator now discovers inbound foreign-key dependencies from the exact schema 30 fixture, copies and compares rows in both directions, drops children before parents, recreates original tables/indexes/views/triggers, and preserves foreign-key enforcement. It refuses cycles, hidden/generated columns, staging collisions and unexpected schema. Existing CI includes an isolated D1 scratch rehearsal; full populated SQLite fixture regression is also included. No active migration or API minimum-price relaxation is supplied. Confirm CI, real D1 populated upgrade and exact API/settlement regressions before promoting a numbered migration. No production data was read or modified.
+
+## Schema 31 release candidate
+The numbered migration is derived from the exact successful synthetic D1 rehearsal output. A schema-only view serves as the readiness marker (no business row is seeded); the deterministic generator must reproduce the checked-in file byte for byte. The local full migration gate now applies schema 31. The financial backup gate, isolated restore and production freeze remain mandatory. No production migration is executed by candidate CI.

@@ -1,3 +1,5 @@
+
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildLowInvoiceD1Plan,schema30Fixture} from '../v4/candidates/low-invoice-d1-rehearsal.mjs';
@@ -14,10 +16,11 @@ test('FK-enabled candidate preserves populated finance dependencies and historic
   fixture(db);
   const names=schema(db),before=snapshots(db),cash=db.prepare('SELECT * FROM cash_order_movements ORDER BY id').all();
   const plan=buildLowInvoiceD1Plan(db);
+  assert.equal(plan.sql,readFileSync(new URL('../v4/migrations/0031_low_non_joki_invoice.sql',import.meta.url),'utf8'),'Committed migration must match deterministic generated plan');
   assert.ok(plan.tables.includes('order_receipts'));assert.ok(plan.tables.includes('receipt_refunds'));assert.ok(plan.tables.includes('order_cost_basis'));
   assert.doesNotMatch(plan.sql,/PRAGMA\s+(?:foreign_keys|defer_foreign_keys)\s*=/i);
   db.exec('BEGIN');try{db.exec(plan.sql);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
-  assert.deepEqual(schema(db).filter(x=>x.name!=='low_invoice_schema_v31'),names);const after=snapshots(db);assert.equal(after.low_invoice_schema_v31.length,1);delete after.low_invoice_schema_v31;assert.deepEqual(after,before);assert.deepEqual(db.prepare('SELECT * FROM cash_order_movements ORDER BY id').all(),cash);
+  assert.deepEqual(schema(db).filter(x=>x.name!=='low_invoice_schema_v31'),names);assert.equal(db.prepare('SELECT version FROM low_invoice_schema_v31').get().version,31);assert.deepEqual(snapshots(db),before);assert.deepEqual(db.prepare('SELECT * FROM cash_order_movements ORDER BY id').all(),cash);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
   db.exec("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES('low',5000,'other','owner',3)");
   assert.throws(()=>db.exec("UPDATE order_finance SET amount=0 WHERE order_id='low'"),/CHECK constraint failed/);

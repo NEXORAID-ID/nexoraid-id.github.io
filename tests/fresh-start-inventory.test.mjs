@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readdir,readFile} from 'node:fs/promises';
 import {classifiedInventory} from '../v4/scripts/fresh-start-inventory.mjs';
-test('fresh start recognizes exact schema 24 through 30, rejecting unexpected or missing tables',async()=>{
+test('fresh start recognizes exact schema 24 through 31, rejecting unexpected or missing tables',async()=>{
  const dir=new URL('../v4/migrations/',import.meta.url);
- const release=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),full=release.slice(0,29),local=full.slice(0,28);
+ const latest=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
  const db=new DatabaseSync(':memory:');
  try{
   db.exec('PRAGMA foreign_keys=ON');
@@ -40,5 +40,6 @@ test('fresh start recognizes exact schema 24 through 30, rejecting unexpected or
   assert.throws(()=>classifiedInventory(full,full,names28),/Unclassified/);
   const names29=found();assert.deepEqual(classifiedInventory(release,full,names29).pending,['0030_owner_catalog_operations.sql']);
   db.exec(await readFile(new URL('0030_owner_catalog_operations.sql',dir),'utf8'));assert.deepEqual(classifiedInventory(release,release,found()).pending,[]);assert.throws(()=>classifiedInventory(release,release,names29),/Unclassified/);
+  const names30=found();assert.deepEqual(classifiedInventory(latest,release,names30).pending,['0031_low_non_joki_invoice.sql']);db.exec(await readFile(new URL(latest.at(-1),dir),'utf8'));assert.deepEqual(found(),names30);assert.deepEqual(classifiedInventory(latest,latest,found()).pending,[]);
  }finally{db.close();}
 });
