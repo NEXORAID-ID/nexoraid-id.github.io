@@ -15,6 +15,7 @@ const err=(error,status=400)=>json({error},status);
 const now=()=>Math.floor(Date.now()/1000);
 // A simulated Seller ledger is never an approved basis for real distributions.
 // Inspect persisted schema as well as flags so disabling a flag cannot bypass it.
+export async function investorPaused(db){try{const x=await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='investor_paused_v33') AS paused").first();return x?.paused!==0;}catch{return true;}}
 export async function investorDistributionCandidateHold(db,env){
  if(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'||env.SELLER_TRANSFER_SIMULATION_ENABLED==='true'||env.SELLER_MANUAL_PAYOUT_ENABLED==='true')return true;
  try{
@@ -163,6 +164,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  }
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
+ if(post&&(p==='/api/business/investors'||p.startsWith('/api/business/investors/')||p==='/api/business/distributions')){const paused=await investorPaused(db);if(paused)return err('Fitur investor dinonaktifkan sementara oleh Owner.',409);}
  if(p==='/api/business/products'){if(!registryEnabled(env))return err('Registry produk belum diaktifkan.',503);const result=await registryProductApi({db,user,m,readBody,r,stamp:t});return json(result.body,result.status);}
  if(p==='/api/business/seller-rates'&&(get||post)){
   if(!sellerRatesEnabled(env)||!await sellerRatesReady(db))return err('Pengaturan komisi Seller belum diaktifkan.',503);
@@ -236,7 +238,7 @@ export async function business({p,m,url,user,env,readBody,r}){
   const distributions=(await db.prepare('SELECT capital_id,period,profit,owner_share,investor_share,principal_return,reference FROM investor_distributions ORDER BY period DESC LIMIT 100').all()).results;
   const policies=(await db.prepare('SELECT capital_id,investor_percent,agreement_reference FROM investor_post_policies').all()).results;
   const bonuses=(await db.prepare('SELECT id,capital_id,item,quantity,value_amount,reference,expense_id,created_at FROM investor_noncash_bonuses ORDER BY created_at DESC LIMIT 100').all()).results;
-  return json({capital,distributions,policies,bonuses,distribution_candidate_hold:await investorDistributionCandidateHold(db,env)});
+  return json({capital,distributions,policies,bonuses,investor_paused:await investorPaused(db),distribution_candidate_hold:await investorDistributionCandidateHold(db,env)});
  }
  if(p==='/api/business/investors'&&post){
   const b=await readBody(r),name=str(b?.name,2,100),ref=str(b?.reference,4,80);

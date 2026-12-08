@@ -7,8 +7,8 @@ function finish(db,id,amount,kind='other'){
  const service=kind==='joki'?'gta-level':'optiwindows';
  db.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,'customer',?,1,'Fixture',?,'requested',1,1)").run(id,service,amount);
  db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES(?,?,?,'owner',1)").run(id,amount,kind);
+ db.prepare("UPDATE orders SET assigned_to='worker',status='claimed' WHERE id=?").run(id);
  db.prepare("INSERT INTO order_receipts VALUES(?,?,?,?,'owner',2)").run('receipt-'+id,id,amount,'fixture-payment-'+id);
- db.prepare("UPDATE orders SET assigned_to='worker' WHERE id=?").run(id);
  db.prepare("INSERT INTO order_work VALUES(?,'worker','Synthetic completion evidence',3)").run(id);
  db.prepare("UPDATE orders SET status='completed',updated_at=4 WHERE id=?").run(id);
  return db.prepare('SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id);

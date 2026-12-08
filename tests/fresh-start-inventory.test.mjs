@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readdir,readFile} from 'node:fs/promises';
 import {classifiedInventory} from '../v4/scripts/fresh-start-inventory.mjs';
-test('fresh start recognizes exact schema 24 through 32, rejecting unexpected or missing tables',async()=>{
+test('fresh start recognizes exact schema 24 through 33, rejecting unexpected or missing tables',async()=>{
  const dir=new URL('../v4/migrations/',import.meta.url);
- const newest=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),latest=newest.slice(0,31),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
+ const final=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),newest=final.slice(0,32),latest=newest.slice(0,31),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
  const db=new DatabaseSync(':memory:');
  try{
   db.exec('PRAGMA foreign_keys=ON');
@@ -42,5 +42,6 @@ test('fresh start recognizes exact schema 24 through 32, rejecting unexpected or
   db.exec(await readFile(new URL('0030_owner_catalog_operations.sql',dir),'utf8'));assert.deepEqual(classifiedInventory(release,release,found()).pending,[]);assert.throws(()=>classifiedInventory(release,release,names29),/Unclassified/);
   const names30=found();assert.deepEqual(classifiedInventory(latest,release,names30).pending,['0031_low_non_joki_invoice.sql']);db.exec(await readFile(new URL(latest.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names30.sort());assert.deepEqual(classifiedInventory(latest,latest,found()).pending,[]);
   const names31=found();assert.deepEqual(classifiedInventory(newest,latest,names31).pending,['0032_remove_non_joki_fulfillment_fee.sql']);db.exec(await readFile(new URL(newest.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names31.sort());assert.deepEqual(classifiedInventory(newest,newest,found()).pending,[]);
+  const names32=found();assert.deepEqual(classifiedInventory(final,newest,names32).pending,['0033_pause_investor.sql']);db.exec(await readFile(new URL(final.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names32.sort());assert.deepEqual(classifiedInventory(final,final,found()).pending,[]);
  }finally{db.close();}
 });
