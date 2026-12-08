@@ -14,7 +14,7 @@ Canonical register remains strict: 333 related isolated evidence, 17 scoped live
 | K32 | Manual actual QRIS UAT waived | Static QRIS and isolated checkout verification are not proof of funds transfer. |
 | I17 | Security proof pending | Credential rotation/rejection of retired credentials not fully evidenced; never disclose secrets. |
 | J33 | Deployment governance evidence pending | Successful protected workflow; approvals endpoint empty, no invented approval. |
-| K02 | Traceability partially verified | 373 unique rows, no missing paths; 29 refreshed blob references; 224 implementation/config pointers, 201 test pointers. |
+| K02 | Traceability partially verified | 373 unique rows, no missing paths; 28 refreshed blob references; 224 implementation/config pointers, 201 test pointers. |
 | K03 | Per-item acceptance incomplete | 458 website + 625 bot regression passes are not 373 feature acceptances. |
 | K29 | Production evidence pending | Actual Discord OAuth callback after opening. |
 | K30 | Production evidence pending | Actual nonmember checkout and guild join. |
