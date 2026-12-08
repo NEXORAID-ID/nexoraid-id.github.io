@@ -315,7 +315,7 @@ async function notifications(render=false){
  const host=$('notificationBody');
  if(render&&!host.children.length)loading(host);
  try{
- const d=await(render?(notificationBusy??=api('business/notifications').finally(()=>notificationBusy=null)):(notificationSummaryBusy??=api('business/notifications?summary=1').finally(()=>notificationSummaryBusy=null)));
+ const d=await(render?(notificationBusy??=api('business/notifications').finally(()=>notificationBusy=null)):(notificationSummaryBusy??=api('business/notifications?summary=1&badge=1').finally(()=>notificationSummaryBusy=null)));
  if(sessionInvalid)return;$('notificationCount').textContent=d.unread?d.unread>99?'99+':String(d.unread):'';
  if(!render||$('notificationsView').hidden)return;
  finishLoading(host);const snap=JSON.stringify(d);if(snap===notificationSnapshot&&host.querySelector('.notification-list'))return;notificationSnapshot=snap;

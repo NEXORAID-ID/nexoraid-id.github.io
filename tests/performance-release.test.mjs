@@ -22,6 +22,9 @@ test('schema 34 synthetic load: bounded notification payload, role isolation and
   at=performance.now();const y=await(await read('customer','buyer-'+i,0)).json();customer.push(performance.now()-at);assert.equal(y.unread,20);assert.equal(y.items.length,20);assert.ok(y.items.every(e=>e.target_id==='order-'+i));
   at=performance.now();const z=await payoutOverview(DB,{role:'worker',id:'worker'},'',true);payout.push(performance.now()-at);assert.equal(z.balance.available,0);
  }
+ const badge=await(await read('owner','owner','1&badge=1')).json();assert.equal(badge.unread,100);assert.deepEqual(badge.items,[]);assert.equal(badge.overdue,null);
+ for(const role of ['customer','seller']){const scoped=await(await read(role,'buyer-1','1&badge=1')).json();assert.equal(scoped.unread,20);assert.deepEqual(scoped.items,[]);}
+ const exact=await(await read('owner','owner',1)).json();assert.equal(exact.unread,4000);
  const queryPlan=s.prepare("EXPLAIN QUERY PLAN SELECT * FROM audit_events WHERE target_id=? ORDER BY id DESC LIMIT 20").all('order-1').map(x=>x.detail);
  t.diagnostic(JSON.stringify({scope:'in_memory_sqlite_not_production',orders:200,audit_events:4000,iterations:30,owner_notification_summary:stats(owner),customer_notification:stats(customer),worker_payout:stats(payout),query_plan:queryPlan}));
  assert.deepEqual(s.prepare('PRAGMA foreign_key_check').all(),[]);
