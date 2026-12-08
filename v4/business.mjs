@@ -5,6 +5,7 @@ import {services} from '../services-data.js';
 import {registryEnabled,registryReady,registryServices,registryProductApi} from './candidates/catalog-product-registry.mjs';
 import {sellerRatesEnabled,sellerRatesReady,ownerSellerRates,validateSellerRate,sellerRateStatement} from './seller-rates.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,ownerCatalogImage} from './catalog-product-images.mjs';
+import {mabarPolicyReady} from './candidates/mabar-worker-bonus.mjs';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
 import {inventoryEnabled,inventoryReady,inventoryAvailability,ownerInventory,validateInventoryInput,inventoryUpdateStatement,inventorySkuIds} from './catalog-inventory.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -34,11 +35,12 @@ export function applyOverride(s,row,at=now(),quantity=1){
 export async function memberCatalog(db,includeDisabled=false,finiteInventory=false,imageRevisions=new Map(),registry=false,rentalOnDemand=false){
  const at=now();
  // Independent read-only catalog inputs share a deadline, not a serial network chain.
- const [rows,stock,finite,rentalPolicy]=await Promise.all([
+ const [rows,stock,finite,rentalPolicy,mabarReady]=await Promise.all([
   db.prepare('SELECT s.service_id,o.amount,o.enabled,o.promo_percent,CASE WHEN p.service_id IS NOT NULL THEN 1 ELSE 0 END AS policy_exists,p.warranty_days,p.warranty_terms,p.promo_percent AS policy_percent,p.promo_start,p.promo_end,p.promo_terms,p.promo_min_quantity FROM (SELECT service_id FROM catalog_overrides UNION SELECT service_id FROM service_policies) s LEFT JOIN catalog_overrides o ON o.service_id=s.service_id LEFT JOIN service_policies p ON p.service_id=s.service_id').all(),
   db.prepare("SELECT c.service_id,c.units-COALESCE(SUM(CASE WHEN r.release_at IS NULL OR r.release_at>? THEN r.units ELSE 0 END),0) AS available FROM rental_capacity c LEFT JOIN rental_reservations r ON r.service_id=c.service_id GROUP BY c.service_id,c.units").bind(at).all(),
   finiteInventory?inventoryAvailability(db):new Map(),
-  rentalOnDemand?db.prepare('SELECT service_id,enabled FROM rental_on_demand_policy').all():{results:[]}
+  rentalOnDemand?db.prepare('SELECT service_id,enabled FROM rental_on_demand_policy').all():{results:[]},
+  mabarPolicyReady(db)
  ]);
  const onDemand=new Set(rentalPolicy.results.filter(x=>x.enabled===1).map(x=>x.service_id));
  const overrides=new Map(rows.results.map(x=>[x.service_id,x]));
@@ -47,7 +49,7 @@ export async function memberCatalog(db,includeDisabled=false,finiteInventory=fal
  const effective=services.map(s=>{const live=applyOverride(s,overrides.get(s.id),at);const parent=catalogParentId(s);if(parent&&overrides.get(parent)?.enabled===0)live.enabled=false;if(['cherax-rental-standard','cherax-rental-premium'].includes(s.id))live.availability=!inventory.has(s.id)?'unconfigured':inventory.get(s.id)>0?'available':'sold_out';if(onDemand.has(s.id)){live.availability='available';live.fulfillment_mode='on_demand';}if(finite.has(s.id)){live.stock_managed=true;live.availability=finite.get(s.id);}return live;});
  const families=new Map();for(const child of effective){const parent=catalogParentId(child);if(parent){const list=families.get(parent)||[];list.push(child);families.set(parent,list);}}
  for(const s of effective){const children=families.get(s.id)||[];if(children.length&&s.unit_amount===null){const amounts=children.filter(v=>v.enabled&&v.orderable!==false&&v.unit_amount!==null&&!['sold_out','unconfigured'].includes(v.availability)).map(v=>v.unit_amount);s.price=amounts.length?'Mulai Rp'+Math.min(...amounts).toLocaleString('id-ID'):'Sesuai Request';}}
- return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed,fulfillment_mode})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(fulfillment_mode?{fulfillment_mode}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})})).concat(registry?(await registryServices(db)).map(s=>({...s,subcategory:catalogSubcategory(s),...(finite.has(s.id)?{stock_managed:true,availability:finite.get(s.id)}:{}),...(imageRevisions.has(s.id)?{image_revision:imageRevisions.get(s.id)}:{})})):[]);
+ return effective.filter(s=>includeDisabled||s.enabled).map(({id,name,category,desc,price,unit_amount,base_unit_amount,enabled,promo_percent,parent_id,orderable,download_url,policy,availability,stock_managed,fulfillment_mode})=>({id,name,category,subcategory:catalogSubcategory({id,category,parent_id}),desc,price,unit_amount,base_unit_amount,enabled,promo_percent,...(mabarReady&&/^gta-heist-mabar-(?:1|5|10|20|30|40|50|80|100|120|150)$/.test(id)?{mabar_bonus_enabled:true}:{}),...(policy?{policy}:{}),...(availability?{availability}:{}),...(stock_managed?{stock_managed:true}:{}),...(fulfillment_mode?{fulfillment_mode}:{}),...(imageRevisions.has(id)?{image_revision:imageRevisions.get(id)}:{}),...(parent_id?{parent_id}:{}),...(orderable===false?{orderable:false}:{}),...(download_url?{download_url}:{}),...(includeDisabled?{owner_override:{amount:overrides.get(id)?.amount??null,enabled:overrides.get(id)?.enabled!==0}}:{})})).concat(registry?(await registryServices(db)).map(s=>({...s,subcategory:catalogSubcategory(s),...(finite.has(s.id)?{stock_managed:true,availability:finite.get(s.id)}:{}),...(imageRevisions.has(s.id)?{image_revision:imageRevisions.get(s.id)}:{})})):[]);
 }
 export function validatePolicy(b){
  if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false))return null;

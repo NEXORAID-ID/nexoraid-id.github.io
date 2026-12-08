@@ -29,7 +29,18 @@ export function savedBasket(raw, services) { if (!Array.isArray(raw)) return [];
 export function rentalStockBlocked(service){return ['sold_out','unconfigured'].includes(service?.availability);}
 export function safeBasket(raw,services){return savedBasket(raw,services).filter(row=>!basketHasUnavailable([row],services));}
 export function basketHasUnavailable(rows,services){return Array.isArray(rows)&&rows.some(row=>{const s=services.find(s=>s.id===row?.id);return !s||s.enabled===false||s.orderable===false||rentalStockBlocked(s);});}
-export function basketTotals(rows, services) { let total=0,needsQuote=0; for (const row of safeBasket(rows,services)) { const s=services.find(s=>s.id===row.id),price=effectiveCatalogUnit(s,row.quantity); if(price===null) needsQuote++; else total+=price*row.quantity; } return {total,needsQuote}; }
+// Canonical package prices for 10+ runs already include the full-ten supplement.
+export function mabarWorkerBonus(id,quantity=1){
+ const m=typeof id==='string'&&id.match(/^gta-heist-mabar-(1|5|10|20|30|40|50|80|100|120|150)$/);
+ if(!m||!Number.isSafeInteger(quantity)||quantity<1||quantity>99)return 0;
+ return Math.floor(Number(m[1])*quantity/10)*5000;
+}
+export function mabarQuantityExtra(id,quantity=1){
+ if(!Number.isSafeInteger(quantity)||quantity<1||quantity>99)return 0;
+ return mabarWorkerBonus(id,quantity)-mabarWorkerBonus(id,1)*quantity;
+}
+export function mabarLineTotal(service,quantity,unit){return unit===null?null:unit*quantity+(service?.mabar_bonus_enabled===true?mabarQuantityExtra(service.id,quantity):0);}
+export function basketTotals(rows, services) { let total=0,needsQuote=0; for (const row of safeBasket(rows,services)) { const s=services.find(s=>s.id===row.id),price=effectiveCatalogUnit(s,row.quantity); if(price===null) needsQuote++; else total+=mabarLineTotal(s,row.quantity,price); } return {total,needsQuote}; }
 export function basketText(rows, services, note='') { const items=safeBasket(rows,services); const sums=basketTotals(items,services); return ['Halo tim NEXORAID!', '', 'Saya ingin meminta konfirmasi layanan:', ...items.map(row=>{const s=services.find(s=>s.id===row.id);return '- '+s.name+' × '+row.quantity+' — '+s.price;}),'','Subtotal harga tetap (indikatif): Rp'+sums.total.toLocaleString('id-ID'), 'Layanan yang memerlukan penawaran: '+sums.needsQuote, 'Catatan: '+String(note).slice(0,500), '', 'Mohon konfirmasi ketersediaan, rincian, harga final dan estimasi sebelum pembayaran.'].join('\n'); }
 
 export const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({

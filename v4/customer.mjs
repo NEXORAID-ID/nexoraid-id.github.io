@@ -4,7 +4,7 @@ import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {sharedCart} from './shared-cart.mjs';
 import {services} from '../services-data.js';
 import {registryEnabled,registryReady,registryServices} from './candidates/catalog-product-registry.mjs';
-import {fixedPriceValue,catalogParentId} from '../catalog.js';
+import {fixedPriceValue,catalogParentId,mabarQuantityExtra} from '../catalog.js';
 import {directInvoiceStatements,directCheckoutEnabled,serviceFeeSQL,allocateCheckoutFee} from './direct-checkout.mjs';
 import {checkoutTotals} from './checkout-fee.mjs';
 import {csvText} from './portal-ui.mjs';
@@ -88,13 +88,13 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
     SELECT ?,?,service_id,?,CASE WHEN unit_amount IS NULL THEN 'Sesuai Request' ELSE 'Rp'||replace(printf('%,d',unit_amount),',','.') END,unit_amount*?,?,? FROM catalog_product_registry WHERE service_id=? AND state='active' AND revision=? AND unit_amount IS ? AND (kind='joki' OR unit_amount IS NULL OR unit_amount>=10000 OR ${lowInvoiceReadySQL})`).bind(orderId,user.id,item.quantity,item.quantity,t,t,item.service_id,service.revision,expectedPrices.find(p=>p.service_id===item.service_id).unit_amount),db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));orderIds.push(orderId);continue;
   }
   statements.push(db.prepare(`INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at)
-   SELECT ?,?,?,?,CASE WHEN unit IS NULL THEN ? ELSE 'Rp'||replace(printf('%,d',unit),',','.') END,unit*?,?,?
+   SELECT ?,?,?,?,CASE WHEN unit IS NULL THEN ? ELSE 'Rp'||replace(printf('%,d',unit),',','.') END,unit*?+CASE WHEN EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='mabar_bonus_policy_v35') THEN ? ELSE 0 END,?,?
    FROM (SELECT CASE WHEN COALESCE(c.amount,base.amount) IS NULL THEN NULL
     ELSE MAX(1,COALESCE(c.amount,base.amount)*(100-CASE WHEN p.service_id IS NULL THEN COALESCE(c.promo_percent,0) WHEN p.promo_start<=base.at AND base.at<p.promo_end AND base.quantity>=p.promo_min_quantity THEN p.promo_percent ELSE 0 END)/100) END AS unit
     FROM (SELECT ? AS amount,? AS at,? AS quantity,? AS service_id) base LEFT JOIN catalog_overrides c ON c.service_id=base.service_id LEFT JOIN service_policies p ON p.service_id=base.service_id)
    WHERE NOT EXISTS(SELECT 1 FROM catalog_overrides parent WHERE parent.service_id=? AND parent.enabled=0)
    AND (?=0 OR unit IS ?)`)
-   .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id,catalogParentId(service),expectedPrices===undefined?0:1,expectedPrices?.find(p=>p.service_id===item.service_id)?.unit_amount??null),
+   .bind(orderId,user.id,item.service_id,item.quantity,service.price,item.quantity,mabarQuantityExtra(item.service_id,item.quantity),t,t,fixedPriceValue(service.price),t,item.quantity,item.service_id,catalogParentId(service),expectedPrices===undefined?0:1,expectedPrices?.find(p=>p.service_id===item.service_id)?.unit_amount??null),
    db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),
    db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));
   orderIds.push(orderId);
@@ -111,6 +111,7 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
   if(reason.includes('checkout_quota'))return err('Maksimal lima permintaan per jam.',429);
   if(reason.includes('rental_stock_unavailable'))return err('Stok sewa tidak tersedia.',409);
   if(reason.includes('catalog_stock_unavailable'))return err('Stok produk tidak tersedia. Muat ulang katalog.',409);
+  if(reason.includes('mabar_bonus_invalid'))return err('Harga Mabar tidak mencakup tambahan Penjoki. Hubungi admin.',409);
   if(reason.includes('catalog_disabled'))return err('Layanan sedang tidak tersedia.',409);
   // A guarded insert can omit the order; checkout_items' mandatory FK then rolls back the whole batch.
   if(reason.includes('FOREIGN KEY constraint failed')&&expectedPrices!==undefined)return err('Harga atau katalog berubah. Muat ulang katalog sebelum checkout.',409);

@@ -14,7 +14,7 @@ export function mergeLiveCatalog(baseline,response){
   const parent=catalogParentId(s);
   if(!live||live.enabled!==true||parent&&known.has(parent)&&byId.get(parent)?.enabled!==true)return [];
   if(typeof live.price!=='string'||live.price.length>100)throw Error('Invalid live price');
-  const policy=live.policy?{policy:live.policy,base_unit_amount:live.base_unit_amount}:{};
+  const policy={...(live.policy?{policy:live.policy,base_unit_amount:live.base_unit_amount}:{}),...(live.mabar_bonus_enabled===true?{mabar_bonus_enabled:true}:{})};
   if(rentalIds.has(s.id)||live.stock_managed===true)policy.availability=['available','sold_out','unconfigured'].includes(live.availability)?live.availability:'unconfigured';
   if(live.stock_managed===true)policy.stock_managed=true;if(rentalIds.has(s.id)&&live.fulfillment_mode==='on_demand')policy.fulfillment_mode='on_demand';
   const imageRevision=catalogImageRevision(live.image_revision);if(imageRevision)policy.image_revision=imageRevision;
