@@ -5,7 +5,14 @@ export function inspectOAuthEntry(status,location){
  try{if(typeof location==='string')u=new URL(location);}catch{}
  const scopes=u?.searchParams.get('scope')?.split(/\s+/)||[];
  const result={status,official_discord_redirect:u?.origin==='https://discord.com'&&u.pathname==='/oauth2/authorize'&&!u.username&&!u.password,identify_scope:scopes.includes('identify'),membership_scope:scopes.includes('guilds.members.read'),pkce_s256:u?.searchParams.get('code_challenge_method')==='S256'&&/^[A-Za-z0-9_-]{43}$/.test(u?.searchParams.get('code_challenge')||''),callback_matches:u?.searchParams.get('redirect_uri')===callback,state_present:!!u?.searchParams.get('state')};
- return {...result,ok:status===303&&result.official_discord_redirect&&result.identify_scope&&result.membership_scope&&result.pkce_s256&&result.callback_matches&&result.state_present};
+ const params=u?.searchParams;
+ const required=['client_id','response_type','scope','state','redirect_uri','code_challenge','code_challenge_method'];
+ const unambiguous=!!params&&required.every(k=>params.getAll(k).length===1);
+ const client_ok=/^\d{17,20}$/.test(params?.get('client_id')||'');
+ const response_type_ok=params?.get('response_type')==='code';
+ const exact_scopes=scopes.length===2&&result.identify_scope&&result.membership_scope;
+ const state_ok=!!params?.get('state')?.trim();
+ return {...result,unambiguous,client_ok,response_type_ok,exact_scopes,ok:status===303&&result.official_discord_redirect&&!u?.hash&&unambiguous&&client_ok&&response_type_ok&&exact_scopes&&result.pkce_s256&&result.callback_matches&&state_ok};
 }
 export function publicLaunchReady(report){
  const health=report?.health;
