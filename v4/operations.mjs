@@ -23,6 +23,13 @@ const archivedSQL="(o.status='cancelled' AND EXISTS(SELECT 1 FROM audit_events a
 const archiveEligibleSQL="(o.status='cancelled' AND NOT EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='paid') AND NOT EXISTS(SELECT 1 FROM order_receipts r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_attachments p WHERE p.order_id=o.id AND p.kind='payment') AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_cost_basis c WHERE c.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_work w WHERE w.order_id=o.id))";
 const orderFields="o.*,"+archivedSQL+" AS archived,"+archiveEligibleSQL+" AS archive_eligible,"+directMarker+" AS direct_checkout,"+serviceFeeSQL+" AS service_fee,f.amount-("+serviceFeeSQL+") AS base_amount,p.priority,p.due_at,f.amount AS invoice_amount,f.kind AS invoice_kind,f.state AS payment_state,f.paid_at,COALESCE(pt.received,0) AS received_amount,CASE WHEN o.status='cancelled' THEN 0 ELSE MAX(0,COALESCE(f.amount,0)-COALESCE(pt.received,0)) END AS outstanding_amount,COALESCE(pt.partial_returned,0) AS partial_refunded_amount,MAX(0,COALESCE(pt.received,0)-COALESCE(f.amount,0)-COALESCE(pt.excess_returned,0)) AS overpayment_due,w.submitted_at AS evidence_at,EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) AS payment_claimed,(COALESCE((SELECT amount FROM order_refunds r WHERE r.order_id=o.id),0)+COALESCE((SELECT SUM(amount) FROM completed_refunds r WHERE r.order_id=o.id),0)) AS refunded_amount";
 const joins=" FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_payment_totals pt ON pt.order_id=o.id LEFT JOIN order_work w ON w.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id";
+async function mabarBonus(db,order){
+ if(!/^gta-heist-mabar-(?:1|5|10|20|30|40|50|80|100|120|150)$/.test(order.service_id||''))return null;
+ const schema=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='order_mabar_bonuses'").first();
+ if(!schema)return null;
+ const row=await db.prepare('SELECT amount,heist_runs FROM order_mabar_bonuses WHERE order_id=?').bind(order.id).first();
+ return row?{amount:row.amount,heist_runs:row.heist_runs,recipient:'worker'}:null;
+}
 function redact(o,user){if(user.role==='worker'&&o.status==='requested'&&o.customer_id!==user.id)return {...o,customer_id:null};return o;}
 export async function listOrders(db,user,url,exclusive=false){
  const {where,args}=scopeFor(user,exclusive);
@@ -130,6 +137,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(user.role==='management'&&!owns)return err('Rincian keuangan khusus Owner atau pemilik pesanan.',403);
   if(!over&&!owns&&!(assigned&&user.role==='worker'))return err('Order tidak ditemukan.',404);
   const finance={order_id:id,status:order.status,invoice_amount:order.invoice_amount,received_amount:order.received_amount,outstanding_amount:order.outstanding_amount,overpayment_due:order.overpayment_due,partial_refunded_amount:order.partial_refunded_amount,invoice_refunded_amount:order.refunded_amount,payment_state:order.payment_state,base_amount:order.base_amount,service_fee:order.service_fee};
+  const bonus=await mabarBonus(db,order);if(bonus)finance.mabar_bonus=bonus;
   if(feeTrialEnabled(env)&&order.invoice_amount!==null){
    const c=await db.prepare('SELECT base_amount,service_fee,fee_received,fee_refunded FROM checkout_fee_ledger_components WHERE order_id=?').bind(id).first();
    if(!c)return err('Komponen invoice belum tersedia.',503);
@@ -139,6 +147,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  }
  if(!action&&m==='GET'){
   const visible=redact(order,user);
+  const bonus=await mabarBonus(db,order);if(bonus)visible.mabar_bonus=bonus;
   if(user.role==='owner'&&order.payment_claimed){const revision=await db.prepare("SELECT MAX(id) AS revision FROM audit_events WHERE target_id=? AND action='payment:claim'").bind(id).first();visible.payment_claim_revision=revision?.revision??null;}
   if(order.direct_checkout===1||directCheckoutEnabled(env)&&await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first())visible.ticket_completion_mode='verified_delete_v1';
   if(feeTrialEnabled(env)&&(over||owns||assigned)){

@@ -113,3 +113,5 @@ export function orderWhatsAppUrl(id,assigned){
  const phone=direct?assigned:'6281374347075';
  return 'https://wa.me/'+phone+'?text='+encodeURIComponent('Halo NEXORAID, saya ingin menghubungi penjoki untuk pesanan '+id+'.');
 }
+
+export function mabarCartExtra(s,q){const m=s?.mabar_bonus_enabled===true&&typeof s.id==='string'&&s.id.match(/^gta-heist-mabar-(1|5|10|20|30|40|50|80|100|120|150)$/);if(!m||!Number.isSafeInteger(q)||q<1||q>99)return 0;return (Math.floor(Number(m[1])*q/10)-Math.floor(Number(m[1])/10)*q)*5000;}
