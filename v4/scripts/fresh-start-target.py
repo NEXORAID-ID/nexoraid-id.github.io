@@ -179,7 +179,7 @@ def main():
         p.add_argument("--"+n,action="store_true")
     p.add_argument("--opening-at",type=int,help="Private retry-stable opening timestamp, only for prepared archive target")
     p.add_argument("--verify-opening",action="store_true",help="Require existing exact opening and emit new evidence; never write target unless separately authorized upgrade")
-    p.add_argument("--upgrade-prepared",type=pathlib.Path,help="Explicit target-only schema 28 to 29 upgrade using prior private cutover receipt; never rewrite opening")
+    p.add_argument("--upgrade-prepared",type=pathlib.Path,help="Explicit target-only upgrade from a verified prepared schema 28–30 using prior private cutover receipt; never rewrite opening")
     a=p.parse_args()
     os.umask(0o077)
     phase="Owner and backup validation"
@@ -275,17 +275,18 @@ def main():
                     # On retry, the existing row must match every expected field,
                     # including the pinned timestamp, reference and actor.
                     if a.upgrade_prepared:
-                        phase="Verify existing schema 28 target and migrate only to 29"
+                        phase="Verify existing prepared target and migrate only the exact pending suffix"
                         prior=json.loads(a.upgrade_prepared.read_text())
-                        if len(migrations)!=29 or migrations[-1]!=bundle.SELLER_MIGRATION or prior.get("schema")!=migrations[:-1] or prior.get("source_id")!=source_id or prior.get("target_id")!=a.target_id or prior.get("target_name")!=a.target_name or prior.get("backup_sha256")!=digest or prior.get("confirmed_archive") is not True or prior.get("confirmed_freeze") is not True or prior.get("prepared") is not True or prior.get("production_changed") is not False:
+                        prior_schema=prior.get("schema")
+                        if not isinstance(prior_schema,list) or len(prior_schema) not in (28,29,30) or len(prior_schema)>=len(migrations) or prior_schema!=migrations[:len(prior_schema)] or len(migrations)>31 or prior.get("source_id")!=source_id or prior.get("target_id")!=a.target_id or prior.get("target_name")!=a.target_name or prior.get("backup_sha256")!=digest or prior.get("confirmed_archive") is not True or prior.get("confirmed_freeze") is not True or prior.get("prepared") is not True or prior.get("production_changed") is not False:
                             raise ValueError("Original target receipt mismatch")
                         if prior.get("source_counts")!=before or prior.get("source_durable_sha256")!=archive.fingerprint(source_query,before) or prior.get("source_config_sha256")!=row_digest(source_query,bundle.CONFIG) or prior.get("target_opening_sha256")!=row_digest(target_query,["cash_opening"]):
                             raise ValueError("Original target/source records changed")
                         applied=[r["name"] for r in target_query("SELECT name FROM d1_migrations ORDER BY name")]
-                        if applied==migrations[:-1]:
-                            with contextlib.closing(bundle.fixture(28)) as previous:
+                        if applied==prior_schema:
+                            with contextlib.closing(bundle.fixture(len(prior_schema))) as previous:
                                 previous.executescript(config_sql)
-                                if verify_clean_target(target_query,previous,migrations[:-1])!=prior.get("target_counts"):
+                                if verify_clean_target(target_query,previous,prior_schema)!=prior.get("target_counts"):
                                     raise ValueError("Original prepared target changed")
                             if target_query("PRAGMA foreign_key_check") or target_query("PRAGMA quick_check")!=[{"quick_check":"ok"}]:
                                 raise ValueError("Original target integrity failed")

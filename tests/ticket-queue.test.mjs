@@ -7,11 +7,12 @@ import worker from '../v4/worker.mjs';
 test('outbox no backfill; rollback, lease expiry, retry and canonical ack',async()=>{
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);
- for(const n of (await readdir(dir)).filter(n=>n.endsWith('.sql')&&!n.startsWith('0012')).sort())sql.exec(await readFile(new URL(n,dir),'utf8'));
+ for(const n of (await readdir(dir)).filter(n=>n.endsWith('.sql')&&!n.startsWith('0012')&&Number(n.slice(0,4))<=30).sort())sql.exec(await readFile(new URL(n,dir),'utf8'));
  const user='444444444444444444',old='00000000-0000-4000-8000-000000000001',id='00000000-0000-4000-8000-000000000002';
  sql.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,?)').run(user,'Customer',1);
  const add=x=>sql.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp150000',1,1)").run(x,user);
  add(old);sql.exec(await readFile(new URL('0012_web_ticket_outbox.sql',dir),'utf8'));
+ sql.exec(await readFile(new URL('0031_low_non_joki_invoice.sql',dir),'utf8'));
  assert.equal(sql.prepare('SELECT count(*) n FROM web_ticket_outbox').get().n,0);
  sql.exec('BEGIN');add(id);sql.exec('ROLLBACK');assert.equal(sql.prepare('SELECT count(*) n FROM web_ticket_outbox').get().n,0);add(id);
  const db={prepare(q){return{args:[],bind(...a){this.args=a;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async run(){return{meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}}}}},async batch(ss){sql.exec('BEGIN');try{const r=[];for(const s of ss)r.push(await s.run());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
