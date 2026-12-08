@@ -51,6 +51,7 @@ jobs:
       DISCORD_MEMBERSHIP_BOT_TOKEN: ${{ secrets.DISCORD_MEMBERSHIP_BOT_TOKEN }}
       NEXORAID_TICKET_MACHINE_KEY: ${{ secrets.NEXORAID_TICKET_MACHINE_KEY }}
       NEXORAID_BOT_API_KEY: ${{ secrets.NEXORAID_BOT_API_KEY }}
+      NEXORAID_WEB_ERROR_WEBHOOK_URL: ${{ secrets.NEXORAID_WEB_ERROR_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -104,7 +105,7 @@ jobs:
           umask 077
           secret_file="$(mktemp)"
           trap 'rm -f -- "$secret_file"' EXIT
-          node --input-type=module -e 'process.stdout.write(JSON.stringify({DISCORD_CLIENT_SECRET:process.env.DISCORD_CLIENT_SECRET,DISCORD_MEMBERSHIP_BOT_TOKEN:process.env.DISCORD_MEMBERSHIP_BOT_TOKEN,NEXORAID_TICKET_MACHINE_KEY:process.env.NEXORAID_TICKET_MACHINE_KEY,NEXORAID_BOT_API_KEY:process.env.NEXORAID_BOT_API_KEY}))' > "$secret_file"
+          node --input-type=module -e 'process.stdout.write(JSON.stringify({DISCORD_CLIENT_SECRET:process.env.DISCORD_CLIENT_SECRET,DISCORD_MEMBERSHIP_BOT_TOKEN:process.env.DISCORD_MEMBERSHIP_BOT_TOKEN,NEXORAID_TICKET_MACHINE_KEY:process.env.NEXORAID_TICKET_MACHINE_KEY,NEXORAID_BOT_API_KEY:process.env.NEXORAID_BOT_API_KEY,...(process.env.NEXORAID_WEB_ERROR_WEBHOOK_URL?{NEXORAID_WEB_ERROR_WEBHOOK_URL:process.env.NEXORAID_WEB_ERROR_WEBHOOK_URL}:{})}))' > "$secret_file"
           bash v4/scripts/wrangler-safe.sh deploy --dry-run --config v4/.generated/wrangler.json --secrets-file "$secret_file"
           bash v4/scripts/wrangler-safe.sh d1 migrations apply "$D1_DATABASE_NAME" --remote --config v4/.generated/wrangler.json
           bash v4/scripts/wrangler-safe.sh deploy --config v4/.generated/wrangler.json --secrets-file "$secret_file"

@@ -1,0 +1,44 @@
+// Optional, best-effort Discord alerts. Never forward raw log or request data.
+function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}={}){
+ const seen=new Map(); let windowStart=0,count=0,blockedUntil=0;
+ const allowed=new Set(['website','api','oauth','checkout','payments','dashboard','tickets','finance','sync','database','security','catalog','bot','discord','music','ai','startup','shutdown','assignment','interaction','general']);
+ return async function report(url,{source,level='ERROR',category='general',status,method,requestId}={}){
+  if(typeof url!=='string'||!/^https:\/\/discord\.com\/api\/(?:v\d+\/)?webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/.test(url))return false;
+  if(!['WEB','BOT'].includes(source)||!['ERROR','WARN','CRITICAL'].includes(level))return false;
+  category=allowed.has(category)?category:'general';
+  const now=clock();if(now<blockedUntil)return false;
+  if(now-windowStart>=60000){windowStart=now;count=0;}
+  const key=[source,level,category,status||0].join(':');
+  if(count>=8||(seen.has(key)&&now-seen.get(key)<60000))return false;
+  if(seen.size>=128)seen.delete(seen.keys().next().value);
+  seen.set(key,now);count++;
+  const fields=[{name:'Source',value:source,inline:true},{name:'Category',value:category,inline:true},{name:'Severity',value:level,inline:true}];
+  if(Number.isInteger(status)&&status>=500&&status<=599)fields.push({name:'HTTP',value:String(status),inline:true});
+  if(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(method))fields.push({name:'Method',value:method,inline:true});
+  if(typeof requestId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))fields.push({name:'Request ID',value:requestId});
+  try{
+   const response=await fetcher(url,{method:'POST',redirect:'error',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(2500),body:JSON.stringify({username:'NEXORAID '+source+' Monitor',allowed_mentions:{parse:[]},embeds:[{title:'NEXORAID '+source+' | '+level,color:level==='WARN'?0xf59e0b:0xdc2626,fields,timestamp:new Date(now).toISOString(),footer:{text:'See private runtime logs for details'}}]})});
+   if(response.status===429){const delay=Number(response.headers?.get('retry-after'));blockedUntil=now+Math.max(60000,Number.isFinite(delay)?delay*1000:0);}
+   return response.ok===true;
+  }catch{return false;}
+ };
+}
+
+const report=createReporter();
+function categoryFor(path){
+ if(/^\/(?:api\/)?(?:auth|oauth|login)(?:\/|$)/i.test(path))return 'oauth';
+ if(/checkout/i.test(path))return 'checkout';
+ if(/payment/i.test(path))return 'payments';
+ if(/ticket/i.test(path))return 'tickets';
+ if(/finance|payout|ledger/i.test(path))return 'finance';
+ if(/\/api\/(?:workspace|team|owner|portal)/i.test(path))return 'dashboard';
+ if(/\/api\/(?:bot|sync)/i.test(path))return 'sync';
+ if(/catalog/i.test(path))return 'catalog';
+ return path.startsWith('/api/')?'api':'website';
+}
+export function reportWebError(env,request,response,ctx){
+ if(!env?.NEXORAID_WEB_ERROR_WEBHOOK_URL||response.status<500)return;
+ const task=report(env.NEXORAID_WEB_ERROR_WEBHOOK_URL,{source:'WEB',category:categoryFor(new URL(request.url).pathname),status:response.status,method:request.method,requestId:response.headers.get('x-request-id')});
+ if(typeof ctx?.waitUntil==='function')ctx.waitUntil(task);
+}
+export {createReporter,categoryFor};
