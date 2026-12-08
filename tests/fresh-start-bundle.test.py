@@ -50,7 +50,7 @@ class BundleTests(unittest.TestCase):
         finally:
             db.close()
     def test_reconciled_archive_preserves_opening_cash_and_blocks_active_obligations(self):
-        db=bundle.fixture()
+        db=bundle.fixture(32)
         approval={"backup_sha256":"a"*64,"opening_amount":120000,"opening_reference":"owner-verified-opening","confirmed_reconciled":True,"confirmed_historical_support":True,"confirmed_ticket_archive":True,"confirmed_archive_access":True}
         try:
             db.executescript("INSERT INTO users VALUES('o','Owner','customer',1); INSERT INTO cash_opening VALUES(1,100000,1,'historic','o',1);")
