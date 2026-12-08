@@ -1,5 +1,8 @@
 # Release disposition — 8 December 2026 WIB
 
+## Current release scope
+Owner scope decision (8 Dec 2026): investor distributions are intentionally postponed, not an operational release blocker. Of the 21 unaccepted canonical rows, 19 remain in the active release scope and two (H43, K40) are deferred investor acceptance. Active scope is 371 rows (333 T, 19 L, 19 B); full 373-row register remains 333 T, 19 L, 21 B. Deferred is not PASS. Existing investor write hold, safeguards and history remain intact; no distribution or activation authorized. This decision does not waive other acceptance criteria.
+
 Canonical register remains strict: 333 related isolated evidence, 19 scoped live acceptances, 21 unaccepted rows. Waiver/deferment is not PASS, and this separate disposition does not authorize public opening. Owner previously waived repeating manual team UAT and requested QRIS/audio manual UAT be recorded waived rather than fabricated as PASS. Latest request also requires end-to-end production verification; retain the distinction until evidence is available. No test payment, production ticket deletion, or policy changes here.
 
 | ID | Disposition | Evidence / remaining scope |
@@ -7,8 +10,8 @@ Canonical register remains strict: 333 related isolated evidence, 19 scoped live
 | D22 | Financial event validation pending | Schema 34 refund cancellation and commission regression passed; actual payout receipt not certified. |
 | H05 | Financial data pending | Actual recorded costs and profit reconciliation required. |
 | H08 | Financial event validation pending | Seller finance enabled, no actual resale earnings certification. |
-| H43 | Deferred — investor paused | Schema 33 write hold; no distribution basis certified. |
-| K40 | Deferred — investor paused | No actual agreement/distribution acceptance. |
+| H43 | Deferred — investor paused (outside active release scope) | Schema 33 write hold; no distribution basis certified. |
+| K40 | Deferred — investor paused (outside active release scope) | No actual agreement/distribution acceptance. |
 | G23 | Manual listening waived | Actual 27 playing samples: missed frames 0, rebuffer 0, tick lag max 9 ms, playback delta max 19 ms, WS ping 5–21 ms. |
 | K38 | Manual listening waived | Same actual samples, no human listening claim. |
 | K32 | Manual actual QRIS UAT waived | Static QRIS and isolated checkout verification are not proof of funds transfer. |
