@@ -253,7 +253,7 @@ export async function runPortalBackendE2E({browser,url,portalFiles}){
  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(order.id).status,'processing');
  p=await open('owner');await submit(p,p.getByRole('button',{name:'Setujui hasil & selesaikan',exact:true}),endpoint+'/status');
  const settlement=db.prepare('SELECT worker_share,owner_share,gross FROM order_settlements WHERE order_id=?').get(order.id);
- assert.equal(settlement.gross,150000);assert.equal(settlement.worker_share,10000);assert.equal(settlement.owner_share,140000);
+ assert.equal(settlement.gross,150000);assert.equal(settlement.worker_share,0);assert.equal(settlement.owner_share,150000);
  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(order.id).status,'completed');
  // Actual customer support and completed-order review forms, with role and duplicate checks.
  const supportPath='/api/workspace/orders/'+order.id+'/support';

@@ -61,7 +61,9 @@ class ArchiveTests(unittest.TestCase):
             db.close()
     def test_explicit_stale_status_matches_exact_rows_and_never_waives_other_obligations(self):
         with sqlite3.connect(":memory:") as db:
-            for p in sorted((p_root/"v4/migrations").glob("*.sql")):
+            migrations=sorted((p_root/"v4/migrations").glob("*.sql"))
+            for p in migrations:
+                if p.name >= "0033": break
                 db.executescript(p.read_text())
             db.executescript("INSERT INTO users VALUES('o','Owner','customer',1); INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,created_at,updated_at) VALUES('active','o','gta-heist',1,'Rp100000',1,1);")
             db.row_factory=sqlite3.Row
@@ -78,6 +80,8 @@ class ArchiveTests(unittest.TestCase):
                 archive.require_ready(q,100,stale_status=proof)
             proof={**archive.stale_status_manifest(q,100),"confirmed_external_resolution":True}
             db.execute("INSERT INTO investor_capital VALUES('capital','Investor',1000,'capital-ref',2,'o')")
+            for p in migrations:
+                if p.name >= "0033": db.executescript(p.read_text())
             with self.assertRaisesRegex(ValueError,"Non-status obligations"):
                 archive.require_ready(q,100,stale_status=proof)
     def test_approval_requires_external_reconciliation_and_actual_opening(self):
