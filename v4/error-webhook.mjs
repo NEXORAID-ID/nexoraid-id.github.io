@@ -8,7 +8,8 @@ function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}
   category=allowed.has(category)?category:'general';
   const now=clock();if(now<blockedUntil)return false;
   if(now-windowStart>=60000){windowStart=now;count=0;}
-  const key=[source,level,category,status||0].join(':');
+  const safeStatus=Number.isInteger(status)&&status>=500&&status<=599?status:0;
+ const key=[source,level,category,safeStatus].join(':');
   if(count>=8||(seen.has(key)&&now-seen.get(key)<60000))return false;
   if(seen.size>=128)seen.delete(seen.keys().next().value);
   seen.set(key,now);count++;
@@ -36,9 +37,27 @@ function categoryFor(path){
  if(/catalog/i.test(path))return 'catalog';
  return path.startsWith('/api/')?'api':'website';
 }
-export function reportWebError(env,request,response,ctx){
- if(!env?.NEXORAID_WEB_ERROR_WEBHOOK_URL||response.status<500)return;
- const task=report(env.NEXORAID_WEB_ERROR_WEBHOOK_URL,{source:'WEB',category:categoryFor(new URL(request.url).pathname),status:response.status,method:request.method,requestId:response.headers.get('x-request-id')});
- if(typeof ctx?.waitUntil==='function')ctx.waitUntil(task);
+// Only a fixed internal redirect code is recognized; no URL/query values are sent.
+const providerFailures=new Set(['invalid_client','provider_error','token_transport','identity_transport','identity_error','membership_unavailable','rate_limited','invalid_redirect_uri','discord_unavailable']);
+export function classifyWebError(request,response,maintenance=false){
+ const path=new URL(request.url).pathname;
+ if(response.status>=500){
+  if(maintenance&&response.status===503&&(/^\/api\/auth\/(?:login|callback)$/.test(path)||(!['GET','HEAD'].includes(request.method)&&path.startsWith('/api/'))))return null;
+  return {source:'WEB',category:categoryFor(path),status:response.status,method:request.method,requestId:response.headers.get('x-request-id')};
+ }
+ if(path==='/api/auth/callback'&&response.status===303){
+  const location=response.headers.get('location')||'';
+  if(location.startsWith('/portal.html?')){
+   const code=new URL(location,'https://local.invalid').searchParams.get('login_error');
+   if(providerFailures.has(code))return {source:'WEB',category:'oauth',level:'WARN',method:request.method,requestId:response.headers.get('x-request-id')};
+  }
+ }
+ return null;
+}
+export function reportWebError(env,request,response,ctx,send=report){
+ if(!env?.NEXORAID_WEB_ERROR_WEBHOOK_URL||typeof ctx?.waitUntil!=='function')return;
+ const event=classifyWebError(request,response,env.MAINTENANCE_MODE==='true');
+ if(!event)return;
+ try{ctx.waitUntil(Promise.resolve().then(()=>send(env.NEXORAID_WEB_ERROR_WEBHOOK_URL,event)).catch(()=>false));}catch{/* Best-effort only. */}
 }
 export {createReporter,categoryFor};

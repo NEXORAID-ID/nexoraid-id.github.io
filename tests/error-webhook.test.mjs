@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createReporter} from '../v4/error-webhook.mjs';
+import {createReporter,classifyWebError,reportWebError} from '../v4/error-webhook.mjs';
 
 const url='https://discord.com/api/webhooks/123456789012345678/fake-token';
 test('disabled or invalid destination never calls fetch',async()=>{
@@ -20,4 +20,26 @@ test('webhook failure and 429 do not propagate',async()=>{
  assert.equal(await report(url,{source:'WEB',category:'api'}),false);assert.equal(await report(url,{source:'WEB',category:'checkout'}),false);assert.equal(calls,1);
  const failing=createReporter({fetcher:async()=>{throw Error('network')}});
  assert.equal(await failing(url,{source:'BOT'}),false);
+});
+
+test('only provider OAuth redirects alert; user cancellations and intentional maintenance do not',()=>{
+ const req=new Request('https://example.test/api/auth/callback?code=private');
+ const redirect=code=>new Response(null,{status:303,headers:{location:'/portal.html?login_error='+code}});
+ assert.equal(classifyWebError(req,redirect('token_transport')).category,'oauth');
+ assert.equal(classifyWebError(req,redirect('access_denied')),null);
+ assert.equal(classifyWebError(req,redirect('invalid_state')),null);
+ assert.equal(classifyWebError(req,new Response(null,{status:503}),true),null);
+ assert.equal(classifyWebError(new Request('https://example.test/api/health'),new Response(null,{status:503}),true).status,503);
+ assert.equal(JSON.stringify(classifyWebError(req,redirect('identity_error'))).includes('private'),false);
+});
+test('webhook is deferred, isolated and skipped without execution context',async()=>{
+ let task,calls=0;
+ const req=new Request('https://example.test/api/checkout',{method:'POST'});
+ const response=new Response(null,{status:500});
+ const env={NEXORAID_WEB_ERROR_WEBHOOK_URL:url};
+ const send=async()=>{calls++;throw Error('offline')};
+ reportWebError(env,req,response,null,send);assert.equal(calls,0);
+ reportWebError(env,req,response,{waitUntil(t){task=t}},send);
+ assert.equal(await task,false);assert.equal(calls,1);
+ reportWebError(env,req,response,{waitUntil(){throw Error('context')}},send);
 });
