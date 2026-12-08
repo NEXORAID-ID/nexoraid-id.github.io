@@ -15,7 +15,7 @@
   "counts": {
     "rows": 373,
     "rowsWithExactBlob": 373,
-    "rowsWithImplementationOrConfiguration": 15,
+    "rowsWithImplementationOrConfiguration": 224,
     "rowsWithTest": 201
   },
   "rows": [
@@ -1265,7 +1265,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/refund-commission-policy.mjs",
           "blob": "c81c1586f2c13da314fd0fa578ecc4146f73dbed",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -1373,7 +1373,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         }
       ]
     },
@@ -2934,7 +2934,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/refund-commission-policy.mjs",
           "blob": "c81c1586f2c13da314fd0fa578ecc4146f73dbed",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3179,7 +3179,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3210,7 +3210,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3235,7 +3235,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3286,7 +3286,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3324,7 +3324,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3349,7 +3349,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3374,7 +3374,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0034_refund_commission_cancellation.sql",
           "blob": "f4f165ff67744b457044debbec23e8b9d54b4568",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         }
       ]
     },
@@ -3483,7 +3483,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0033_pause_investor.sql",
           "blob": "4c6fe1d0b1b2d799c12277fff598fc35af5a9ade",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3508,7 +3508,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0033_pause_investor.sql",
           "blob": "4c6fe1d0b1b2d799c12277fff598fc35af5a9ade",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -3596,7 +3596,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0033_pause_investor.sql",
           "blob": "4c6fe1d0b1b2d799c12277fff598fc35af5a9ade",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5306,7 +5306,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/refund-commission-policy.mjs",
           "blob": "c81c1586f2c13da314fd0fa578ecc4146f73dbed",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5716,7 +5716,7 @@
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/migrations/0033_pause_investor.sql",
           "blob": "4c6fe1d0b1b2d799c12277fff598fc35af5a9ade",
-          "kind": "implementation"
+          "kind": "implementation_or_configuration"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
