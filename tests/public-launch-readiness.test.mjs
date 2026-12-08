@@ -10,7 +10,7 @@ test('public OAuth entry requires the exact trusted redirect, PKCE and both scop
  assert.equal(inspectOAuthEntry(303,'invalid').ok,false);
 });
 test('public launch gate rejects maintenance, catalog drift, OAuth failure and release mismatch',()=>{
- const r={match:true,public_ready:true,expected_schema:28,health:{maintenance:false,schema:28,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
+ const r={http_status:200,match:true,public_ready:true,expected_schema:28,health:{database_configured:true,database_ready:true,login_configured:true,maintenance:false,schema:28,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),true);
  for(const x of [{match:false},{public_ready:false},{health:{maintenance:true}},{catalog:{contract_ok:false}},{oauth_entry:{ok:false}}])assert.equal(publicLaunchReady({...r,...x}),false);
  for(const expected_schema of [undefined,null,0,27,29])assert.equal(publicLaunchReady({...r,expected_schema}),false);
  for(const key of ['random_assignment_exclusive','auto_fixed_invoice','direct_checkout','shared_cart'])for(const value of [false,undefined,'true'])assert.equal(publicLaunchReady({...r,health:{...r.health,[key]:value}}),false);
@@ -26,7 +26,7 @@ test('PR diagnostic can observe an intentional freeze without certifying public 
  assert.equal(diagnosticProbeReady({...r,health:{...r.health,maintenance:false}}),false);
 });
 
-test('schema 29 launch requires actual Seller finance readiness',()=>{const r={match:true,public_ready:true,expected_schema:29,health:{maintenance:false,schema:29,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),false);assert.equal(publicLaunchReady({...r,health:{...r.health,seller_finance_enabled:true}}),true);});
+test('schema 29 launch requires actual Seller finance readiness',()=>{const r={http_status:200,match:true,public_ready:true,expected_schema:29,health:{database_configured:true,database_ready:true,login_configured:true,maintenance:false,schema:29,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true},catalog:{contract_ok:true},oauth_entry:{ok:true}};assert.equal(publicLaunchReady(r),false);assert.equal(publicLaunchReady({...r,health:{...r.health,seller_finance_enabled:true}}),true);});
 
  
 // Deterministic adversarial matrix: duplicate OAuth fields, conflicting values,
@@ -62,3 +62,12 @@ test('OAuth verification requires a numeric client, authorization code, exact sc
  for(const key of ['client_id','response_type','state']){const u=make();u.searchParams.delete(key);assert.equal(inspectOAuthEntry(303,u.href).ok,false,key);}
  const u=make();u.hash='#unexpected';assert.equal(inspectOAuthEntry(303,u.href).ok,false);
 });
+
+const healthyReport=()=>({http_status:200,match:true,public_ready:true,expected_schema:34,health:{database_configured:true,database_ready:true,login_configured:true,maintenance:false,schema:34,random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true,seller_finance_enabled:true},catalog:{contract_ok:true},oauth_entry:{ok:true}});
+test('adversarial release dependencies: all 512 boolean combinations',async t=>{
+ const keys=['database_configured','database_ready','login_configured','random_assignment_exclusive','auto_fixed_invoice','direct_checkout','shared_cart','seller_finance_enabled','oauth_entry'];
+ for(let mask=0;mask<512;mask++)await t.test('release dependency mask '+mask.toString(2).padStart(9,'0'),()=>{const r=healthyReport();for(const [i,k] of keys.entries()){const v=Boolean(mask&(1<<i));if(k==='oauth_entry')r.oauth_entry.ok=v;else r.health[k]=v;}assert.equal(publicLaunchReady(r),mask===511);});
+ t.diagnostic(JSON.stringify({release_combinations:512,production_writes:0}));
+});
+for(const key of ['database_configured','database_ready','login_configured'])for(const value of ['true',1,null,undefined])test('typed health rejects '+key+' '+String(value),()=>{const r=healthyReport();r.health[key]=value;assert.equal(publicLaunchReady(r),false);assert.equal(diagnosticProbeReady(r),false);});
+for(const status of [201,204,301,400,401,503,undefined])test('public release rejects HTTP '+String(status),()=>assert.equal(publicLaunchReady({...healthyReport(),http_status:status}),false));

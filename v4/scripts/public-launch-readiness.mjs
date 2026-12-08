@@ -18,13 +18,13 @@ export function publicLaunchReady(report){
  const health=report?.health;
  // Strict public launch must match the candidate migration count and intended enabled features.
  // A SHA match alone cannot establish that checkout, cart, and dispatch are enabled.
- return report?.match===true&&report?.public_ready===true&&health?.maintenance===false&&Number.isInteger(report.expected_schema)&&report.expected_schema>0&&health.schema===report.expected_schema&&health.random_assignment_exclusive===true&&health.auto_fixed_invoice===true&&health.direct_checkout===true&&health.shared_cart===true&&(health.schema<29||health.seller_finance_enabled===true)&&report?.catalog?.contract_ok===true&&report?.oauth_entry?.ok===true;
+ return report?.http_status===200&&report?.match===true&&report?.public_ready===true&&health?.database_configured===true&&health.database_ready===true&&health.login_configured===true&&health.maintenance===false&&Number.isInteger(report.expected_schema)&&report.expected_schema>0&&health.schema===report.expected_schema&&health.random_assignment_exclusive===true&&health.auto_fixed_invoice===true&&health.direct_checkout===true&&health.shared_cart===true&&(health.schema<29||health.seller_finance_enabled===true)&&report?.catalog?.contract_ok===true&&report?.oauth_entry?.ok===true;
 }
 
 // PRs collect observations only: their base may be stale while main deploys.
 // A maintenance denial is a valid diagnostic observation, never a launch pass.
 export function diagnosticProbeReady(report){
  const h=report?.health;
- if(report?.http_status!==200||!h?.database_configured||!h?.database_ready||!h?.login_configured||!Number.isInteger(h.schema)||report?.catalog?.contract_ok!==true)return false;
+ if(report?.http_status!==200||h?.database_configured!==true||h?.database_ready!==true||h?.login_configured!==true||!Number.isInteger(h.schema)||h.schema<18||report?.catalog?.contract_ok!==true)return false;
  return h.maintenance===true?report?.oauth_entry?.status===503:h.maintenance===false&&report?.oauth_entry?.ok===true;
 }

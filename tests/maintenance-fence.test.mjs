@@ -31,3 +31,15 @@ test('maintenance browser writes fail before session or database access',async()
  for(const p of ['/api/orders','/api/customer/checkout','/api/business/catalog','/api/team/role'])assert.equal((await worker.fetch(req(p,'POST',h),env)).status,503);
  assert.equal(queries,0);
 });
+
+// Exercise mutation routes at the Worker boundary. These requests must be
+// denied before session lookup, role provisioning, payment or ticket writes.
+const uatOrder='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const uatPaths=['/api/orders','/api/customer/checkout','/api/customer/cart','/api/team/role','/api/team/capacity','/api/team/seller-program','/api/team/seller-attributions','/api/team/seller-commission-review','/api/team/seller-ledger','/api/team/seller-payout-receipts','/api/team/seller-review/approve','/api/business/catalog','/api/business/suppliers','/api/business/investors','/api/orders/'+uatOrder+'/payment','/api/orders/'+uatOrder+'/assign','/api/orders/'+uatOrder+'/status','/api/orders/'+uatOrder+'/cancel','/api/orders/'+uatOrder+'/archive','/api/orders/'+uatOrder+'/done','/api/workspace/orders/'+uatOrder+'/completed-refund','/api/collaboration/orders/'+uatOrder+'/attachment/payment','/api/workspace/payouts'];
+test('maintenance and origin fences reject mutation matrix before DB access',async t=>{
+ let reads=0;const db={prepare(){reads++;throw Error('unexpected database access');}};
+ for(const path of uatPaths)for(const method of ['POST','PUT','PATCH','DELETE'])for(const frozen of [true,false]){
+  await t.test((frozen?'maintenance ':'wrong origin ')+method+' '+path,async()=>{const env={PUBLIC_ORIGIN:origin,MAINTENANCE_MODE:String(frozen),DB:db};const r=await worker.fetch(new Request(origin+path,{method,headers:{origin:frozen?origin:'https://untrusted.invalid','content-type':'application/json',cookie:'nexo_session='+'a'.repeat(72)},body:'{}'}),env);assert.equal(r.status,frozen?503:403);assert.equal(reads,0);});
+ }
+ t.diagnostic(JSON.stringify({mutation_fence_cases:uatPaths.length*8,database_accesses:reads,production_writes:0}));
+});
