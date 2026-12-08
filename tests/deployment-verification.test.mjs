@@ -68,3 +68,16 @@ test('public launch requires all canonical business policies rather than merely 
 });
 
  test('schema 29 rollout checks exact Seller finance activation and never opens with it disabled',()=>{const vars={MAINTENANCE_MODE:'false',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',AUTO_FIXED_INVOICE_ENABLED:'true',DIRECT_CHECKOUT_ENABLED:'true',SHARED_CART_ENABLED:'true',SELLER_FINANCE_ENABLED:'true'},live={random_assignment_exclusive:true,auto_fixed_invoice:true,direct_checkout:true,shared_cart:true,seller_finance_enabled:true};assert.equal(requirePublicLaunchPolicies(vars),true);assert.throws(()=>requirePublicLaunchPolicies({...vars,SELLER_FINANCE_ENABLED:'false'}),/Public launch requires/);assert.deepEqual(verifyReleasePolicies(live,vars),live);assert.throws(()=>verifyReleasePolicies({...live,seller_finance_enabled:false},vars),/seller_finance_enabled/);});
+
+import {verifyPortalResponse} from '../v4/scripts/deployment-verification.mjs';
+test('anonymous portal verification enforces maintenance redirect and public HTML independently',()=>{
+ const redirect=new Response(null,{status:303,headers:{location:'/login.html','cache-control':'no-store'}});
+ const html=new Response('<html></html>',{status:200,headers:{'content-type':'text/html'}});
+ assert.doesNotThrow(()=>verifyPortalResponse(redirect,true));
+ assert.doesNotThrow(()=>verifyPortalResponse(html,false));
+ assert.throws(()=>verifyPortalResponse(html,true),/maintenance portal redirect/);
+ assert.throws(()=>verifyPortalResponse(redirect,false),/public portal HTML/);
+ for(const location of ['/','https://evil.example/login.html',null])assert.throws(()=>verifyPortalResponse(new Response(null,{status:303,headers:{location,'cache-control':'no-store'}}),true),/maintenance portal redirect/);
+ assert.throws(()=>verifyPortalResponse(new Response(null,{status:303,headers:{location:'/login.html'}}),true),/maintenance portal redirect/);
+ assert.throws(()=>verifyPortalResponse(new Response('{}',{status:200,headers:{'content-type':'application/json'}}),false),/public portal HTML/);
+});

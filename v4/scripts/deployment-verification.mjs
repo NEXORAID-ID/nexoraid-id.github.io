@@ -76,3 +76,10 @@ export function verifyReleasePolicies(health,vars){
  for(const [key,value] of Object.entries(expected))if(health?.[key]!==value)throw Error('Live policy differs from deployment configuration: '+key);
  return expected;
 }
+
+// The anonymous portal is deliberately fenced during a write freeze.
+export function verifyPortalResponse(response,maintenance){
+ if(maintenance){
+  if(response.status!==303||response.headers.get('location')!=='/login.html'||response.headers.get('cache-control')!=='no-store')throw Error('Expected non-cacheable maintenance portal redirect');
+ }else if(response.status!==200||!response.headers.get('content-type')?.includes('text/html'))throw Error('Expected public portal HTML');
+}

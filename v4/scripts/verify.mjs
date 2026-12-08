@@ -1,4 +1,4 @@
-import {verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies,requireExplicitMaintenance,requirePublicLaunchPolicies} from './deployment-verification.mjs';
+import {verifyPortalResponse,verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies,requireExplicitMaintenance,requirePublicLaunchPolicies} from './deployment-verification.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 const origin=requireProductionOrigin(process.env.PUBLIC_ORIGIN);
@@ -30,7 +30,8 @@ await check('/api/health',async r=>{
  console.log('Release readiness: '+JSON.stringify(state));
 });
 await check('/api/catalog',async r=>{const c=await r.json();if(!Array.isArray(c.services)||!c.services.length)throw Error('Empty catalog');});
-for(const p of ['/','/login.html','/portal.html'])await check(p,async r=>{if(!r.headers.get('content-type')?.includes('text/html'))throw Error('Not HTML');});
+for(const p of ['/','/login.html'])await check(p,async r=>{if(!r.headers.get('content-type')?.includes('text/html'))throw Error('Not HTML');});
+await check('/portal.html',async r=>verifyPortalResponse(r,expectedMaintenance),expectedMaintenance?303:200);
 if(expectedMaintenance){
  await check('/api/auth/login',async r=>{if(!(await r.json()).error)throw Error('Expected maintenance denial');},503,{'Sec-Fetch-Mode':'navigate'});
 }else{
