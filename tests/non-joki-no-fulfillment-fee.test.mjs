@@ -1,3 +1,4 @@
+import {refundEligibleMargin} from '../v4/refund-commission-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -47,4 +48,17 @@ test('schema 34 worker refund invalidates pending and approved payout; preserves
  assert.equal(db.prepare('SELECT COUNT(*) n FROM commission_eligible_settlements').get().n,0);
  assert.equal(db.prepare('SELECT owner_share FROM refund_commission_reversals').get().owner_share,40000);
  }finally{db.close();}
+});
+
+test('Owner margin excludes entire refunded order but preserves recorded costs and cash',async()=>{
+ const s=schema30Fixture();try{
+ for(const n of ['0031_low_non_joki_invoice.sql','0032_remove_non_joki_fulfillment_fee.sql','0033_pause_investor.sql','0034_refund_commission_cancellation.sql'])s.exec(migration(n));
+ s.exec("INSERT INTO users(id,display_name,role,created_at) VALUES('owner','Owner','customer',1),('customer','Customer','customer',1),('worker','Worker','worker',1)");
+ finish(s,'refund-margin',100000,'other');finish(s,'valid-margin',50000,'other');
+ s.exec("INSERT INTO order_cost_basis VALUES('refund-margin',10000,'fixture-cost-a','fixture cost','owner',5),('valid-margin',2000,'fixture-cost-b','fixture cost','owner',5);INSERT INTO completed_refunds VALUES('refund-margin-event','refund-margin',1,'fixture-refund-margin','partial refund','owner',7)");
+ const db={prepare(q){return {bind(...args){return {async first(){return s.prepare(q).get(...args)}}}}}};
+ const r=await refundEligibleMargin(db,{start:0,end:100});assert.equal(r.eligible_owner_share,50000);assert.equal(r.excluded_refunded_gross,100000);assert.equal(r.recorded_cost,12000);assert.equal(r.known_eligible_margin,38000);assert.equal(r.net_profit_certified,false);
+ assert.equal(s.prepare("SELECT SUM(gross) n FROM all_order_settlements").get().n,150000);
+ assert.equal(s.prepare("SELECT SUM(amount) n FROM completed_refunds").get().n,1);
+ }finally{s.close();}
 });
