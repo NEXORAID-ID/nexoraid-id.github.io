@@ -17,7 +17,7 @@ test('FK-enabled candidate preserves populated finance dependencies and historic
   assert.ok(plan.tables.includes('order_receipts'));assert.ok(plan.tables.includes('receipt_refunds'));assert.ok(plan.tables.includes('order_cost_basis'));
   assert.doesNotMatch(plan.sql,/PRAGMA\s+(?:foreign_keys|defer_foreign_keys)\s*=/i);
   db.exec('BEGIN');try{db.exec(plan.sql);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}
-  assert.deepEqual(schema(db),names);assert.deepEqual(snapshots(db),before);assert.deepEqual(db.prepare('SELECT * FROM cash_order_movements ORDER BY id').all(),cash);
+  assert.deepEqual(schema(db).filter(x=>x.name!=='low_invoice_schema_v31'),names);const after=snapshots(db);assert.equal(after.low_invoice_schema_v31.length,1);delete after.low_invoice_schema_v31;assert.deepEqual(after,before);assert.deepEqual(db.prepare('SELECT * FROM cash_order_movements ORDER BY id').all(),cash);
   assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
   db.exec("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES('low',5000,'other','owner',3)");
   assert.throws(()=>db.exec("UPDATE order_finance SET amount=0 WHERE order_id='low'"),/CHECK constraint failed/);

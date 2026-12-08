@@ -46,7 +46,7 @@ export function buildLowInvoiceD1Plan(db){
  for(const v of views)parts.push(v.sql);
  for(const sql of triggerSQL)parts.push(sql);
  for(const c of copies)parts.push('DROP TABLE '+c.stage);
- parts.push('DROP TABLE '+guard);
+ parts.push('DROP TABLE '+guard,"CREATE TABLE low_invoice_schema_v31 (version INTEGER PRIMARY KEY CHECK(version=31))","INSERT INTO low_invoice_schema_v31 VALUES(31)");
  return {tables:ordered,sql:parts.map(s=>s.trim().replace(/;$/,'')+';').join('\n')+'\n'};
 }
 export function schema30Fixture(){

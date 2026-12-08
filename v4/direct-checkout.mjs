@@ -1,3 +1,4 @@
+import {lowInvoiceReadySQL} from './low-invoice-policy.mjs';
 // Direct-pay invoices are persisted in the same D1 batch as checkout and outbox.
 // Existing manually quoted or historical orders are deliberately not backfilled.
 export const directMarker="EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout')";
@@ -13,7 +14,7 @@ export const serviceFeeSQL="CASE WHEN EXISTS(SELECT 1 FROM audit_events fee WHER
 export function allocateCheckoutFee(db,{checkoutId,owner,time}){
  return db.prepare(`INSERT INTO checkout_fee_charges(checkout_id,order_id,amount,actor_id,created_at)
  SELECT i.checkout_id,o.id,500,?,? FROM checkout_items i JOIN orders o ON o.id=i.order_id
- WHERE i.checkout_id=? ORDER BY CASE WHEN o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999499 AND (substr(o.service_id,1,4)='gta-' OR o.estimate>=10000) THEN 0 ELSE 1 END,o.service_id,o.id LIMIT 1`).bind(owner,time,checkoutId);
+ WHERE i.checkout_id=? ORDER BY CASE WHEN o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999499 AND (substr(o.service_id,1,4)='gta-' OR o.estimate>=10000 OR ${lowInvoiceReadySQL}) THEN 0 ELSE 1 END,o.service_id,o.id LIMIT 1`).bind(owner,time,checkoutId);
 }
 export function directInvoiceStatements(db,{id,owner,time}){
  return [
@@ -21,7 +22,7 @@ export function directInvoiceStatements(db,{id,owner,time}){
   SELECT o.id,o.estimate+(${serviceFeeSQL}),CASE WHEN substr(o.service_id,1,4)='gta-' THEN 'joki' ELSE 'other' END,?,?
   FROM orders o WHERE o.id=? AND o.status='requested' AND o.assigned_to IS NULL
   AND ${automaticQuoteEligibleSQL} AND o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999499
-  AND (substr(o.service_id,1,4)='gta-' OR o.estimate>=10000)
+  AND (substr(o.service_id,1,4)='gta-' OR o.estimate>=10000 OR ${lowInvoiceReadySQL})
   AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))
   ON CONFLICT(order_id) DO NOTHING`).bind(owner,time,id,owner),
   db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'invoice:direct_checkout',?,? WHERE changes()=1").bind(owner,id,time)

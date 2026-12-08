@@ -1,3 +1,4 @@
+import {lowInvoiceReadySQL} from './low-invoice-policy.mjs';
 import {canonicalCartItems,matchesCartSnapshot} from './cart-shape.mjs';
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {sharedCart} from './shared-cart.mjs';
@@ -84,7 +85,7 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
   // the quota trigger, order, ticket outbox and audit. No pre-read pricing.
   if(service.registry_product){
    statements.push(db.prepare(`INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at)
-    SELECT ?,?,service_id,?,CASE WHEN unit_amount IS NULL THEN 'Sesuai Request' ELSE 'Rp'||replace(printf('%,d',unit_amount),',','.') END,unit_amount*?,?,? FROM catalog_product_registry WHERE service_id=? AND state='active' AND revision=? AND unit_amount IS ? AND (kind='joki' OR unit_amount IS NULL OR unit_amount>=10000)`).bind(orderId,user.id,item.quantity,item.quantity,t,t,item.service_id,service.revision,expectedPrices.find(p=>p.service_id===item.service_id).unit_amount),db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));orderIds.push(orderId);continue;
+    SELECT ?,?,service_id,?,CASE WHEN unit_amount IS NULL THEN 'Sesuai Request' ELSE 'Rp'||replace(printf('%,d',unit_amount),',','.') END,unit_amount*?,?,? FROM catalog_product_registry WHERE service_id=? AND state='active' AND revision=? AND unit_amount IS ? AND (kind='joki' OR unit_amount IS NULL OR unit_amount>=10000 OR ${lowInvoiceReadySQL})`).bind(orderId,user.id,item.quantity,item.quantity,t,t,item.service_id,service.revision,expectedPrices.find(p=>p.service_id===item.service_id).unit_amount),db.prepare('INSERT INTO checkout_items VALUES(?,?)').bind(id,orderId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'order:create',?,?)").bind(user.id,orderId,t));orderIds.push(orderId);continue;
   }
   statements.push(db.prepare(`INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at)
    SELECT ?,?,?,?,CASE WHEN unit IS NULL THEN ? ELSE 'Rp'||replace(printf('%,d',unit),',','.') END,unit*?,?,?

@@ -1,3 +1,4 @@
+import {lowInvoiceReady} from '../low-invoice-policy.mjs';
 // Candidate data layer; do not expose production endpoints until catalog, cart,
 // invoice, outbox, display, and migration gates have been integrated.
 import {services} from '../../services-data.js';
@@ -57,7 +58,7 @@ export async function registryProductApi({db,user,m,readBody,r,stamp}){
  if(b.action==='publish'||b.action==='edit'){
   const row=await db.prepare('SELECT kind,unit_amount,state,revision FROM catalog_product_registry WHERE service_id=?').bind(b.product?.service_id??'').first();
   const amount=b.action==='edit'?b.product?.unit_amount:row?.unit_amount;
-  if(row?.kind==='other'&&(b.action==='publish'||row.state==='active')&&Number.isSafeInteger(amount)&&amount<10000)return res(409,{error:'Invoice non-joki di bawah Rp10.000 masih membutuhkan migrasi.'});
+  if(row?.kind==='other'&&(b.action==='publish'||row.state==='active')&&Number.isSafeInteger(amount)&&amount<10000&&!await lowInvoiceReady(db))return res(409,{error:'Invoice non-joki di bawah Rp10.000 masih membutuhkan migrasi.'});
  }
  return mutateProduct(db,user,b.action,b.product,stamp);
 }

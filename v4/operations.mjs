@@ -1,3 +1,4 @@
+import {lowInvoiceReady} from './low-invoice-policy.mjs';
 import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
 import {ownerOrderPayments,ownerSettlementPage} from './financial-report.mjs';
 import {handoffOrder} from './worker-handoff.mjs';
@@ -179,7 +180,8 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(preorder&&(user.role!=='owner'))return err('Hanya Owner dapat menetapkan tagihan pre-order pemasok.',403);
   if(preorder&&b.supplier_confirmed!==true)return err('Konfirmasi ketersediaan, hak distribusi, biaya aktual dan syarat pemasok sebelum menerbitkan tagihan.',400);
   const kind=financeKind(order.service_id),amount=b.amount,fee=order.service_fee||0;
-  if(!Number.isSafeInteger(amount)||amount<1||amount>999999999-fee||kind==='other'&&amount<10000)return err('Nominal tidak valid; fee layanan lain minimal Rp10.000.',400);
+  if(!Number.isSafeInteger(amount)||amount<1||amount>999999999-fee)return err('Nominal tidak valid.',400);
+  if(kind==='other'&&amount<10000&&!await lowInvoiceReady(db))return err('Invoice non-joki di bawah Rp10.000 masih membutuhkan migrasi.',409);
   // New canonical pre-orders and other manual-price services receive an Owner
   // quote before assignment. Quote and immutable direct-payment marker are atomic.
   const paymentFirst=directCheckoutEnabled(env)&&order.status==='requested'&&!order.assigned_to&&Boolean(await db.prepare('SELECT order_id FROM web_ticket_outbox WHERE order_id=?').bind(id).first());
