@@ -119,3 +119,19 @@ test('actor health authenticates without creating users or returning account dat
  assert.equal((await call('b'.repeat(64))).status,401);
  assert.deepEqual(await (await call(key)).json(),{ok:true});assert.deepEqual(await (await call(key,'/api/bot/orders?probe=1')).json(),{ok:true});
 });
+
+// I17: simulate replacing both keys in the real Worker handler, never use or log live credentials.
+test('rotation fixture rejects retired actor and machine keys and cross-use before database access',async()=>{
+ const origin='https://nexoraid.example',guild='1487728359482851348',actor='444444444444444444';
+ const keyA='a'.repeat(64),keyM='b'.repeat(64),newA='c'.repeat(64),newM='d'.repeat(64);let reads=0;
+ const DB={prepare(q){assert.equal(q,'SELECT COUNT(*) AS probe FROM web_ticket_outbox WHERE 0');reads++;return {async first(){return {probe:0};}};}};
+ const env={DB,PUBLIC_ORIGIN:origin,NEXORAID_BOT_API_KEY:keyA,NEXORAID_TICKET_MACHINE_KEY:keyM};
+ const actorProbe=key=>worker.fetch(new Request(origin+'/api/bot/health',{headers:{authorization:'Bearer '+key,'x-discord-user-id':actor,'x-discord-guild-id':guild}}),env);
+ const machineProbe=key=>worker.fetch(new Request(origin+'/api/bot/ticket-queue',{method:'POST',headers:{authorization:'Bearer '+key,'x-discord-guild-id':guild,'content-type':'application/json'},body:JSON.stringify({action:'health'})}),env);
+ assert.equal((await actorProbe(keyA)).status,200);assert.equal((await machineProbe(keyM)).status,200);assert.equal(reads,1);
+ env.NEXORAID_BOT_API_KEY=newA;env.NEXORAID_TICKET_MACHINE_KEY=newM;
+ for(const key of [keyA,keyM,newM,''])assert.equal((await actorProbe(key)).status,401);
+ for(const key of [keyM,keyA,newA,''])assert.equal((await machineProbe(key)).status,401);
+ assert.equal(reads,1);assert.equal((await actorProbe(newA)).status,200);assert.equal((await machineProbe(newM)).status,200);assert.equal(reads,2);
+ env.NEXORAID_TICKET_MACHINE_KEY=newA;assert.equal((await machineProbe(newA)).status,503);assert.equal(reads,2);
+});

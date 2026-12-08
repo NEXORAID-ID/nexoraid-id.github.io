@@ -33,3 +33,17 @@ test('traceability discovery exposes missing pointers without promoting related 
  assert.deepEqual(a.traceability.groups.A,{total:19,related:2,live:0,blockers:0});
 });
 test('extraneous row IDs cannot be silently ignored',()=>{for(const bad of ['| Z01 | extra | U | — |','| A001 | extra | U | — |','| a01 | extra | U | — |'])assert.equal(auditAcceptance(doc()+'\n'+bad).ok,false);});
+
+import {activeReleaseScope} from '../v4/check-acceptance.mjs';
+test('owner dispositions separate deferred investor and accepted manual QRIS/music from unresolved rows without certifying full acceptance',()=>{
+ const blocked=new Set(['H43','K40','K32','G23','K38','H08','K46']);
+ const fixture=rows.map(line=>blocked.has(line.slice(2,5))?line.replace('U | —','B | recorded gap'):line.replace('U | —','T | related fixture'));
+ const a=auditAcceptance(doc(fixture,'366 T, 7 B, 0 C, 0 U').replace('zero production accepted.','related evidence only.'));
+ const scope=activeReleaseScope(a);assert.equal(scope.ok,true);assert.equal(scope.activeScope,371);assert.equal(scope.activeBlockers,2);assert.deepEqual(scope.activeBlockerIds,['H08','K46']);assert.equal(scope.waived.length,3);assert.equal(scope.deferred.length,2);assert.equal(scope.activeReady,false);assert.equal(scope.strictAllLive,false);
+ assert.equal(activeReleaseScope({...a,ok:false}).ok,false);
+});
+test('zero unresolved blocker count never promotes related tests into release acceptance',()=>{
+ const fixture=rows.map(line=>line.replace('U | —','T | related fixture'));
+ const a=auditAcceptance(doc(fixture,'373 T, 0 B, 0 C, 0 U'));
+ assert.equal(activeReleaseScope(a).activeBlockers,0);assert.equal(activeReleaseScope(a).activeReady,false);
+});

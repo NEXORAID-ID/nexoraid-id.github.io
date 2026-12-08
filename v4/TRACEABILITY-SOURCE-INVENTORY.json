@@ -1,15 +1,15 @@
 {
   "format": "nexoraid-checklist-source-inventory-v1",
-  "scope": "Exact path/blob verification against pinned pre-documentation main snapshots, not semantic acceptance. Row states match that pinned checklist; K44/K45 are subsequently closed in this documentation commit. No claim of individual live acceptance.",
-  "source_checklist_blob": "21c869dd68ca9665e660323759158909a6a73b7b",
+  "scope": "Pinned pre-change main source inventory. Exact path/blob verification only, not semantic or live acceptance. This commit subsequently changes acceptance checker/tests; pinned evidence remains immutable.",
+  "source_checklist_blob": "070068773549e91509510dc335b308e57a3c9667",
   "snapshots": {
     "NEXORAID-ID/nexoraid-id.github.io": {
-      "commit": "c30699eae7bc0414a3e4eac0e7b5299908ddffe9",
-      "tree": "16c1649c21193398ea5b210c2a06f3ebf22fc908"
+      "commit": "8eb234e9001c83ac11a27f61c0dad69c688680d1",
+      "tree": "e14f732b26b783b27ee11738b897a63242b25be5"
     },
     "NEXORAID-ID/nexoraid-bot": {
-      "commit": "e73e7377beb9108da09330047dd198cd766c9e92",
-      "tree": "0e2956ba3fdbe96eb9e6f03ba4a1263927e7a4cf"
+      "commit": "0a691a7a48bc6fa14f09822b6ef53531c1e11a57",
+      "tree": "0a691a7a48bc6fa14f09822b6ef53531c1e11a57"
     }
   },
   "counts": {
@@ -3750,7 +3750,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
+          "blob": "8a80dd8b12c64d05599f6327e2744e87a2b35e7e",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4652,7 +4652,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
+          "blob": "8a80dd8b12c64d05599f6327e2744e87a2b35e7e",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4689,7 +4689,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "3f6bcd1d89105269b91938fd28edb84fb0b7f51e",
+          "blob": "006abdcf9ef102c3b9933b2030a7d42fe45dab85",
           "kind": "documentation"
         },
         {
@@ -4890,7 +4890,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/MASTER-CHECKLIST-373.md",
-          "blob": "21c869dd68ca9665e660323759158909a6a73b7b",
+          "blob": "070068773549e91509510dc335b308e57a3c9667",
           "kind": "documentation"
         },
         {
@@ -4915,7 +4915,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/MASTER-CHECKLIST-373.md",
-          "blob": "21c869dd68ca9665e660323759158909a6a73b7b",
+          "blob": "070068773549e91509510dc335b308e57a3c9667",
           "kind": "documentation"
         },
         {
@@ -4940,7 +4940,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "3f6bcd1d89105269b91938fd28edb84fb0b7f51e",
+          "blob": "006abdcf9ef102c3b9933b2030a7d42fe45dab85",
           "kind": "documentation"
         },
         {
@@ -5330,7 +5330,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
+          "blob": "8a80dd8b12c64d05599f6327e2744e87a2b35e7e",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5349,7 +5349,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
+          "blob": "8a80dd8b12c64d05599f6327e2744e87a2b35e7e",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5374,7 +5374,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/public-launch-readiness.mjs",
-          "blob": "f38c4e8d27b98eeffd299f3b7c993f80f58a10ff",
+          "blob": "641751884aea5aeaf78c86dec11095ec848946ef",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5810,7 +5810,7 @@
     {
       "id": "K44",
       "requirement": "Production smoke test",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5827,13 +5827,13 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/public-launch-readiness.test.mjs",
-          "blob": "d42a6afae760b9d9f67e90752d49e88d4f748746",
+          "blob": "25ca635ad1129b5409e93ed1e70e034419ecda81",
           "kind": "test"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/public-launch-readiness.mjs",
-          "blob": "f38c4e8d27b98eeffd299f3b7c993f80f58a10ff",
+          "blob": "641751884aea5aeaf78c86dec11095ec848946ef",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5847,7 +5847,7 @@
     {
       "id": "K45",
       "requirement": "Maintenance OFF verification",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5870,7 +5870,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/public-launch-readiness.test.mjs",
-          "blob": "d42a6afae760b9d9f67e90752d49e88d4f748746",
+          "blob": "25ca635ad1129b5409e93ed1e70e034419ecda81",
           "kind": "test"
         },
         {
@@ -5882,7 +5882,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/public-launch-readiness.mjs",
-          "blob": "f38c4e8d27b98eeffd299f3b7c993f80f58a10ff",
+          "blob": "641751884aea5aeaf78c86dec11095ec848946ef",
           "kind": "implementation_or_configuration"
         }
       ]
@@ -5901,7 +5901,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "3f6bcd1d89105269b91938fd28edb84fb0b7f51e",
+          "blob": "006abdcf9ef102c3b9933b2030a7d42fe45dab85",
           "kind": "documentation"
         },
         {

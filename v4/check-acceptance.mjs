@@ -40,9 +40,18 @@ export function auditAcceptance(markdown){
  if(counts.L>0&&/zero production accepted/i.test(markdown.split('\n').find(line=>line.includes('Current first-pass traceability:'))||''))errors.push('live acceptance contradicts summary');
  return {ok:errors.length===0,total:rows.size,counts,errors,traceability:traceabilityHints([...rows.values()]),unchecked:[...rows.values()].filter(x=>x.state==='U').map(x=>x.id),blockers:[...rows.values()].filter(x=>x.state==='B').map(x=>({id:x.id,requirement:x.requirement})),allLive:errors.length===0&&counts.L===expected.size};
 }
+// Explicit owner dispositions, never inferred from a green CI or missing data.
+const deferredInvestor=new Set(['H43','K40']);
+const waivedManual=new Set(['G23','K32','K38']);
+export function activeReleaseScope(report){
+ const list=report?.blockers;
+ if(report?.ok!==true||report.total!==373||!Array.isArray(list)||list.length!==report.counts?.B||new Set(list.map(x=>x.id)).size!==list.length)return {ok:false,activeBlockers:null,activeReady:false};
+ const deferred=list.filter(x=>deferredInvestor.has(x.id)),waived=list.filter(x=>waivedManual.has(x.id)),active=list.filter(x=>!deferredInvestor.has(x.id)&&!waivedManual.has(x.id));
+ return {ok:true,activeScope:373-deferredInvestor.size,activeBlockers:active.length,activeBlockerIds:active.map(x=>x.id),deferred:deferred.map(x=>x.id),waived:waived.map(x=>x.id),strictAllLive:report.allLive===true,activeReady:active.length===0&&report.counts.U===0&&report.counts.C===0&&report.counts.T===0};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const report=auditAcceptance(readFileSync(new URL('./MASTER-CHECKLIST-373.md',import.meta.url),'utf8'));
- console.log(JSON.stringify(report,null,2));
+ console.log(JSON.stringify({...report,activeReleaseScope:activeReleaseScope(report)},null,2));
  if(!report.ok)process.exitCode=1;
  // A structurally valid register is not a release authorization.
 }
