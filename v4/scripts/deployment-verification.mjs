@@ -63,6 +63,7 @@ export class D1ReadError extends Error {}
 // Classify provider messages locally; never print the actual SQL error, table, rows, or credentials.
 export function classifyD1Failure(body){
  const message=typeof body?.errors?.[0]?.message==='string'?body.errors[0].message.slice(0,2048):'';
+ if(/free tier daily row (?:read|write) limit|daily (?:rows? (?:read|written)|row (?:read|write)) limit/i.test(message))return 'DAILY_QUOTA_EXHAUSTED';
  if(/SQLITE_CORRUPT|database disk image is malformed/i.test(message))return 'STORAGE_CORRUPTION_REPORTED';
  if(/SQLITE_AUTH|not authorized|permission denied/i.test(message))return 'QUERY_AUTHORIZATION';
  if(/no such table|no such column|SQLITE_SCHEMA/i.test(message))return 'SCHEMA_MISMATCH';

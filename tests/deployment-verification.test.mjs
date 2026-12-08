@@ -106,3 +106,5 @@ test('D1 baseline probe distinguishes storage failure from migration schema and 
  assert.equal(classifyD1Failure({errors:[{message:'database disk image is malformed private data'}]}),'STORAGE_CORRUPTION_REPORTED');
  assert.equal(classifyD1Failure({errors:[{message:'synthetic-private-token'}]}),'UNCLASSIFIED');
 });
+
+test('provider daily read limit is classified separately from storage errors',()=>{assert.equal(classifyD1Failure({errors:[{code:7500,message:"Your account has exceeded D1's free tier daily row read limit. Upgrade to a paid plan or wait until tomorrow."}]}),'DAILY_QUOTA_EXHAUSTED');});
