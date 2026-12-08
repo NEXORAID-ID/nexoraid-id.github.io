@@ -35,7 +35,7 @@ jobs:
               -v "$1:/repo:ro" -v "$work/config:/scan-config:ro" -v "$work/report:/report" \
               "$image" git --config /scan-config/gitleaks.toml \
               --gitleaks-ignore-path /scan-config/.gitleaksignore \
-              --ignore-gitleaks-allow --redact=100 --exit-code 42 --report-format json --report-path /report/findings.json \
+              --ignore-gitleaks-allow --redact="${2:-100}" --exit-code 42 --report-format json --report-path /report/findings.json \
               --log-opts="--all --full-history -m" /repo
           }
           # Validate a clean repository before inspecting the real history.
@@ -68,23 +68,29 @@ jobs:
               raise SystemExit('Invalid reviewed A68 fingerprint inventory')
           pathlib.Path(sys.argv[2]).write_text('\n'.join(lines)+'\n')
           PY
+          python3 tests/review-traceability-scan.test.py
           rc=0
           rm -f "$work/report/findings.json"
           scan "$PWD" > "$work/scan.log" 2>&1 || rc=$?
           case "$rc" in
             0) echo "A68: history scan and synthetic fixture passed" ;;
             42)
-              # Redacted report stays ephemeral. Emit only validated metadata; never match, secret, line contents or commit message.
-              python3 - "$work/report/findings.json" <<'PY'
-          import json,re,sys
-          findings=json.load(open(sys.argv[1]))
-          print('A68 findings count: '+str(len(findings)))
-          for f in findings[:100]:
-              rule=f.get('RuleID',''); path=f.get('File',''); commit=f.get('Commit',''); line=f.get('StartLine',0)
-              if re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',rule) and re.fullmatch(r'[a-zA-Z0-9_./-]{1,180}',path) and re.fullmatch(r'[a-f0-9]{40}',commit) and isinstance(line,int) and line>0:
-                  print(json.dumps({'rule':rule,'path':path,'commit':commit,'line':line}))
-          PY
-              echo "::error::A68 potential secrets detected; investigate privately before release."; exit 1 ;;
+              # No allowlist by rule or path. Recheck only a previously verified immutable
+              # artifact when all redacted findings match its exact historical location.
+              if ! python3 v4/security/review-traceability-scan.py --metadata "$work/report/findings.json"; then
+                echo "::error::A68 unreviewed finding or report error; investigate privately."
+                exit 1
+              fi
+              mv "$work/report/findings.json" "$work/report/redacted.json"
+              raw_rc=0
+              # The unredacted report is ephemeral on the isolated runner; never print/upload it.
+              scan "$PWD" 0 > "$work/raw-scan.log" 2>&1 || raw_rc=$?
+              if [ "$raw_rc" != 42 ] || ! python3 v4/security/review-traceability-scan.py --verify "$work/report/findings.json"; then
+                echo "::error::A68 could not prove every match is an approved Git object ID."
+                exit 1
+              fi
+              echo "A68: every finding verified against immutable traceability Git object IDs; no unreviewed findings."
+              ;;
             *) echo "::error::A68 scanner execution failed (exit $rc)."; exit 1 ;;
           esac
       - uses: actions/setup-node@v4
