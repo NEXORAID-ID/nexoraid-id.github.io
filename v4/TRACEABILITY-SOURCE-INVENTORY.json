@@ -1,15 +1,15 @@
 {
   "format": "nexoraid-checklist-source-inventory-v1",
-  "scope": "Exact path/blob refresh against the pinned pre-documentation main snapshots; no semantic or individual live acceptance claim. Row states reflect the pinned checklist, not the subsequent disposition update.",
-  "source_checklist_blob": "e9367c1e7d10ef673e3f6a3d8a6f58f2765e4739",
+  "scope": "Exact path/blob verification against pinned pre-documentation main snapshots, not semantic acceptance. Row states match that pinned checklist; K44/K45 are subsequently closed in this documentation commit. No claim of individual live acceptance.",
+  "source_checklist_blob": "21c869dd68ca9665e660323759158909a6a73b7b",
   "snapshots": {
     "NEXORAID-ID/nexoraid-id.github.io": {
-      "commit": "fb947617b4d9179746dd7484c294f88702927569",
-      "tree": "fb947617b4d9179746dd7484c294f88702927569"
+      "commit": "c30699eae7bc0414a3e4eac0e7b5299908ddffe9",
+      "tree": "16c1649c21193398ea5b210c2a06f3ebf22fc908"
     },
     "NEXORAID-ID/nexoraid-bot": {
-      "commit": "3b8ac19098d82fc1cb06861f0661a0b8b4981382",
-      "tree": "3b8ac19098d82fc1cb06861f0661a0b8b4981382"
+      "commit": "e73e7377beb9108da09330047dd198cd766c9e92",
+      "tree": "0e2956ba3fdbe96eb9e6f03ba4a1263927e7a4cf"
     }
   },
   "counts": {
@@ -1911,7 +1911,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/jobs/webTicketJob.js",
-          "blob": "f7b4963f2095ed21e5d0dc66aab0096cfb74e18c",
+          "blob": "479f263ad422179a04b4a59ad6dedb7293aea9eb",
           "kind": "implementation_or_configuration"
         }
       ]
@@ -4689,7 +4689,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "66980cd99b6a226dc963e3adf668cc4e57d7ef04",
+          "blob": "3f6bcd1d89105269b91938fd28edb84fb0b7f51e",
           "kind": "documentation"
         },
         {
@@ -4890,7 +4890,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/MASTER-CHECKLIST-373.md",
-          "blob": "e9367c1e7d10ef673e3f6a3d8a6f58f2765e4739",
+          "blob": "21c869dd68ca9665e660323759158909a6a73b7b",
           "kind": "documentation"
         },
         {
@@ -4915,7 +4915,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/MASTER-CHECKLIST-373.md",
-          "blob": "e9367c1e7d10ef673e3f6a3d8a6f58f2765e4739",
+          "blob": "21c869dd68ca9665e660323759158909a6a73b7b",
           "kind": "documentation"
         },
         {
@@ -4940,7 +4940,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "66980cd99b6a226dc963e3adf668cc4e57d7ef04",
+          "blob": "3f6bcd1d89105269b91938fd28edb84fb0b7f51e",
           "kind": "documentation"
         },
         {
@@ -5480,7 +5480,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/jobs/webTicketJob.js",
-          "blob": "f7b4963f2095ed21e5d0dc66aab0096cfb74e18c",
+          "blob": "479f263ad422179a04b4a59ad6dedb7293aea9eb",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5649,7 +5649,7 @@
     {
       "id": "K39",
       "requirement": "Actual seller policy acceptance",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5742,7 +5742,7 @@
     {
       "id": "K42",
       "requirement": "Fresh Start cutover approval",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5779,7 +5779,7 @@
     {
       "id": "K43",
       "requirement": "Exact deployed SHA parity",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -5901,7 +5901,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "66980cd99b6a226dc963e3adf668cc4e57d7ef04",
+          "blob": "3f6bcd1d89105269b91938fd28edb84fb0b7f51e",
           "kind": "documentation"
         },
         {

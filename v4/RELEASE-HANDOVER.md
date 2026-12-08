@@ -2,6 +2,11 @@
 Last consolidated: 2026-12-08 WIB. Canonical item-level status: [MASTER-CHECKLIST-373.md](MASTER-CHECKLIST-373.md).
 
 ## Current verdict
+PUBLIC OPERATIONAL — FULL ACCEPTANCE PENDING. 333 T, 19 L, 21 B. Website c30699eae7bc0414a3e4eac0e7b5299908ddffe9 Cloudflare run 48066932696 SUCCESS, bot e73e7377beb9108da09330047dd198cd766c9e92 Railway deployment e14d2777-25cc-4512-a142-a25a5983152e SUCCESS. Maintenance OFF and public readiness verified 20:23:54 WIB and 20:29:14 WIB. Public read-only smoke and maintenance OFF accepted (K44/K45), not transaction UAT. 458/458 web and 631/631 bot source checks passed; local D1, browser, security and cross-repository UAT succeeded. No new database, migration, payment, payout, production test ticket or secret rotation was performed. See [RELEASE-DISPOSITION.md](RELEASE-DISPOSITION.md) for 21 remaining blockers and exact scope; documentation commit requires current-head deployment recheck.
+
+## Previous handover — historical snapshot
+
+## Current verdict
 DEPLOYED UNDER MAINTENANCE — FULL ACCEPTANCE PENDING. 333 T (related isolated test evidence), 17 L (scoped actual acceptance), 23 B. No claim of 373/373 or public_ready. This documentation-only update must not bypass normal CI or exact-SHA verification.
 
 ## Verified 8 December code and runtime

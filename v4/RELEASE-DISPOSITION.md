@@ -1,6 +1,6 @@
 # Release disposition — 8 December 2026 WIB
 
-Canonical register remains strict: 333 related isolated evidence, 17 scoped live acceptances, 23 unaccepted rows. Waiver/deferment is not PASS, and this separate disposition does not authorize public opening. Owner previously waived repeating manual team UAT and requested QRIS/audio manual UAT be recorded waived rather than fabricated as PASS. Latest request also requires end-to-end production verification; retain the distinction until evidence is available. No test payment, production ticket deletion, or policy changes here.
+Canonical register remains strict: 333 related isolated evidence, 19 scoped live acceptances, 21 unaccepted rows. Waiver/deferment is not PASS, and this separate disposition does not authorize public opening. Owner previously waived repeating manual team UAT and requested QRIS/audio manual UAT be recorded waived rather than fabricated as PASS. Latest request also requires end-to-end production verification; retain the distinction until evidence is available. No test payment, production ticket deletion, or policy changes here.
 
 | ID | Disposition | Evidence / remaining scope |
 |---|---|---|
@@ -24,8 +24,8 @@ Canonical register remains strict: 333 related isolated evidence, 17 scoped live
 | K35 | Production evidence pending | Actual authorized close/reopen/delete; no active ticket test deletion. |
 | K36 | Historical scope retained | Existing archives preserved; no blanket deletion or recapture. Uncovered evidence remains. |
 | K37 | Historical scope retained | Existing archive external readback verified for selected channels, completeness unresolved. |
-| K44 | Public smoke pending | Maintenance-mode smoke and read-only bridge passed, public test not yet observed. |
-| K45 | Public opening pending | Maintenance remains ON. |
+| K44 | Scoped live PASS | Public read-only smoke verified in Cloudflare 48066932696 and Railway e14d2777; actual transaction UAT separately pending. |
+| K45 | Scoped live PASS | maintenance=false and public_launch_verified=true, Cloudflare 20:23:54 WIB; Railway confirmed at 20:29:14 WIB. |
 | K46 | Final signoff pending | Strict 373/373 cannot be claimed. |
 
 Scoped closures this audit: K39 (approved Seller policy), K42 (verified authorized Fresh Start cutover), K43 (exact deployed pair snapshot). Current-head parity must be reverified after docs-only updates. Earlier deployment proofs remain valid for their exact commits.
@@ -33,3 +33,6 @@ Scoped closures this audit: K39 (approved Seller policy), K42 (verified authoriz
 Runtime source: Railway deployment e6a5fc0a-fdb9-4e6e-827a-2b92ab8b437a (bot 3b8ac19). 112 post-start runtime entries sampled through 20:02 WIB; previous 111-entry sample contained zero application warnings/errors and neither scoped-protocol nor recovery warning. Website release 7df62da verified schema 34, five enabled business policies, authenticated bridge and membership. No public launch or actual fund movement performed.
 
 Branch audit: both candidate refs are fully reachable from main; deletion requires GitHub ref-delete capability unavailable in connected tools. Do not recreate or repeat migration. Recheck current main and successful CI before public transition.
+
+## Post-opening verification — 20:29 WIB
+Website c30699eae7bc0414a3e4eac0e7b5299908ddffe9 and bot e73e7377beb9108da09330047dd198cd766c9e92 deployed successfully. Website source 458/458, browser and local D1 gates passed; bot 631/631, security and cross-repo UAT passed. Railway reported 36 AI channel descriptions updated and 0 unavailable, ticket and closure readiness true, 9 active orders/6 active tickets, 12 delivered, 0 queue inconsistencies, pending and leased. One absent customer has ACL deferred; do not invent closure. Production counts: 12 orders, 11 checkout fee charges, 9 receipts, no settlements, cost basis, operating expenses, Seller accruals/payouts or investor distributions; rental policy and capacity both zero. Seller rate uses the default 5% when no override exists; absence of rate versions is not itself a failure. No false sales, receipts, costs, supplier commitments, or payouts created. 547 source references verified at pinned pre-docs heads, 7 refreshed, 3 stale row states corrected, zero missing; semantic per-item mapping remains incomplete. Protected deployment approvals endpoint returned [] (no proof of reviewer approval). Current-head parity to be checked after this documentation commit. K44/K45 scoped closures do not close K29–K38 transaction/listener requirements or K46.
