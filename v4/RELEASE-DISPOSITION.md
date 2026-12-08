@@ -1,7 +1,7 @@
 # Release disposition — 8 December 2026 WIB
 
 ## Current release scope
-Owner scope decision (8 Dec 2026): investor distributions are intentionally postponed, not an operational release blocker. Of the 21 unaccepted canonical rows, 19 remain in the active release scope and two (H43, K40) are deferred investor acceptance. Active scope is 371 rows (333 T, 19 L, 19 B); full 373-row register remains 333 T, 19 L, 21 B. Deferred is not PASS. Existing investor write hold, safeguards and history remain intact; no distribution or activation authorized. This decision does not waive other acceptance criteria.
+Owner scope decision (8 Dec 2026): investor distributions are intentionally postponed; H43 and K40 are deferred outside the active release scope. Owner also confirms QRIS is already settled for operational release and previously waived repetition of actual-transfer UAT (K32). The official static QRIS asset, isolated invoice/payment authorization and replay tests remain evidence; no independent real funds-transfer certification is claimed. Active scope: 371 rows (333 T, 19 L, one Owner-accepted manual UAT waiver K32, 18 unresolved active blockers). Full 373-row strict register remains 333 T, 19 L, 21 B; waived/deferred are not independent live PASS. Preserve payment safeguards and investor write hold. Do not request another QRIS transfer merely to close a checklist item. Other acceptance criteria remain unchanged.
 
 Canonical register remains strict: 333 related isolated evidence, 19 scoped live acceptances, 21 unaccepted rows. Waiver/deferment is not PASS, and this separate disposition does not authorize public opening. Owner previously waived repeating manual team UAT and requested QRIS/audio manual UAT be recorded waived rather than fabricated as PASS. Latest request also requires end-to-end production verification; retain the distinction until evidence is available. No test payment, production ticket deletion, or policy changes here.
 
@@ -14,7 +14,7 @@ Canonical register remains strict: 333 related isolated evidence, 19 scoped live
 | K40 | Deferred — investor paused (outside active release scope) | No actual agreement/distribution acceptance. |
 | G23 | Manual listening waived | Actual 27 playing samples: missed frames 0, rebuffer 0, tick lag max 9 ms, playback delta max 19 ms, WS ping 5–21 ms. |
 | K38 | Manual listening waived | Same actual samples, no human listening claim. |
-| K32 | Manual actual QRIS UAT waived | Static QRIS and isolated checkout verification are not proof of funds transfer. |
+| K32 | Owner accepted operational QRIS — manual transfer UAT waived; not an active blocker | Official static QRIS asset verified; isolated payment and checkout tests passed. Owner confirms completion; no independent transfer or bank settlement certification claimed. |
 | I17 | Security proof pending | Credential rotation/rejection of retired credentials not fully evidenced; never disclose secrets. |
 | J33 | Deployment governance evidence pending | Successful protected workflow; approvals endpoint empty, no invented approval. |
 | K02 | Traceability partially verified | 373 unique rows, no missing paths; 28 refreshed blob references; 224 implementation/config pointers, 201 test pointers. |
