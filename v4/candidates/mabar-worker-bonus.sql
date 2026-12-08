@@ -7,13 +7,13 @@ CREATE TABLE order_mabar_bonuses (
  amount INTEGER NOT NULL CHECK(amount=(heist_runs/10)*5000)
 );
 CREATE TRIGGER mabar_bonus_insert_guard BEFORE INSERT ON order_mabar_bonuses
-WHEN NOT EXISTS(SELECT 1 FROM orders o WHERE o.id=NEW.order_id AND o.service_id IN ('gta-heist-mabar-1','gta-heist-mabar-5','gta-heist-mabar-10','gta-heist-mabar-20','gta-heist-mabar-30','gta-heist-mabar-40','gta-heist-mabar-50','gta-heist-mabar-80','gta-heist-mabar-100','gta-heist-mabar-120','gta-heist-mabar-150') AND NEW.heist_runs=CAST(substr(o.service_id,16) AS INTEGER)*o.quantity AND NOT EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id))
+WHEN NOT EXISTS(SELECT 1 FROM orders o WHERE o.id=NEW.order_id AND o.service_id IN ('gta-heist-mabar-1','gta-heist-mabar-5','gta-heist-mabar-10','gta-heist-mabar-20','gta-heist-mabar-30','gta-heist-mabar-40','gta-heist-mabar-50','gta-heist-mabar-80','gta-heist-mabar-100','gta-heist-mabar-120','gta-heist-mabar-150') AND NEW.heist_runs=CAST(substr(o.service_id,length('gta-heist-mabar-')+1) AS INTEGER)*o.quantity AND NOT EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id))
 BEGIN SELECT RAISE(ABORT,'mabar_bonus_invalid'); END;
 CREATE TRIGGER mabar_bonus_snapshot AFTER INSERT ON orders
 WHEN NEW.service_id IN ('gta-heist-mabar-1','gta-heist-mabar-5','gta-heist-mabar-10','gta-heist-mabar-20','gta-heist-mabar-30','gta-heist-mabar-40','gta-heist-mabar-50','gta-heist-mabar-80','gta-heist-mabar-100','gta-heist-mabar-120','gta-heist-mabar-150')
 BEGIN
  INSERT INTO order_mabar_bonuses(order_id,heist_runs,amount)
- VALUES(NEW.id,CAST(substr(NEW.service_id,16) AS INTEGER)*NEW.quantity,(CAST(substr(NEW.service_id,16) AS INTEGER)*NEW.quantity/10)*5000);
+ VALUES(NEW.id,CAST(substr(NEW.service_id,length('gta-heist-mabar-')+1) AS INTEGER)*NEW.quantity,(CAST(substr(NEW.service_id,length('gta-heist-mabar-')+1) AS INTEGER)*NEW.quantity/10)*5000);
 END;
 CREATE TRIGGER mabar_bonus_no_update BEFORE UPDATE ON order_mabar_bonuses BEGIN SELECT RAISE(ABORT,'mabar_bonus_immutable'); END;
 CREATE TRIGGER mabar_bonus_no_delete BEFORE DELETE ON order_mabar_bonuses BEGIN SELECT RAISE(ABORT,'mabar_bonus_immutable'); END;
