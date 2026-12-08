@@ -23,3 +23,14 @@ test('active dashboard detects revoked roles, new roles, identity changes and hi
  assert.equal(accessChanged(before,null),true);
  assert.equal(accessChanged({id:'a',role:'customer'},{id:'a',role:'customer',finance_access:false}),false);
 });
+
+import {orderWhatsAppUrl} from '../v4/portal-core.mjs';
+import {assignedWhatsAppContact} from '../v4/ticket-links.mjs';
+test('WhatsApp fallback is fixed to official support or validated assigned worker, no automatic send',()=>{
+ const id='00000000-0000-4000-8000-000000000001';const u=new URL(orderWhatsAppUrl(id));assert.equal(u.host,'wa.me');assert.equal(u.pathname,'/6281374347075');assert.ok(u.searchParams.get('text').includes(id));assert.equal(new URL(orderWhatsAppUrl(id,'6281234567890')).pathname,'/6281234567890');assert.equal(new URL(orderWhatsAppUrl(id,'https://evil.invalid')).pathname,'/6281374347075');assert.equal(orderWhatsAppUrl('../bad'),null);
+});
+test('only paid active assigned customer may receive opted-in worker WhatsApp, with fresh authorization',async()=>{
+ const order={id:'order',customer_id:'customer',assigned_to:'444444444444444444',status:'processing'},configured=JSON.stringify({[order.assigned_to]:'6281234567890'});let calls=0,ok=true;
+ const db={prepare(){calls++;return{bind(...args){assert.deepEqual(args,[order.id,order.customer_id,order.assigned_to]);return{async first(){return ok?{ok:1}:null}}}}}};
+ const x={db,order,user:{id:'customer'},bot:false,configured};assert.equal(await assignedWhatsAppContact(x),'6281234567890');assert.equal(calls,1);for(const v of [{bot:true},{user:{id:'other'}},{order:{...order,status:'completed'}},{configured:'bad'},{configured:'{}'}])assert.equal(await assignedWhatsAppContact({...x,...v}),null);assert.equal(calls,1);ok=false;assert.equal(await assignedWhatsAppContact(x),null);assert.equal(calls,2);
+});

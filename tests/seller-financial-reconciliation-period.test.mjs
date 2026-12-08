@@ -116,3 +116,18 @@ test('overpaid and separately invalid consumed payouts are both visible in recon
   assert.ok(d.reconciliation_flags.includes('refund_after_transfer'));assert.ok(d.reconciliation_flags.includes('consumed_payout_requires_review'));assert.equal(d.requires_reconciliation,true);assert.equal(d.investor_distribution_authorized,false);
  }finally{sqlite.close()}
 });
+
+test('book net profit includes actual recorded modal, operating cost and seller commission exactly once',async()=>{
+ const {sqlite,db}=fixture(),p=reconciliationPeriod('2026-12');try{
+ sqlite.prepare('INSERT INTO cash_opening VALUES(1,?)').run(p.start-1);
+ sqlite.prepare("INSERT INTO all_order_settlements VALUES('a',100500,0,100500,?)").run(p.start+1);
+ sqlite.prepare("INSERT INTO order_cost_basis VALUES('a',60000,?)").run(p.start+2);
+ sqlite.prepare("INSERT INTO seller_earning_entries VALUES('a',5000,?)").run(p.start+3);
+ sqlite.prepare("INSERT INTO seller_commission_review_source VALUES('a')").run();
+ sqlite.prepare('INSERT INTO operating_expenses VALUES(2000,?)').run(p.start+4);
+ sqlite.prepare("INSERT INTO seller_manual_payout_history VALUES('a',5000,?,?,0,0)").run(p.start+5,p.start+6);
+ sqlite.prepare("INSERT INTO cash_movements VALUES(-5000,'fixture-paid',?)").run(p.start+5);
+ const x=await sellerFinancialReconciliation(db,p,'manual');assert.equal(x.book_net_profit,33500);assert.equal(x.book_profit_state,'recorded_complete');assert.equal(x.net_profit_certified,false);
+ sqlite.exec("DELETE FROM order_cost_basis");const incomplete=await sellerFinancialReconciliation(db,p,'manual');assert.equal(incomplete.book_profit_state,'needs_reconciliation');assert.ok(incomplete.reconciliation_flags.includes('missing_order_cost'));
+ }finally{sqlite.close();}
+});

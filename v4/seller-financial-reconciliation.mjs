@@ -66,7 +66,7 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  else if(data.cash_opening_effective_at>=start)reasons.push('cash_opening_not_before_period');
  // Even if internally reconciled, a synthetic calculation cannot establish
  // actual distributable profit or amend investor agreement / existing report.
- return {...data,seller_payout_simulated:mode==='simulation'?data.seller_payout_recorded:0,seller_payout_external:mode==='manual'?data.seller_payout_recorded:0,payout_mode:mode,known_margin_before_unrecorded_costs:margin,reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:mode==='simulation',recognition_basis:'current_recorded_costs_and_journal_event_dates',historical_snapshot_certified:false};
+ return {...data,seller_payout_simulated:mode==='simulation'?data.seller_payout_recorded:0,seller_payout_external:mode==='manual'?data.seller_payout_recorded:0,payout_mode:mode,known_margin_before_unrecorded_costs:margin,book_net_profit:margin,book_profit_state:reasons.length?'needs_reconciliation':data.settlement_count===0?'no_settlements':'recorded_complete',reconciliation_flags:reasons,requires_reconciliation:reasons.length>0,net_profit_certified:false,investor_distribution_authorized:false,simulation_only:mode==='simulation',recognition_basis:'current_recorded_costs_and_journal_event_dates',historical_snapshot_certified:false};
 }
 export async function sellerReconciliation({p,m,url,user,env}){
  if(p!=='/api/team/seller-financial-reconciliation')return null;

@@ -1,14 +1,15 @@
-import {customerTicketUrl} from './portal-core.mjs';
+import {customerTicketUrl,orderWhatsAppUrl} from './portal-core.mjs';
 import {node} from './portal-ui.mjs';
 const pn=(t)=>node('p',t);
 export function createCustomerSync({$,api,button,detail,state,fingerprint,applyOrders,applySummary}){
 function renderCustomerTicket(box,linked,paying,id){
- const url=customerTicketUrl(linked),signature=JSON.stringify([linked?.sync,url,paying]);if(box.dataset.ticketSnapshot===signature){box.querySelector('[data-ticket-poll-error]')?.remove();return;}
+ const url=customerTicketUrl(linked),signature=JSON.stringify([linked?.sync,url,paying,linked?.assigned_whatsapp]);if(box.dataset.ticketSnapshot===signature){box.querySelector('[data-ticket-poll-error]')?.remove();return;}
  box.dataset.ticketSnapshot=signature;
  const title=box.firstElementChild||node(paying?'summary':'h3','Lanjut melalui Discord');box.replaceChildren(title);
  if(url){const a=node('a','Buka tiket pribadi');a.href=url;a.target='_blank';a.rel='noopener noreferrer';if(!paying)a.classList.add('primary','customer-shop-link');box.append(a);if(paying&&box.tagName==='DETAILS')box.open=true;}
  else{const a=node('a','Gabung Discord NEXORAID');a.href='https://discord.gg/sBUA95rnFN';a.target='_blank';a.rel='noopener noreferrer';box.append(pn(({archived:'Tiket diarsipkan. Riwayat tetap tersedia.',queued:'Pesanan tercatat; tiket menunggu proses bot.',retrying:'Bot sedang mencoba kembali. Pesanan tetap tersimpan.',needs_review:'Tiket perlu diperiksa tim. Pesanan tetap tersimpan.',unavailable:'Status tiket belum dapat diperiksa.'})[linked?.sync]||'Gabung Discord untuk mengakses tiket.'),a);if(linked?.sync!=='archived')button(box,'Periksa tiket kembali',()=>detail(id));}
- box.append(pn(paying?'Kirim bukti pembayaran, lanjut ke Discord.':'Pengerjaan dan komunikasi di Discord.'));
+ const wa=orderWhatsAppUrl(id,linked?.assigned_whatsapp);if(wa&&linked?.sync!=='archived'){const a=node('a',linked?.assigned_whatsapp?'WhatsApp penjoki yang ditugaskan':'WhatsApp tim NEXORAID');a.href=wa;a.target='_blank';a.rel='noopener noreferrer';box.append(pn('Tidak bisa menggunakan Discord? Hubungi melalui WhatsApp. Pembayaran dan status tetap melalui dashboard.'),a);}
+ box.append(pn(paying?'Kirim bukti pembayaran melalui dashboard.':'Pantau status di dashboard; komunikasi melalui Discord atau WhatsApp.'));
 }
 let ticketPollBusy=false;
 async function pollCustomerTicket(){

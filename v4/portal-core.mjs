@@ -105,3 +105,11 @@ export function checkoutDraftMode(key,mode,items,snapshot,prices){
  // Old, damaged or incomplete pending drafts must not silently become new writes.
  return {recovery_only:true};
 }
+
+// Customer explicitly opens WhatsApp; never send a message automatically.
+export function orderWhatsAppUrl(id,assigned){
+ if(typeof id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))return null;
+ const direct=typeof assigned==='string'&&/^62[1-9]\d{7,12}$/.test(assigned);
+ const phone=direct?assigned:'6281374347075';
+ return 'https://wa.me/'+phone+'?text='+encodeURIComponent('Halo NEXORAID, saya ingin menghubungi penjoki untuk pesanan '+id+'.');
+}
