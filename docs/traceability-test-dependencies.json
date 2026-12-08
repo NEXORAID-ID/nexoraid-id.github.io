@@ -1,0 +1,1779 @@
+{
+  "format": "nexoraid-test-source-discovery-v1",
+  "scope": "Partial direct literal import discovery from ten highest-frequency referenced test files. Exact source pointers and static titles, not proof of semantic or live acceptance. Other files not inspected.",
+  "snapshots": {
+    "NEXORAID-ID/nexoraid-id.github.io": {
+      "commit": "0ad9c3563b3b1c1cea240bda668b7a2f8acbe648",
+      "tree": "0c0c03daaeb11e5d47395b28a6bc0a33c39ab7f5"
+    },
+    "NEXORAID-ID/nexoraid-bot": {
+      "commit": "0a691a7a48bc6fa14f09822b6ef53531c1e11a57"
+    }
+  },
+  "stats": {
+    "rowsNeedingImplementation": 149,
+    "uniqueTestFiles": 61,
+    "testFilesInspected": 10,
+    "rowsWithInspectedTest": 91,
+    "rowsWithDirectImportCandidates": 82,
+    "staticTestTitles": 52
+  },
+  "rows": [
+    {
+      "id": "A01",
+      "requirement": "Absensi ON dashboard",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A02",
+      "requirement": "Absensi OFF dashboard",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A03",
+      "requirement": "Panel absensi Discord",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A04",
+      "requirement": "Tombol ON Discord",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A05",
+      "requirement": "Tombol OFF Discord",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A06",
+      "requirement": "Sinkronisasi status web–Discord",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A09",
+      "requirement": "Deteksi available",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A10",
+      "requirement": "Deteksi busy per tiket",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A11",
+      "requirement": "Kapasitas per penjoki",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A13",
+      "requirement": "Load balancing",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "A18",
+      "requirement": "Recovery assignment restart",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B01",
+      "requirement": "Homepage marketplace",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B02",
+      "requirement": "Navbar dan footer",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B04",
+      "requirement": "Login nonmember",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B05",
+      "requirement": "Redirect beranda setelah login",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B08",
+      "requirement": "Profil pengguna",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B11",
+      "requirement": "Katalog GTA Legacy",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B12",
+      "requirement": "Katalog GTA Enhanced",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "B14",
+      "requirement": "Kategori produk",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C01",
+      "requirement": "Add to cart",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C02",
+      "requirement": "Buy Now",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C04",
+      "requirement": "Hapus item",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C15",
+      "requirement": "Ringkasan pembayaran",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C18",
+      "requirement": "Nomor invoice unik",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/direct-checkout.test.mjs",
+          "dependencyCount": 5,
+          "namedTestCount": 2
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C20",
+      "requirement": "Upload bukti pembayaran",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C21",
+      "requirement": "Penyimpanan bukti privat",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C29",
+      "requirement": "Status order pending hingga terminal",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C30",
+      "requirement": "Riwayat status",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "C33",
+      "requirement": "Arsip order batal belum dibayar",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D03",
+      "requirement": "Owner pengelolaan pesanan",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D04",
+      "requirement": "Owner produk dan harga",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D05",
+      "requirement": "Owner pengelolaan pengguna",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D07",
+      "requirement": "Owner pengaturan operasional",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D08",
+      "requirement": "Management monitoring pesanan",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D09",
+      "requirement": "Management monitoring absensi",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D11",
+      "requirement": "Management monitoring tiket",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D13",
+      "requirement": "Penjoki profil dan availability",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D15",
+      "requirement": "Penjoki riwayat pekerjaan",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        },
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D17",
+      "requirement": "Penjoki pelaporan kendala",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D19",
+      "requirement": "Seller katalog layanan",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D21",
+      "requirement": "Seller statistik penjualan",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/direct-checkout.test.mjs",
+          "dependencyCount": 5,
+          "namedTestCount": 2
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D23",
+      "requirement": "Customer profil",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D24",
+      "requirement": "Customer order aktif dan riwayat",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D25",
+      "requirement": "Customer tracking dan invoice",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D27",
+      "requirement": "Customer bantuan dan link tiket",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D29",
+      "requirement": "Filter dan pagination",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D30",
+      "requirement": "Kalender jadwal operasional",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D31",
+      "requirement": "Loading empty error state",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D32",
+      "requirement": "Toast dan dialog konfirmasi",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D33",
+      "requirement": "Responsive mobile tablet desktop",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D34",
+      "requirement": "Dark mode dan aksesibilitas",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "D35",
+      "requirement": "PWA installable dan fallback offline",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E01",
+      "requirement": "Auto-ticket dari checkout",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E02",
+      "requirement": "Tiket setelah join terverifikasi",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E03",
+      "requirement": "Satu customer satu tiket aktif",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E04",
+      "requirement": "Beberapa order satu tiket",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E05",
+      "requirement": "Satu embed per order",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/webTicketRecovery.test.js",
+          "dependencyCount": 1,
+          "namedTestCount": 7
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E08",
+      "requirement": "Kategori OPEN TICKET resmi",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E10",
+      "requirement": "Permission customer",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E11",
+      "requirement": "Permission Owner",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E12",
+      "requirement": "Permission Management",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E29",
+      "requirement": "Recovery channel create",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/webTicketRecovery.test.js",
+          "dependencyCount": 1,
+          "namedTestCount": 7
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E30",
+      "requirement": "Recovery message send",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/webTicketRecovery.test.js",
+          "dependencyCount": 1,
+          "namedTestCount": 7
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E33",
+      "requirement": "Notifikasi assignment",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E37",
+      "requirement": "Owner tombol verifikasi penyelesaian",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E39",
+      "requirement": "Owner reopen ticket",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E40",
+      "requirement": "Owner delete ticket",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "E48",
+      "requirement": "Audit missing channel dan mapping konflik",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F01",
+      "requirement": "Welcome system",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/publicChannelRepair.test.js",
+          "dependencyCount": 2,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F02",
+      "requirement": "Onboarding member",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/publicChannelRepair.test.js",
+          "dependencyCount": 2,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F03",
+      "requirement": "Verifikasi member",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F04",
+      "requirement": "Self-role panel",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F05",
+      "requirement": "Role synchronization",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F12",
+      "requirement": "Button handling",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F13",
+      "requirement": "Modal handling",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F14",
+      "requirement": "Select menu handling",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F15",
+      "requirement": "Embed management",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F16",
+      "requirement": "Format nama channel",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/publicChannelRepair.test.js",
+          "dependencyCount": 2,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F17",
+      "requirement": "Moderation permission",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F19",
+      "requirement": "Flood protection",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F20",
+      "requirement": "Rate limiting interaksi",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F21",
+      "requirement": "Error handling tanpa rahasia",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "F22",
+      "requirement": "Health command",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G01",
+      "requirement": "Play lagu",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G05",
+      "requirement": "Now playing",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/musicCommandControls.test.js",
+          "dependencyCount": 0,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G08",
+      "requirement": "Skip",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/musicCommandControls.test.js",
+          "dependencyCount": 0,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G09",
+      "requirement": "Stop",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G10",
+      "requirement": "Leave",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/musicCommandControls.test.js",
+          "dependencyCount": 0,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G11",
+      "requirement": "Volume",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/musicCommandControls.test.js",
+          "dependencyCount": 0,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G12",
+      "requirement": "Loop",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-bot",
+          "test": "src/tests/musicCommandControls.test.js",
+          "dependencyCount": 0,
+          "namedTestCount": 3
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G16",
+      "requirement": "Batas queue",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "G20",
+      "requirement": "Idle queue cleanup",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H04",
+      "requirement": "Omzet kotor",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H06",
+      "requirement": "Pendapatan Owner",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H08",
+      "requirement": "Pendapatan Seller resale",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/direct-checkout.test.mjs",
+          "dependencyCount": 5,
+          "namedTestCount": 2
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H09",
+      "requirement": "Harga modal produk",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H10",
+      "requirement": "Harga modal per order",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H13",
+      "requirement": "Transfer Fadly ke Rizki 40/60",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H14",
+      "requirement": "Transfer Rizki ke Fadly 40/60",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H15",
+      "requirement": "Fee nonjoki maksimal Rp10000",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/direct-checkout.test.mjs",
+          "dependencyCount": 5,
+          "namedTestCount": 2
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H18",
+      "requirement": "Commission rounding",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H20",
+      "requirement": "Commission ledger",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H28",
+      "requirement": "Refund keputusan Owner",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H33",
+      "requirement": "Riwayat penerimaan",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H35",
+      "requirement": "Biaya operasional",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H36",
+      "requirement": "Supplier deposit dan withdrawal",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H40",
+      "requirement": "Distribusi 70/25/5",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H41",
+      "requirement": "Pengembalian modal sampai lunas",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H44",
+      "requirement": "Periode kas ditutup",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H46",
+      "requirement": "Laporan harian bulanan tahunan",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H48",
+      "requirement": "Export PDF dan CSV",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "H49",
+      "requirement": "Financial audit trail dan histori lama",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/reconciled-finance-schema.test.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 1
+        },
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/v4.test.mjs",
+          "dependencyCount": 2,
+          "namedTestCount": 25
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "I04",
+      "requirement": "Owner-only close reopen delete",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "I08",
+      "requirement": "Customer isolasi order",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "I18",
+      "requirement": "No raw secret logging",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "I24",
+      "requirement": "Attachment MIME struktur dan ukuran",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "I25",
+      "requirement": "Attachment access control",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J01",
+      "requirement": "Cloudflare Worker configuration",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/deploy-parity.test.mjs",
+          "dependencyCount": 0,
+          "namedTestCount": 11
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J02",
+      "requirement": "Cloudflare D1 binding",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/deploy-parity.test.mjs",
+          "dependencyCount": 0,
+          "namedTestCount": 11
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J03",
+      "requirement": "Schema versioning",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/reconciled-finance-schema.test.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 1
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J05",
+      "requirement": "Foreign key constraints",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/reconciled-finance-schema.test.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 1
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J06",
+      "requirement": "Index dan query integrity",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/reconciled-finance-schema.test.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 1
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J08",
+      "requirement": "Isolated testing database",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J10",
+      "requirement": "Fresh Start bot storage existing",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J11",
+      "requirement": "Pencegahan target production testing",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/deploy-parity.test.mjs",
+          "dependencyCount": 0,
+          "namedTestCount": 11
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J12",
+      "requirement": "Read-only target preflight",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/deploy-parity.test.mjs",
+          "dependencyCount": 0,
+          "namedTestCount": 11
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J14",
+      "requirement": "Preservasi histori lama",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/reconciled-finance-schema.test.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 1
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J19",
+      "requirement": "Independent backup readback",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J20",
+      "requirement": "Isolated restore drill",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J21",
+      "requirement": "Migration rehearsal",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/reconciled-finance-schema.test.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 1
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J26",
+      "requirement": "Cloudflare local D1 gate",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/d1-checkout-runtime.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J36",
+      "requirement": "Single replica persistent volume",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J37",
+      "requirement": "Railway runtime health",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J38",
+      "requirement": "Website runtime health",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "J39",
+      "requirement": "Deployment drift monitoring",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K10",
+      "requirement": "Portal raw shell budget",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K11",
+      "requirement": "Responsive 320px",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K12",
+      "requirement": "Responsive mobile",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K13",
+      "requirement": "Responsive tablet",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K14",
+      "requirement": "Responsive desktop",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K15",
+      "requirement": "Five-role browser E2E",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K16",
+      "requirement": "Revoked-session browser E2E",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K17",
+      "requirement": "Offline browser E2E",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/browser.mjs",
+          "dependencyCount": 3,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K18",
+      "requirement": "Checkout replay E2E",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K20",
+      "requirement": "Payment correction E2E",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K23",
+      "requirement": "Closure fence E2E",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/portal-backend-e2e.mjs",
+          "dependencyCount": 1,
+          "namedTestCount": 0
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K25",
+      "requirement": "Worker handoff contract",
+      "tests": [],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K39",
+      "requirement": "Actual seller policy acceptance",
+      "tests": [
+        {
+          "repository": "NEXORAID-ID/nexoraid-id.github.io",
+          "test": "tests/direct-checkout.test.mjs",
+          "dependencyCount": 5,
+          "namedTestCount": 2
+        }
+      ],
+      "scope": "candidate only"
+    },
+    {
+      "id": "K41",
+      "requirement": "Production-derived restore verification",
+      "tests": [],
+      "scope": "candidate only"
+    }
+  ],
+  "testFiles": [
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/portal-backend-e2e.mjs",
+      "blob": "121256671653a7ed6cda988c1357fcae93e4a029",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "v4/worker.mjs",
+          "blob": "b6a9206166631081a710e2032e5f5c641ae1c432"
+        }
+      ],
+      "testNames": []
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/browser.mjs",
+      "blob": "883a32cf8dfa2993e19199d54d2f8e050a954ef2",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "v4/worker.mjs",
+          "blob": "b6a9206166631081a710e2032e5f5c641ae1c432"
+        },
+        {
+          "path": "services-data.js",
+          "blob": "fcd6c9386935039c9d2d3977724067d38a06d56e"
+        },
+        {
+          "path": "catalog.js",
+          "blob": "ee360656f53855875e5a049a6084c0b281822e0a"
+        }
+      ],
+      "testNames": []
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/v4.test.mjs",
+      "blob": "9797919423ddd7689569c7f1e0c74ddd0c9ff9c8",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "v4/worker.mjs",
+          "blob": "b6a9206166631081a710e2032e5f5c641ae1c432"
+        },
+        {
+          "path": "v4/operations.mjs",
+          "blob": "b4cc8373d8356437ffe31a333c0632cd5e52b418"
+        }
+      ],
+      "testNames": [
+        "V4 public API serves actual catalog and reports unconfigured login",
+        "V4 server calculates exact price and rejects manipulated quantities",
+        "V4 private API fails closed without bindings or valid session",
+        "V4 role escalation and status transitions are restricted",
+        "V4 migration creates order and session tables",
+        "V4 interactive setup script passes shell syntax check",
+        "V4 serves assets and explicit HTML 404 without swallowing API routes",
+        "Bot endpoint rejects missing key, invalid key, wrong guild and unauthorized route",
+        "Management grants migrate non-destructively and owner remains exclusive",
+        "Owner-only team endpoints reject management, worker and customer and protect owner",
+        "OAuth error classification never echoes arbitrary provider response or secrets",
+        "Invalid OAuth state redirects to portal and clears state without contacting Discord",
+        "Discord OAuth uses official form-encoded token endpoint and verifies identity",
+        "Discord OAuth transport errors are separated by stage without leaking exception messages",
+        "Discord OAuth reports non-JSON upstream response without raw body",
+        "Operations migration gates payment and evidence, records exact settlement once, preserves old rows",
+        "Operations scope and seller settlement policy are explicit",
+        "Four-role API lifecycle with SQLite D1 adapter and real persisted records",
+        "PKCE uses RFC S256 challenge and keeps verifier in secure HTTP-only cookie",
+        "maintenance rejects write requests without accessing database",
+        "combined release health requires closure, catalog and finance schema guards",
+        "owner role is exact and freshly verified; an untrusted stored owner role cannot elevate",
+        "exclusive dispatch worker scope excludes unassigned customer orders",
+        "stage 05 role and completion permission matrix",
+        "stage 05 every verified staff role requires its exact Discord role without elevating an ungranted customer"
+      ]
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/d1-checkout-runtime.mjs",
+      "blob": "f37d8a0ab0cf947ba955011e02d761cc4e7218be",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "v4/worker.mjs",
+          "blob": "b6a9206166631081a710e2032e5f5c641ae1c432"
+        }
+      ],
+      "testNames": []
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/reconciled-finance-schema.test.mjs",
+      "blob": "5f00ec682493d9d735de92ff54c3e468002fb643",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "v4/scripts/financial-migration-gate.mjs",
+          "blob": "7b90097fbdc95abba3f283be9f2c65685e57c7c7"
+        }
+      ],
+      "testNames": [
+        "reconciled finance and closure schema upgrades populated schema 15 through current catalog 18 to combined schema 28"
+      ]
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/direct-checkout.test.mjs",
+      "blob": "c93f3a277363aadc87adb83e4d5d301008194dfb",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "v4/worker.mjs",
+          "blob": "b6a9206166631081a710e2032e5f5c641ae1c432"
+        },
+        {
+          "path": "v4/worker-dispatch.mjs",
+          "blob": "2287f95f2e4f0564320154f879597e485d2eaab1"
+        },
+        {
+          "path": "v4/ticket-lifecycle.mjs",
+          "blob": "b1fd358dd916aaa5c2b04e7613f5eac88915c4f3"
+        },
+        {
+          "path": "v4/seller-transfer-simulation.mjs",
+          "blob": "002bf1052bda663fd1ec3bb14556de82af88bd77"
+        },
+        {
+          "path": "v4/seller-financial-reconciliation.mjs",
+          "blob": "fd795d9196cafa187bd0befc58df2ad0d7a8f954"
+        }
+      ],
+      "testNames": [
+        "direct checkout creates immutable invoice, screenshot claim and owner-only verification before random idle-worker assignment",
+        "Seller reconciliation uses half-open WIB month boundaries"
+      ]
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-bot",
+      "test": "src/tests/musicCommandControls.test.js",
+      "blob": "0b32e5714d5246282656d3aa7a600c26969eea60",
+      "read": true,
+      "dependencies": [],
+      "testNames": [
+        "every mutating slash command dispatches exact authorized operation",
+        "mutation denied when role absent or user in different voice channel",
+        "disabled music never dispatches, queue and nowplaying are read-only"
+      ]
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-id.github.io",
+      "test": "tests/deploy-parity.test.mjs",
+      "blob": "9a86b6b1a0bbfe08458a30c8738caeccd479ba2c",
+      "read": true,
+      "dependencies": [],
+      "testNames": [
+        "all authorized deployment routes pin Wrangler and gate migrations before remote mutation",
+        "manual redeploy copies every portal PWA asset",
+        "manual redeploy and prepare copy the identical portal asset list",
+        "production workflow exposes a read-only Fresh Start diagnostic before the financial migration gate",
+        "financial gate checks live binding before any migration, and deployment verifies actual binding",
+        "Codespaces Fresh Start is syntactically valid and has separate target and cutover approvals",
+        "all audited Wrangler entry points use the same patched runtime wrapper",
+        "production deployment entry points cannot default missing maintenance to public launch",
+        "routine manual redeploy and backup follow exact live Fresh Start binding, never implicit old D1",
+        "all production deployment paths refuse public launch with disabled required checkout policies",
+        "Cloudflare push paths include all root storefront assets"
+      ]
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-bot",
+      "test": "src/tests/webTicketRecovery.test.js",
+      "blob": "68246b794fe221839a0545e2968020b34fe52a68",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "src/services/webTicketRecovery.js",
+          "blob": "a1920e558aa1ed3670ce52b74ff5044b5a0143ff"
+        }
+      ],
+      "testNames": [
+        "recover original numeric ticket ID from verified bot-created channel",
+        "external channel with copied topic is not adopted",
+        "duplicate, malformed or foreign marker is rejected before audit lookup",
+        "existing unrelated local ID or channel collision is deferred",
+        "known deleted-channel mapping can recover the original ID",
+        "scoped orphan must match distinct immutable creation audit provenance",
+        "fresh namespace cannot recover retained legacy ticket or another namespace"
+      ]
+    },
+    {
+      "repository": "NEXORAID-ID/nexoraid-bot",
+      "test": "src/tests/publicChannelRepair.test.js",
+      "blob": "fcf7a9db9821e1b1aaae1ef119b5d4657e123e28",
+      "read": true,
+      "dependencies": [
+        {
+          "path": "src/services/publicChannelRepair.js",
+          "blob": "e3ca0d14cb7f3aaf233aba019b6277395faf02fb"
+        },
+        {
+          "path": "src/services/verifyService.js",
+          "blob": "e9780f3321f46dce8396d89a42701310c58a7354"
+        }
+      ],
+      "testNames": [
+        "targeted permission repair only grants testimonial visibility to verified roles; never opens tickets",
+        "styled welcome channel uses stable ID even if role assignment fails",
+        "welcome never sends to a moved protected channel or unverified channel identity"
+      ]
+    }
+  ]
+}
