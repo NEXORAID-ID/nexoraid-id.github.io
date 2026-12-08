@@ -1,3 +1,4 @@
+import {refundPolicyReady} from './refund-commission-policy.mjs';
 import {lowInvoiceReady} from './low-invoice-policy.mjs';
 import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
 import {ownerOrderPayments,ownerSettlementPage} from './financial-report.mjs';
@@ -64,7 +65,8 @@ export async function dashboardSummary(db,user,exclusive=false){
  else result.activity=await dashboardActivity(db,user);
  if(user.role==='owner'||user.role==='worker'||user.worker_access||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
   const worker=user.role!=='owner';
-  const row=await db.prepare(worker?'SELECT COUNT(*) AS count,COALESCE(SUM(worker_share),0) AS worker_share FROM all_order_settlements WHERE worker_id=?':'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').bind(...(worker?[user.id]:[])).first();
+  const source=worker&&await refundPolicyReady(db)?'commission_eligible_settlements':'all_order_settlements';
+  const row=await db.prepare(worker?'SELECT COUNT(*) AS count,COALESCE(SUM(worker_share),0) AS worker_share FROM '+source+' WHERE worker_id=?':'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').bind(...(worker?[user.id]:[])).first();
   result.settlement=row;
  }
  return json(result);

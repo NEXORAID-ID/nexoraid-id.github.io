@@ -19,3 +19,13 @@ test('payout balance and paginated requests are one consistent, role-scoped read
  assert.equal(new Set([...page.items,...rest.items].map(x=>x.id)).size,63);
  }finally{sql.close();}
 });
+
+test('refund recovery is not netted against a different worker entitlement',async()=>{
+ const s=new DatabaseSync(':memory:');try{
+ s.exec("CREATE TABLE commission_eligible_settlements(worker_id TEXT,worker_share INTEGER);CREATE TABLE payout_requests(id TEXT,worker_id TEXT,amount INTEGER,state TEXT,created_at INTEGER,reviewed_at INTEGER);CREATE TABLE payout_approvals(payout_id TEXT,approved_at INTEGER);CREATE TABLE worker_commission_balance_v34(worker_id TEXT,earned INTEGER,paid INTEGER,pending INTEGER);INSERT INTO commission_eligible_settlements VALUES('b',100000);INSERT INTO payout_requests VALUES('p','a',20000,'paid',1,2);INSERT INTO worker_commission_balance_v34 VALUES('a',0,20000,0),('b',100000,0,0);");
+ const db={prepare(q){return {bind(...args){return {async first(){return s.prepare(q).get(...args)}}}}}};
+ const owner=await payoutOverview(db,{role:'owner'},'',true);assert.equal(owner.balance.refund_recovery_due,20000);assert.equal(owner.balance.available,80000);
+ const a=await payoutOverview(db,{role:'worker',id:'a'},'',true);assert.equal(a.balance.refund_recovery_due,20000);assert.equal(a.balance.available,-20000);
+ const b=await payoutOverview(db,{role:'worker',id:'b'},'',true);assert.equal(b.balance.refund_recovery_due,0);assert.equal(b.balance.available,100000);
+ }finally{s.close()}
+});

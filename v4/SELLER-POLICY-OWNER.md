@@ -111,3 +111,5 @@ The capped Rp10,000 non-joki fulfillment fee is abolished for new `other` settle
 
 ## Refund policy and investor pause — 2026-12-08 WIB
 Schema 33 disables investor mutations without deleting histories. Schema 34 makes first actual order refund cancel the full commission entitlement; any remaining amount is held separately for reconciliation, not a commission. Refunds of excess payment alone are corrections, not cancellations of the order principal. Existing paid cash and immutable settlement rows are retained; positive recovery exposure is reported and payout eligibility is rechecked, not treated as a new automatic transfer. Legacy pre-34 fixture tests remain for historical regression only. New production release requires complete report/UI integration and exact paired CI.
+
+Refund-effective worker earnings are used in payout, the worker dashboard and Owner team member summaries. Owner aggregate refund recovery is summed per worker, so another worker's entitlement cannot conceal an existing overpayment. Historical settlement totals are retained separately. No external cash transfer is initiated.
