@@ -1,3 +1,4 @@
+import {refundPolicyReady,refundCommissionReport} from './refund-commission-policy.mjs';
 import {financialReport} from './financial-report.mjs';
 import {sellerFinancialReconciliation} from './seller-financial-reconciliation.mjs';
 import {sellerManualPayoutEnabled,sellerManualPayoutReady} from './seller-payout-manual.mjs';
@@ -51,12 +52,13 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   if(get){
    const cursor=url.searchParams.get('before')||'';
    if(cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
-   return json(await payoutOverview(db,user,cursor));
+   return json(await payoutOverview(db,user,cursor,await refundPolicyReady(db)));
   }
   if(owner(user)||!entitled)return deny();
   const b=await readBody(r);if(!amount(b?.amount))return err('Nominal pencairan tidak valid.');
   const id=crypto.randomUUID();
-  return write(db,db.prepare("INSERT INTO payout_requests(id,worker_id,amount,created_at) SELECT ?,?,?,? WHERE ? <= (SELECT COALESCE(SUM(worker_share),0) FROM all_order_settlements WHERE worker_id=?) - (SELECT COALESCE(SUM(amount),0) FROM payout_requests WHERE worker_id=? AND state IN ('pending','paid'))").bind(id,user.id,b.amount,t,b.amount,user.id,user.id),user,'payout:request',id,t);
+  const earnedSource=await refundPolicyReady(db)?'commission_eligible_settlements':'all_order_settlements';
+  return write(db,db.prepare("INSERT INTO payout_requests(id,worker_id,amount,created_at) SELECT ?,?,?,? WHERE ? <= (SELECT COALESCE(SUM(worker_share),0) FROM "+earnedSource+" WHERE worker_id=?) - (SELECT COALESCE(SUM(amount),0) FROM payout_requests WHERE worker_id=? AND state IN ('pending','paid'))").bind(id,user.id,b.amount,t,b.amount,user.id,user.id),user,'payout:request',id,t);
  }
  const payout=p.match(/^\/api\/workspace\/payouts\/([a-f0-9-]{36})$/);
  if(payout&&post&&idRe.test(payout[1])){
@@ -85,7 +87,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const assignments=(await db.prepare("SELECT actor_id,COUNT(DISTINCT target_id) AS n FROM audit_events WHERE action='order:auto_assign' AND created_at>=? AND created_at<? GROUP BY actor_id").bind(start,end).all()).results;
   const active=(await db.prepare("SELECT assigned_to,COUNT(*) AS n FROM orders WHERE status IN ('claimed','confirmed','processing') AND assigned_to IS NOT NULL GROUP BY assigned_to").all()).results;
   const result={month,...(annual?{period:'year',year:month}:period.kind?{period:period.kind,start,end}:{}),counts,workers:workers.map(w=>({...w,attendance_seconds:attendance.find(a=>a.actor_id===w.id)?.seconds??0,auto_assigned:assignments.find(a=>a.actor_id===w.id)?.n??0,active:active.find(a=>a.assigned_to===w.id)?.n??0}))};
-  if(owner(user)){result.finance=await financialReport(db,period);result.finance.consolidated={available:false,net_profit_certified:false};if(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)){try{const x=await sellerFinancialReconciliation(db,period,'manual');result.finance.consolidated={available:true,net_profit_certified:false,known_margin:x.known_margin_before_unrecorded_costs,owner_share:x.owner_share_before_resale,recorded_cost_basis:x.recorded_cost_basis,operating_expenses:x.operating_expenses,completed_refund_cost:x.completed_refund_cost,seller_commission:x.seller_commission_recorded,seller_refund_reduction:x.seller_commission_refund_reduction,seller_paid_out:x.seller_payout_external,flags:x.reconciliation_flags,missing_cost_count:x.missing_cost_count,missing_commission_count:x.attributed_settlements_without_journal};}catch{result.finance.consolidated.reason='reconciliation_unavailable';}}}
+  if(owner(user)){result.finance=await financialReport(db,period);if(await refundPolicyReady(db))result.finance.refund_commission=await refundCommissionReport(db,period);result.finance.consolidated={available:false,net_profit_certified:false};if(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)){try{const x=await sellerFinancialReconciliation(db,period,'manual');result.finance.consolidated={available:true,net_profit_certified:false,known_margin:x.known_margin_before_unrecorded_costs,owner_share:x.owner_share_before_resale,recorded_cost_basis:x.recorded_cost_basis,operating_expenses:x.operating_expenses,completed_refund_cost:x.completed_refund_cost,seller_commission:x.seller_commission_recorded,seller_refund_reduction:x.seller_commission_refund_reduction,seller_paid_out:x.seller_payout_external,flags:x.reconciliation_flags,missing_cost_count:x.missing_cost_count,missing_commission_count:x.attributed_settlements_without_journal};}catch{result.finance.consolidated.reason='reconciliation_unavailable';}}}
   return json(result);
  }
  if(p==='/api/workspace/presence'&&(get||post)){

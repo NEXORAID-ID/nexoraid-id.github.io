@@ -31,3 +31,20 @@ test('schema 32 abolishes capped non-joki fulfillment for cheap and expensive or
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{db.close();}
 });
+
+test('schema 34 worker refund invalidates pending and approved payout; preserves historical gross and records recovery exposure',()=>{
+ const db=schema30Fixture();try{
+ for(const n of ['0031_low_non_joki_invoice.sql','0032_remove_non_joki_fulfillment_fee.sql','0033_pause_investor.sql','0034_refund_commission_cancellation.sql'])db.exec(migration(n));
+ db.exec("INSERT INTO users(id,display_name,role,created_at) VALUES('owner','Owner','customer',1),('customer','Customer','customer',1),('worker','Worker','worker',1)");
+ const original=finish(db,'joki-refund',100000,'joki');
+ assert.equal(original.worker_share,60000);
+ db.exec("INSERT INTO payout_requests(id,worker_id,amount,created_at) VALUES('pending','worker',60000,5);INSERT INTO payout_approvals VALUES('pending','owner',6,'fixture-approval')");
+ db.exec("INSERT INTO completed_refunds VALUES('refund','joki-refund',1,'fixture-refund','partial refund','owner',7)");
+ assert.equal(db.prepare("SELECT earned FROM worker_commission_balance_v34 WHERE worker_id='worker'").get().earned,0);
+ assert.throws(()=>db.exec("UPDATE payout_requests SET state='paid',reviewed_at=8,reviewed_by='owner',reference='fixture-payout' WHERE id='pending'"),/refund_commission_balance/);
+ assert.throws(()=>db.exec("INSERT INTO payout_requests(id,worker_id,amount,created_at) VALUES('new','worker',1,8)"),/insufficient_balance/);
+ assert.deepEqual(db.prepare("SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id='joki-refund'").get(),original);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM commission_eligible_settlements').get().n,0);
+ assert.equal(db.prepare('SELECT owner_share FROM refund_commission_reversals').get().owner_share,40000);
+ }finally{db.close();}
+});
