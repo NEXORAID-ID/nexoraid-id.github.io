@@ -8,8 +8,9 @@ export function createNavigator({get,buttons,allowed,loaders}){
  if(loaders[name])await loaders[name]();return true;
  };
 }
-export function createPortalApi({isExpired,expiredError,hasUser,expireSession,isOnline,fetcher=fetch}){
- return async (path,data)=>{
+export function createPortalApi({isExpired,expiredError,hasUser,expireSession,isOnline,fetcher=fetch,clock=Date.now}){
+ let backgroundUntil=0;
+ const request=async (path,data)=>{
   if(isExpired())throw expiredError();
   if(!isOnline())throw Error('Tidak ada koneksi internet. Coba lagi setelah terhubung.');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
@@ -20,11 +21,18 @@ export function createPortalApi({isExpired,expiredError,hasUser,expireSession,is
    if(r.status===401&&hasUser()){expireSession();throw expiredError();}
    const j=await r.json().catch(error=>{if(controller.signal.aborted)throw error;return null;});
    if(isExpired())throw expiredError();
+   if(r.status===503&&j?.code==='D1_DAILY_QUOTA_EXHAUSTED'){
+    const raw=Number(r.headers?.get?.('retry-after'));const seconds=Number.isFinite(raw)&&raw>0?Math.max(60,Math.min(86400,raw)):300;
+    backgroundUntil=Math.max(backgroundUntil,clock()+seconds*1000);
+   }
    if(!r.ok||!j){const e=Error(j?.error||'Respons server tidak valid.');e.status=r.status;e.validError=typeof j?.error==='string';throw e;}
    return j;
   }catch(error){if(controller.signal.aborted)throw Error('Server terlalu lama merespons. Coba lagi.');throw error;}
   finally{clearTimeout(timer);}
  };
+ // Only periodic refresh is paused; explicit user requests and server-side authorization remain unchanged.
+ request.backgroundAllowed=()=>clock()>=backgroundUntil;
+ return request;
 }
 
 // Retry uncertainty persists.

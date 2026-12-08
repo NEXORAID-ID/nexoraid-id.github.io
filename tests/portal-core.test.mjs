@@ -34,3 +34,10 @@ test('only paid active assigned customer may receive opted-in worker WhatsApp, w
  const db={prepare(){calls++;return{bind(...args){assert.deepEqual(args,[order.id,order.customer_id,order.assigned_to]);return{async first(){return ok?{ok:1}:null}}}}}};
  const x={db,order,user:{id:'customer'},bot:false,configured};assert.equal(await assignedWhatsAppContact(x),'6281234567890');assert.equal(calls,1);for(const v of [{bot:true},{user:{id:'other'}},{order:{...order,status:'completed'}},{configured:'bad'},{configured:'{}'}])assert.equal(await assignedWhatsAppContact({...x,...v}),null);assert.equal(calls,1);ok=false;assert.equal(await assignedWhatsAppContact(x),null);assert.equal(calls,2);
 });
+
+test('confirmed daily quota pauses background refresh only and does not replay or block explicit requests',async()=>{
+ let now=1000,calls=0;const api=createPortalApi({isExpired:()=>false,expiredError:()=>Error('expired'),hasUser:()=>true,expireSession:()=>{},isOnline:()=>true,clock:()=>now,fetcher:async()=>{calls++;return calls===1?Response.json({error:'quota',code:'D1_DAILY_QUOTA_EXHAUSTED'},{status:503,headers:{'retry-after':'60'}}):Response.json({ok:true});}});
+ assert.equal(api.backgroundAllowed(),true);await assert.rejects(api('orders'),e=>e.status===503);assert.equal(api.backgroundAllowed(),false);assert.equal(calls,1);
+ assert.deepEqual(await api('orders'),{ok:true});assert.equal(api.backgroundAllowed(),false);assert.equal(calls,2);now+=60001;assert.equal(api.backgroundAllowed(),true);
+});
+test('unrelated 503 does not trigger the daily quota pause',async()=>{const api=createPortalApi({isExpired:()=>false,expiredError:()=>Error('expired'),hasUser:()=>true,expireSession:()=>{},isOnline:()=>true,fetcher:async()=>Response.json({error:'temporary'},{status:503})});await assert.rejects(api('orders'),e=>e.status===503);assert.equal(api.backgroundAllowed(),true);});
