@@ -1,4 +1,4 @@
-import {validateProductionTarget,requireExplicitMaintenance,requirePublicLaunchPolicies,readProductionD1,D1ReadError} from './deployment-verification.mjs';
+import {validateProductionTarget,requireExplicitMaintenance,requirePublicLaunchPolicies,readProductionD1,D1ReadError,probeProductionD1} from './deployment-verification.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -63,6 +63,7 @@ async function main(){
  execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py'],{stdio:'inherit',timeout:300000});
  // Query the actual migration inventory using the existing authorized D1 configuration.
  // Never print remote response, credentials, database ID or raw errors.
+ await probeProductionD1(config);console.log('D1 constant read-only baseline probe passed.');
  const response=await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name');
  if(!Array.isArray(response)||response.length!==1||response[0].success!==true||!Array.isArray(response[0].results))throw Error('Migration inventory unavailable');
  const applied=response[0].results.map(x=>x.name);

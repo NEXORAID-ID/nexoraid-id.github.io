@@ -95,3 +95,14 @@ test('read-only provider inventory retries transient responses, keeps exact targ
  const invalid={...opts,fetcher:async()=>Response.json({success:true,result:[{success:false,results:[]}]})};
  await assert.rejects(readProductionD1(config,'SELECT 1',invalid),/D1_READ_INVALID_RESULT/);
 });
+
+import {probeProductionD1,classifyD1Failure} from '../v4/scripts/deployment-verification.mjs';
+test('D1 baseline probe distinguishes storage failure from migration schema and preserves error privacy',async()=>{
+ const config={name:'nexoraid-v4',vars:{PUBLIC_ORIGIN:PRODUCTION_ORIGIN},d1_databases:[{binding:'DB',database_name:'nexoraid-v4',database_id:'12345678-1234-1234-1234-123456789abc'}]};
+ const env={CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'synthetic-private-token'};
+ let calls=0;const opts={env,sleep:async()=>{},fetcher:async(url,o)=>{calls++;assert.deepEqual(JSON.parse(o.body),{sql:'SELECT 1 AS probe'});return calls===1?Response.json({success:false,errors:[{code:7500,message:'database is locked; private details'}]},{status:400}):Response.json({success:true,result:[{success:true,results:[{probe:1}]}]});}};
+ await probeProductionD1(config,opts);assert.equal(calls,2);
+ await assert.rejects(probeProductionD1(config,{...opts,fetcher:async()=>Response.json({success:false,errors:[{code:7500,message:'no such table: private_table'}]},{status:400})}),e=>e.message==='D1_BASELINE_PROBE_FAILED_D1_READ_HTTP_400_CF_7500_SCHEMA_MISMATCH');
+ assert.equal(classifyD1Failure({errors:[{message:'database disk image is malformed private data'}]}),'STORAGE_CORRUPTION_REPORTED');
+ assert.equal(classifyD1Failure({errors:[{message:'synthetic-private-token'}]}),'UNCLASSIFIED');
+});

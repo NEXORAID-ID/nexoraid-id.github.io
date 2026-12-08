@@ -2,7 +2,7 @@
 import {readFile,readdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {pendingFinancialMigrations} from './financial-migration-gate.mjs';
-import {validateProductionTarget,readProductionD1,D1ReadError} from './deployment-verification.mjs';
+import {validateProductionTarget,readProductionD1,D1ReadError,probeProductionD1} from './deployment-verification.mjs';
 import {acceptanceInventoryQuery,inspectAcceptanceInventory} from './acceptance-inventory.mjs';
 const groups={"configuration":["users","management_grants","account_suspensions","catalog_overrides","service_policies","rental_capacity","suppliers","saved_services"],"transient":["sessions","session_metadata","worker_presence","api_rate_limits","notification_reads","customer_cart_drafts"],"transaction":["orders","order_finance","order_work","order_settlements","support_cases","payment_claims","order_reviews","order_refunds","order_ticket_links","rejected_payment_claims","order_attachments","order_messages","order_plans","checkout_groups","checkout_items","checkout_fee_charges","completed_refunds","web_ticket_outbox","rental_reservations","order_policy_snapshots","order_receipts","receipt_refunds","ticket_closure_fences","seller_order_fees","seller_settlements","order_cost_basis","order_worker_handoffs"],"review":["audit_events","payout_requests","operating_expenses","supplier_movements","investor_capital","investor_distributions","cash_opening","investor_attestations","cash_period_closes","payout_approvals","investor_post_policies","investor_noncash_bonuses"]};
 const sellerTables=["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"];
@@ -26,6 +26,7 @@ export function classifiedInventory(local,applied,found){
 async function query(sql){const r=await readProductionD1(productionConfig,sql);return r[0].results;}
 async function main(){
  const c=JSON.parse(await readFile(config,'utf8'));validateProductionTarget(c);productionConfig=c;
+ await probeProductionD1(c);console.log('D1 constant read-only baseline probe passed.');
  const local=(await readdir(new URL('../migrations/',import.meta.url))).filter(x=>x.endsWith('.sql')).sort();
  const applied=(await query('SELECT name FROM d1_migrations ORDER BY name')).map(r=>r.name);
  const found=(await query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('d1_migrations','_cf_KV','_cf_METADATA')")).map(r=>r.name);

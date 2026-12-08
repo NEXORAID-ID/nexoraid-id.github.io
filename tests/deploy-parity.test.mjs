@@ -36,7 +36,7 @@ test('production workflow exposes a read-only Fresh Start diagnostic before the 
  assert.ok(s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs',inventory+1)>mutate);
 });
 
-test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');const binding=a.indexOf("execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py']"),inventory=a.indexOf("await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name')");assert.ok(binding>=0&&inventory>binding);assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});
+test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');const binding=a.indexOf("execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py']"),inventory=a.indexOf("await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name')");const probe=a.indexOf('await probeProductionD1(config)');assert.ok(binding>=0&&probe>binding&&inventory>probe);assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});
 
 test('Codespaces Fresh Start is syntactically valid and has separate target and cutover approvals',async()=>{const p='v4/scripts/codespaces-fresh-start.sh',s=await read(p);assert.equal(spawnSync('bash',['-n',new URL('../'+p,import.meta.url).pathname]).status,0);assert.ok(s.indexOf('== PREPARE-TARGET')<s.indexOf('--prepare-target'));assert.ok(s.indexOf('== CUTOVER')<s.indexOf('gh secret set NEXORAID_FRESH_START_EVIDENCE'));assert.ok(!/d1 delete|DROP TABLE|DELETE FROM/.test(s));});
 

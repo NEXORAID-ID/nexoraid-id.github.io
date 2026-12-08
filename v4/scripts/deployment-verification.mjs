@@ -60,6 +60,18 @@ export function validateProductionTarget(config,expectedOrigin=PRODUCTION_ORIGIN
  // Direct provider read-only query: avoid repeated CLI installs and preserve safe failure diagnostics.
  // Only fixed SELECT statements from release scripts are supplied; never expose provider text or row data.
 export class D1ReadError extends Error {}
+// Classify provider messages locally; never print the actual SQL error, table, rows, or credentials.
+export function classifyD1Failure(body){
+ const message=typeof body?.errors?.[0]?.message==='string'?body.errors[0].message.slice(0,2048):'';
+ if(/SQLITE_CORRUPT|database disk image is malformed/i.test(message))return 'STORAGE_CORRUPTION_REPORTED';
+ if(/SQLITE_AUTH|not authorized|permission denied/i.test(message))return 'QUERY_AUTHORIZATION';
+ if(/no such table|no such column|SQLITE_SCHEMA/i.test(message))return 'SCHEMA_MISMATCH';
+ if(/SQLITE_FULL|database or disk is full/i.test(message))return 'STORAGE_FULL';
+ if(/SQLITE_BUSY|SQLITE_LOCKED|database is locked|overloaded|reset because|restarting|internal error while starting up|temporarily unavailable/i.test(message))return 'TRANSIENT_STORAGE';
+ if(/SQLITE_ERROR|syntax error/i.test(message))return 'SQL_ERROR';
+ if(/internal error|internal server error/i.test(message))return 'PROVIDER_INTERNAL';
+ return 'UNCLASSIFIED';
+}
 export async function readProductionD1(config,sql,{env=process.env,fetcher=fetch,sleep=delay}={}){
  const id=validateProductionTarget(config);
  const account=env.CLOUDFLARE_ACCOUNT_ID,token=env.CLOUDFLARE_API_TOKEN;
@@ -74,8 +86,9 @@ export async function readProductionD1(config,sql,{env=process.env,fetcher=fetch
    const status=Number.isInteger(response.status)&&response.status>=400&&response.status<=599?response.status:0;
    if((status===429||status>=500)&&attempt<2){await sleep(1000*(attempt+1));continue;}
    // Numeric provider codes only; never echo provider messages.
-   let code='';try{const body=await response.json();const value=body?.errors?.[0]?.code;if(Number.isSafeInteger(value)&&value>0&&value<1000000)code='_CF_'+value;}catch{}
-   throw new D1ReadError('D1_READ_HTTP_'+status+code);
+   let code='',kind='';try{const body=await response.json();const value=body?.errors?.[0]?.code;if(Number.isSafeInteger(value)&&value>0&&value<1000000){code='_CF_'+value;if(value===7500){kind=classifyD1Failure(body);}}}catch{}
+   if(kind==='TRANSIENT_STORAGE'&&attempt<2){await sleep(1000*(attempt+1));continue;}
+   throw new D1ReadError('D1_READ_HTTP_'+status+code+(kind?'_'+kind:''));
   }
   let body;try{body=await response.json();}catch{throw new D1ReadError('D1_READ_INVALID_JSON');}
   if(body?.success!==true||!Array.isArray(body.result)||body.result.length!==1||body.result[0]?.success!==true||!Array.isArray(body.result[0].results)){
@@ -87,11 +100,19 @@ export async function readProductionD1(config,sql,{env=process.env,fetcher=fetch
  throw new D1ReadError('D1_READ_RETRY_EXHAUSTED');
 }
 
+// A constant query isolates database availability from migration table or schema errors.
+export async function probeProductionD1(config,options){
+ try{
+  const result=await readProductionD1(config,'SELECT 1 AS probe',options);
+  if(result[0].results.length!==1||result[0].results[0]?.probe!==1)throw new D1ReadError('D1_PROBE_INVALID_RESULT');
+ }catch(error){throw new D1ReadError('D1_BASELINE_PROBE_FAILED_'+(error instanceof D1ReadError?error.message:'UNKNOWN'));}
+}
 export async function verifyProductionMigrations(){
  const configPath='v4/.generated/wrangler.json';
  const config=JSON.parse(await readFile(configPath,'utf8'));
  validateProductionTarget(config);
  const local=(await readdir(new URL('../migrations/',import.meta.url))).filter(n=>n.endsWith('.sql'));
+ await probeProductionD1(config);
  const response=await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name');
  return verifyMigrationHistory(local,readAppliedHistory(response));
 }
