@@ -16,7 +16,7 @@ async function write(db,stmt,user,action,id,t){
   const [result]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
   return result.meta.changes?json({ok:true,id}):err('Syarat belum terpenuhi atau data sudah berubah.',409);
  }catch(e){
-  if(/cash_reference_conflict|cash_period_closed|payout_approval_required|payout_not_pending/.test(String(e.message)))return err('Referensi sudah digunakan, periode kas ditutup, atau status pencairan berubah. Periksa dan rekonsiliasi dahulu.',409);
+  if(/cash_reference_conflict|cash_period_closed|payout_approval_required|payout_not_pending|refund_commission_balance|insufficient_balance/.test(String(e.message)))return err('Referensi sudah digunakan, periode kas ditutup, atau status pencairan berubah. Periksa dan rekonsiliasi dahulu.',409);
   throw e;
  }
 }

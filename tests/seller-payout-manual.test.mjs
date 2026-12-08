@@ -9,9 +9,9 @@ import {manualPayoutHistoryLabel} from '../v4/portal-seller-payout.mjs';
 const owner='111111111111111111',seller='222222222222222222',buyer='333333333333333333',worker='444444444444444444';
 const id='11111111-1111-4111-8111-111111111111',intent='22222222-2222-4222-8222-222222222222';
 const path='/api/team/seller-payout-receipts',body={intent_id:intent,amount:5000,reference:'fixture-external-payout',transferred_at:10,confirmed_external_transfer:true};
-function fixture(){
+function fixture(latest=false){
  const s=new DatabaseSync(':memory:');s.exec('PRAGMA foreign_keys=ON');
- const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')).sort())s.exec(readFileSync(new URL(name,dir),'utf8'));
+ const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')&&(latest||Number(n.slice(0,4))<=33)).sort())s.exec(readFileSync(new URL(name,dir),'utf8'));
 
  for(const [uid,role] of [[owner,'customer'],[seller,'seller'],[buyer,'customer'],[worker,'worker']])s.prepare('INSERT INTO users VALUES(?,?,?,1)').run(uid,role,role);
  s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp100000',100000,'requested',1,1)").run(id,buyer);
@@ -140,4 +140,21 @@ test('proposed migration 0029 matches the six reviewed SQL components exactly an
  const header="-- Proposed migration 0029: Seller finance with manual external receipt mode.\n-- NOT in v4/migrations: no production execution until schema-28 target receipt,\n-- backup/upgrade and cutover gates have been reconciled. No simulation tables.\n-- Preserve original investor hold; do not authorize distribution from this bundle.\n";
  const expected=header+names.map(n=>'\n-- BEGIN '+n+'.sql\n'+readFileSync(new URL(n+'.sql',dir),'utf8').trimEnd()+'\n-- END '+n+'.sql\n').join('');
  const bundle=readFileSync(new URL('0029_seller_finance.sql',dir),'utf8');assert.equal(bundle,expected);const official=readFileSync(new URL('../v4/migrations/0029_seller_finance.sql',import.meta.url),'utf8');assert.equal(official.slice(official.indexOf('-- BEGIN seller-rates.sql')),bundle.slice(bundle.indexOf('-- BEGIN seller-rates.sql')));assert.ok(!/CREATE TABLE seller_payout_transfers\b/.test(official));
+});
+
+test('schema 34 partial refund cancels all Seller commission before or after payout, without rewriting receipt',async()=>{
+ for(const paid of [false,true]){
+  const f=fixture(true);try{
+   if(paid)assert.equal((await f.call()).status,200);
+   f.s.prepare("INSERT INTO completed_refunds VALUES('first-refund',?,1,'fixture-first-refund','synthetic refund',?,21)").run(id,owner);
+   f.s.prepare("INSERT INTO completed_refunds VALUES('second-refund',?,2,'fixture-second-refund','synthetic refund',?,22)").run(id,owner);
+   const e=f.s.prepare('SELECT net_commission,payable_amount,refund_reduction FROM seller_payout_balance').get();
+   assert.deepEqual({...e},{net_commission:0,payable_amount:0,refund_reduction:5000});
+   assert.equal(f.s.prepare('SELECT SUM(reduction) n FROM seller_refund_adjustments').get().n,5000);
+   assert.equal((await f.call()).status,409);
+   if(paid)assert.equal(f.s.prepare('SELECT overpaid_amount FROM seller_manual_payout_history').get().overpaid_amount,5000);
+   else assert.equal(f.s.prepare('SELECT COUNT(*) n FROM seller_payout_receipts').get().n,0);
+   assert.equal(f.s.prepare('SELECT amount FROM seller_earning_entries').get().amount,5000);
+  }finally{f.s.close()}
+ }
 });
