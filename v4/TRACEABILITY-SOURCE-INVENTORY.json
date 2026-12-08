@@ -1,15 +1,15 @@
 {
   "format": "nexoraid-checklist-source-inventory-v1",
-  "scope": "Exact path and blob refresh against the pinned website and bot commits; no semantic or individual live acceptance claim. Existing checklist statuses retained. Policy-specific source additions are related evidence.",
-  "source_checklist_blob": "cb197fe8c6a342a580eecf51ae8d8ba17326647b",
+  "scope": "Exact path/blob refresh against the pinned pre-documentation main snapshots; no semantic or individual live acceptance claim. Row states reflect the pinned checklist, not the subsequent disposition update.",
+  "source_checklist_blob": "e9367c1e7d10ef673e3f6a3d8a6f58f2765e4739",
   "snapshots": {
     "NEXORAID-ID/nexoraid-id.github.io": {
-      "commit": "e868f1c62fe0bbdef57a9fd6de801e2362232904",
-      "tree": "e868f1c62fe0bbdef57a9fd6de801e2362232904"
+      "commit": "fb947617b4d9179746dd7484c294f88702927569",
+      "tree": "fb947617b4d9179746dd7484c294f88702927569"
     },
     "NEXORAID-ID/nexoraid-bot": {
-      "commit": "a690372e44dd00db3179a5f710e32bb0cf49a704",
-      "tree": "a690372e44dd00db3179a5f710e32bb0cf49a704"
+      "commit": "3b8ac19098d82fc1cb06861f0661a0b8b4981382",
+      "tree": "3b8ac19098d82fc1cb06861f0661a0b8b4981382"
     }
   },
   "counts": {
@@ -1911,7 +1911,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/jobs/webTicketJob.js",
-          "blob": "9e7625d0e8dd331ccfac5831a2c1686348ceadb9",
+          "blob": "f7b4963f2095ed21e5d0dc66aab0096cfb74e18c",
           "kind": "implementation_or_configuration"
         }
       ]
@@ -1963,7 +1963,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/services/webTicketMessageSync.js",
-          "blob": "f3e8db2fce6b44aa11a5da0c14d5cb4967ff9322",
+          "blob": "15733530ea69b50e898fa04439303b0bce5698c4",
           "kind": "implementation_or_configuration"
         }
       ]
@@ -2015,7 +2015,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/services/webTicketMessageSync.js",
-          "blob": "f3e8db2fce6b44aa11a5da0c14d5cb4967ff9322",
+          "blob": "15733530ea69b50e898fa04439303b0bce5698c4",
           "kind": "implementation_or_configuration"
         }
       ]
@@ -2372,7 +2372,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/tests/webTicketMessageSync.test.js",
-          "blob": "a7e0ec49c4c2af6fc782783ea5cd832ed5b86cf5",
+          "blob": "d81f960ae771a3c8230ae6d0c1a9ae9911399f89",
           "kind": "test"
         }
       ]
@@ -3750,7 +3750,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "1d185a30cc667bba58911c2cbeba36114933d6a9",
+          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4280,7 +4280,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/codespaces-archive-plan.sh",
-          "blob": "35ed4a7525f64260b5308b1aa82b7dcae8e5c08e",
+          "blob": "148041e7ad01a9569a640f1b9a917419564c2409",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4469,13 +4469,13 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/deployment-verification.mjs",
-          "blob": "3cf86d14b26415e6cc61bbed3ae4256eafce79f0",
+          "blob": "078c7565d1906f96204e2f13bec8cc902257bfed",
           "kind": "implementation_or_configuration"
         }
       ]
@@ -4652,7 +4652,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "1d185a30cc667bba58911c2cbeba36114933d6a9",
+          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4666,7 +4666,7 @@
     {
       "id": "J32",
       "requirement": "Safe main promotion",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -4683,19 +4683,19 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "7bb437e11a9a5aa2aeb06c29998bd0bbc40e493b",
+          "blob": "66980cd99b6a226dc963e3adf668cc4e57d7ef04",
           "kind": "documentation"
         },
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/deployment-verification.mjs",
-          "blob": "3cf86d14b26415e6cc61bbed3ae4256eafce79f0",
+          "blob": "078c7565d1906f96204e2f13bec8cc902257bfed",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4734,7 +4734,7 @@
     {
       "id": "J34",
       "requirement": "Cloudflare final deployment",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
@@ -4751,7 +4751,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         },
         {
@@ -4763,7 +4763,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/deployment-verification.mjs",
-          "blob": "3cf86d14b26415e6cc61bbed3ae4256eafce79f0",
+          "blob": "078c7565d1906f96204e2f13bec8cc902257bfed",
           "kind": "implementation_or_configuration"
         },
         {
@@ -4777,7 +4777,7 @@
     {
       "id": "J35",
       "requirement": "Railway final deployment",
-      "state": "B",
+      "state": "L",
       "paths": [
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
@@ -4833,7 +4833,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         }
       ]
@@ -4846,7 +4846,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         }
       ]
@@ -4865,7 +4865,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         },
         {
@@ -4890,7 +4890,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/MASTER-CHECKLIST-373.md",
-          "blob": "cb197fe8c6a342a580eecf51ae8d8ba17326647b",
+          "blob": "e9367c1e7d10ef673e3f6a3d8a6f58f2765e4739",
           "kind": "documentation"
         },
         {
@@ -4915,7 +4915,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/MASTER-CHECKLIST-373.md",
-          "blob": "cb197fe8c6a342a580eecf51ae8d8ba17326647b",
+          "blob": "e9367c1e7d10ef673e3f6a3d8a6f58f2765e4739",
           "kind": "documentation"
         },
         {
@@ -4940,7 +4940,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "7bb437e11a9a5aa2aeb06c29998bd0bbc40e493b",
+          "blob": "66980cd99b6a226dc963e3adf668cc4e57d7ef04",
           "kind": "documentation"
         },
         {
@@ -5330,7 +5330,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "1d185a30cc667bba58911c2cbeba36114933d6a9",
+          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5349,7 +5349,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": ".github/workflows/finance-contract.yml",
-          "blob": "1d185a30cc667bba58911c2cbeba36114933d6a9",
+          "blob": "eb84200a332688f4cdc1b7a96177a40f4e351744",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5480,7 +5480,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-bot",
           "path": "src/jobs/webTicketJob.js",
-          "blob": "9e7625d0e8dd331ccfac5831a2c1686348ceadb9",
+          "blob": "f7b4963f2095ed21e5d0dc66aab0096cfb74e18c",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5790,7 +5790,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/deployment-verification.mjs",
-          "blob": "3cf86d14b26415e6cc61bbed3ae4256eafce79f0",
+          "blob": "078c7565d1906f96204e2f13bec8cc902257bfed",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5821,7 +5821,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         },
         {
@@ -5858,7 +5858,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "tests/deployment-verification.test.mjs",
-          "blob": "299afd24bd403c6b23ac895b0ca85c868a563dc4",
+          "blob": "e42a3803ef01bef9f194e3561d3836a89a626f85",
           "kind": "test"
         },
         {
@@ -5876,7 +5876,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/scripts/deployment-verification.mjs",
-          "blob": "3cf86d14b26415e6cc61bbed3ae4256eafce79f0",
+          "blob": "078c7565d1906f96204e2f13bec8cc902257bfed",
           "kind": "implementation_or_configuration"
         },
         {
@@ -5901,7 +5901,7 @@
         {
           "repository": "NEXORAID-ID/nexoraid-id.github.io",
           "path": "v4/RELEASE-HANDOVER.md",
-          "blob": "7bb437e11a9a5aa2aeb06c29998bd0bbc40e493b",
+          "blob": "66980cd99b6a226dc963e3adf668cc4e57d7ef04",
           "kind": "documentation"
         },
         {

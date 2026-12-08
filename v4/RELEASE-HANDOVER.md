@@ -2,7 +2,7 @@
 Last consolidated: 2026-12-08 WIB. Canonical item-level status: [MASTER-CHECKLIST-373.md](MASTER-CHECKLIST-373.md).
 
 ## Current verdict
-DEPLOYED UNDER MAINTENANCE — FULL ACCEPTANCE PENDING. 333 T (related isolated test evidence), 14 L (scoped actual acceptance), 26 B. No claim of 373/373 or public_ready. This documentation-only update must not bypass normal CI or exact-SHA verification.
+DEPLOYED UNDER MAINTENANCE — FULL ACCEPTANCE PENDING. 333 T (related isolated test evidence), 17 L (scoped actual acceptance), 23 B. No claim of 373/373 or public_ready. This documentation-only update must not bypass normal CI or exact-SHA verification.
 
 ## Verified 8 December code and runtime
 - Website 7df62da2ee9baed90e664977a3f6a15079a86b90, production Cloudflare run 48061257970 SUCCESS, 458/458 source/security checks, local D1/browser passed, existing live D1 binding verified, exactly 34 migrations, no pending financial SQL, five required policies true, portal 303 intentional under maintenance, both authenticated bridge probes passed and membership VERIFIED (HTTP 200). Owner previously completed encrypted current-schema backup, independent restore/reconciliation and exact schema 34 rehearsal; no reset, new database or repeat backup required for unchanged SQL.
@@ -13,7 +13,10 @@ DEPLOYED UNDER MAINTENANCE — FULL ACCEPTANCE PENDING. 333 T (related isolated 
 - GitHub approval history for the two website deployments returned no reviewer records. Do not infer manual protected approval or current environment configuration from successful CI alone.
 
 ## Release blockers and next action
-Remaining 26 B: use canonical checklist. Separate unresolved live OAuth/role/nonmember checkout, real QRIS/receipt, assignment/closure, historical archive completeness, finance and investor policy, credential rotation, individual traceability/acceptance, current-head provider parity, protected approval, public smoke and final signoff. Maintain current data and archive; do not make fake payments or delete active tickets. No production financial write or public opening was performed by this documentation pass. Public opening requires actual authorized acceptance and a controlled maintenance change; no permission to bypass security or financial gates. Recheck exact new main SHA after this docs-only commit.
+Remaining 23 B: use canonical checklist and [RELEASE-DISPOSITION.md](RELEASE-DISPOSITION.md) for the explicit waiver/deferment/verification distinction. Separate unresolved live OAuth/role/nonmember checkout, real QRIS/receipt, assignment/closure, historical archive completeness, finance and investor policy, credential rotation, individual traceability/acceptance, current-head provider parity, protected approval, public smoke and final signoff. Maintain current data and archive; do not make fake payments or delete active tickets. No production financial write or public opening was performed by this documentation pass. Public opening requires actual authorized acceptance and a controlled maintenance change; no permission to bypass security or financial gates. Recheck exact new main SHA after this docs-only commit.
+
+## Follow-up acceptance audit — 8 December 2026 WIB
+- K39/K42/K43 scoped acceptance evidence recorded; current-head parity remains an operational recheck. QRIS and listening manual waiver are not live PASS; investor deferred under schema 33. 373 exact source inventory rows rechecked, 29 blob references refreshed, zero missing. See RELEASE-DISPOSITION.md. No public opening performed.
 
 ## Historical handover (superseded operational statements)
 The prior record below is retained for evidence and history, not as current instructions.
