@@ -36,13 +36,15 @@ test('production workflow exposes a read-only Fresh Start diagnostic before the 
  assert.ok(s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs',inventory+1)>mutate);
 });
 
-test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');assert.ok(a.indexOf('fresh-start-cutover-gate.py')<a.indexOf("d1','execute'"));assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});
+test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');const binding=a.indexOf("execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py']"),inventory=a.indexOf("await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name')");assert.ok(binding>=0&&inventory>binding);assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});
 
 test('Codespaces Fresh Start is syntactically valid and has separate target and cutover approvals',async()=>{const p='v4/scripts/codespaces-fresh-start.sh',s=await read(p);assert.equal(spawnSync('bash',['-n',new URL('../'+p,import.meta.url).pathname]).status,0);assert.ok(s.indexOf('== PREPARE-TARGET')<s.indexOf('--prepare-target'));assert.ok(s.indexOf('== CUTOVER')<s.indexOf('gh secret set NEXORAID_FRESH_START_EVIDENCE'));assert.ok(!/d1 delete|DROP TABLE|DELETE FROM/.test(s));});
 
 test('all audited Wrangler entry points use the same patched runtime wrapper',async()=>{
- const paths=["v4/scripts/backup.sh","v4/scripts/redeploy.sh","v4/scripts/read-migration-inventory.mjs","v4/scripts/fresh-start-check.mjs","v4/scripts/setup.sh","v4/scripts/codespaces-release.sh","v4/scripts/deployment-verification.mjs","v4/scripts/fresh-start-inventory.mjs","v4/scripts/codespaces-fresh-start.sh","v4/scripts/finance-backup.py","v4/scripts/financial-migration-gate.mjs",".github/workflows/d1-local-gate.yml",".github/workflows/cloudflare-v4.yml",".github/workflows/cloudflare-staging.yml"];
+ const paths=["v4/scripts/backup.sh","v4/scripts/redeploy.sh","v4/scripts/read-migration-inventory.mjs","v4/scripts/fresh-start-check.mjs","v4/scripts/setup.sh","v4/scripts/codespaces-release.sh","v4/scripts/codespaces-fresh-start.sh","v4/scripts/finance-backup.py",".github/workflows/d1-local-gate.yml",".github/workflows/cloudflare-v4.yml",".github/workflows/cloudflare-staging.yml"];
  for(const p of paths){const s=await read(p);assert.ok(s.includes('v4/scripts/wrangler-safe.sh'),p);assert.doesNotMatch(s,/wrangler@4\.168\.0/,p);}
+ for(const p of ['v4/scripts/fresh-start-inventory.mjs','v4/scripts/financial-migration-gate.mjs']){const s=await read(p);assert.match(s,/await readProductionD1\(/,p);assert.doesNotMatch(s,/d1','execute'/,p);}
+ const direct=await read('v4/scripts/deployment-verification.mjs');assert.match(direct,/await readProductionD1\(config,'SELECT name FROM d1_migrations ORDER BY name'\)/);assert.match(direct,/https:\/\/api\.cloudflare\.com\/client\/v4\/accounts\//);assert.doesNotMatch(direct,/execFileSync|wrangler@/);
  const gate=await read('v4/scripts/release-security.sh'),wrapper=await read('v4/scripts/wrangler-safe.sh');
  assert.match(gate,/wrangler-safe\.sh.*--audit-only/);
  assert.match(wrapper,/"ws":"8\.23\.0"/);
