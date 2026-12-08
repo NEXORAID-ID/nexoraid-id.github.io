@@ -2,7 +2,7 @@ import {PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
 import {guildMembership,discordWorkerRole,explicitOwner} from './membership.mjs';
 const snow=id=>typeof id==='string'&&/^\d{17,20}$/.test(id);
 // December owner policy: every joki handoff uses 40% for the final worker.
-// Non-joki retains its separate capped fee and seller retains owner-set fee.
+// Non-joki handoff is an assignment only. Schema 32 removes the capped fulfillment fee; the historical handoff metadata remains 60 for non-joki.
 export function handoffPercent(env,from,to,kind){
  if(!snow(from)||!snow(to)||from===to||explicitOwner(from,env)||explicitOwner(to,env))return null;
  return kind==='joki'?40:60;

@@ -11,12 +11,12 @@ const catalogTables=['catalog_product_registry','catalog_inventory','catalog_pro
 groups.review.push(...catalogTables);
 const config='v4/.generated/wrangler.json';
 let databaseName;
-// Only the known schema-24 through 31 boundary is supported.
+// Only the known schema-24 through 32 boundary is supported.
 // Missing tables are allowed only when the exact migration that introduces them
 // has not been applied. Divergent histories and unexpected tables fail closed.
 export function classifiedInventory(local,applied,found){
  const pending=pendingFinancialMigrations(local,applied);
- const supported=['0025_direct_checkout.sql','0026_customer_cart_drafts.sql','0027_worker_handoffs.sql','0028_direct_payment_corrections.sql','0029_seller_finance.sql','0030_owner_catalog_operations.sql','0031_low_non_joki_invoice.sql'];
+ const supported=['0025_direct_checkout.sql','0026_customer_cart_drafts.sql','0027_worker_handoffs.sql','0028_direct_payment_corrections.sql','0029_seller_finance.sql','0030_owner_catalog_operations.sql','0031_low_non_joki_invoice.sql','0032_remove_non_joki_fulfillment_fee.sql'];
  const known=supported.filter(n=>local.includes(n));
  if(pending.length>known.length||pending.some((x,i)=>x!==known[known.length-pending.length+i]))throw Error('Unsupported migration baseline');
  const tables=Object.values(groups).flat().filter(x=>!(x==='checkout_fee_charges'&&pending.includes(supported[0]))&&!(x==='customer_cart_drafts'&&pending.includes(supported[1]))&&!(x==='order_worker_handoffs'&&pending.includes(supported[2]))&&!(sellerTables.includes(x)&&pending.includes(supported[4]))&&!(sellerTables.includes(x)&&!local.includes(supported[4]))&&!(catalogTables.includes(x)&&(pending.includes(supported[5])||!local.includes(supported[5]))));
