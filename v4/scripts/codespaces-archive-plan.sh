@@ -125,13 +125,31 @@ elif [[ "$VERIFY" == true ]]; then
   CHECK="$(mktemp -d "$WORK/reverified.XXXXXXXX")"
   EXTRA=()
   if [[ "$UPGRADE" == true ]]; then
-    echo "Upgrade only the existing non-live prepared target from 28 to 29; preserve exact zero opening and all source data."
-    read -rp "Type UPGRADE-PREPARED-29: " answer
-    [[ "$answer" == UPGRADE-PREPARED-29 ]] || { echo "No write authorized."; exit 0; }
-    EXTRA=(--upgrade-prepared "$WORK/CUTOVER-EVIDENCE.json")
+    # Select the highest previously verified schema receipt in the same approved
+    # plan, not the original schema-28 receipt after a successful later upgrade.
+    # The Python gate independently checks exact source/target fingerprints,
+    # opening, schema history and the actual live binding before any write.
+    latest="$(find v4/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)"
+    [[ "$latest" =~ ^[0-9]+$ && "$latest" == 34 ]] || { echo "Unexpected release schema; review required."; exit 1; }
+    prior=""; prior_schema=0
+    for receipt in "$WORK/CUTOVER-EVIDENCE.json" "$WORK"/reverified.*/CUTOVER-EVIDENCE.json; do
+      [[ -f "$receipt" && ! -L "$receipt" && "$(stat -c %a "$receipt")" == 600 && ! -L "$(dirname "$receipt")" && "$(stat -c %a "$(dirname "$receipt")")" == 700 ]] || continue
+      n="$(jq -er --arg hash "$HASH" --arg name "$TARGET" --arg id "$target_id" --arg source "$D1_DATABASE_ID" 'select(.backup_sha256==$hash and .target_name==$name and .target_id==$id and .source_id==$source and .confirmed_archive==true and .confirmed_freeze==true and .prepared==true and .production_changed==false) | .schema | select(type=="array") | length' "$receipt" 2>/dev/null)" || continue
+      [[ "$n" =~ ^[0-9]+$ ]] && (( n>=28 && n<=latest )) || continue
+      if (( n>prior_schema )); then prior="$receipt"; prior_schema="$n"; fi
+    done
+    [[ -n "$prior" ]] || { echo "No matching private prepared-target receipt; no writes."; exit 1; }
+    if (( prior_schema < latest )); then
+      echo "Upgrade only the existing non-live prepared target from schema $prior_schema to $latest; preserve exact zero opening and all source data."
+      read -rp "Type UPGRADE-PREPARED-$latest: " answer
+      [[ "$answer" == "UPGRADE-PREPARED-$latest" ]] || { echo "No write authorized."; exit 0; }
+      EXTRA=(--upgrade-prepared "$prior")
+    else
+      echo "Schema $latest already has a verified receipt; reverify read-only."
+    fi
   fi
   python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$CHECK/CUTOVER-EVIDENCE.json" --verify-opening --opening-at "$at" "${EXTRA[@]}"
-  if [[ "$UPGRADE" == true ]]; then echo "EXISTING TARGET SCHEMA 29 VERIFIED — SOURCE RETAINED — NO DEPLOYMENT"; else echo "EXISTING ZERO OPENING REVERIFIED — NO DATABASE WRITES"; fi
+  if [[ ${#EXTRA[@]} -gt 0 ]]; then echo "EXISTING TARGET SCHEMA $latest VERIFIED — SOURCE RETAINED — NO DEPLOYMENT"; else echo "EXISTING ZERO OPENING REVERIFIED — NO DATABASE WRITES"; fi
   echo "Private evidence path: $CHECK/CUTOVER-EVIDENCE.json"
 else
   python3 v4/scripts/fresh-start-target.py "${ARGS[@]}" --output "$WORK/unused-cutover-evidence.json"
