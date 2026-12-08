@@ -1,4 +1,22 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
+Last consolidated: 2026-12-08 WIB. Canonical item-level status: [MASTER-CHECKLIST-373.md](MASTER-CHECKLIST-373.md).
+
+## Current verdict
+DEPLOYED UNDER MAINTENANCE — FULL ACCEPTANCE PENDING. 333 T (related isolated test evidence), 14 L (scoped actual acceptance), 26 B. No claim of 373/373 or public_ready. This documentation-only update must not bypass normal CI or exact-SHA verification.
+
+## Verified 8 December code and runtime
+- Website 7df62da2ee9baed90e664977a3f6a15079a86b90, production Cloudflare run 48061257970 SUCCESS, 458/458 source/security checks, local D1/browser passed, existing live D1 binding verified, exactly 34 migrations, no pending financial SQL, five required policies true, portal 303 intentional under maintenance, both authenticated bridge probes passed and membership VERIFIED (HTTP 200). Owner previously completed encrypted current-schema backup, independent restore/reconciliation and exact schema 34 rehearsal; no reset, new database or repeat backup required for unchanged SQL.
+- Bot 3b8ac19098d82fc1cb06861f0661a0b8b4981382 main, Bot CI 48062210034 and cross-repo 48062210115 SUCCESS, 625/625 candidate regression and Railway isolated gate passed. Railway e6a5fc0a-fdb9-4e6e-827a-2b92ab8b437a SUCCESS and exact commit; Authorized Fresh Start storage verified. Previously staged error webhook variable applied, actual delivery untested.
+- Railway runtime health at 19:46 WIB reported exact website release, schema 34, database/login true and maintenance true. D1 aggregate valid/dataConsistent true: 9 active, 12 delivered, 0 pending/eligible/leased/inconsistent/splitActive/historicalUnqueued. Discord startup readiness true: 6 active, 94 free, 0 mapping conflicts/duplicates/missing channels. These are aggregate checks, not per-order proof. Both background jobs paused on authenticated maintenance; 501 sampled log entries contained zero application WARN/ERROR and zero SCOPED_PROTOCOL_UNVERIFIED/RECOVERY_DEFERRED. No post-opening test implied.
+- Both candidate branches contain no commits outside main (web behind one, bot identical at verified pair); connector lacks branch deletion. Owner can delete only after rechecking ancestry. No force push or new PR.
+- Owner issue #50 updated with evidence for Rp500 once per paid checkout, including low-invoice fee guard and Seller commission exclusion; actual checkout acceptance pending.
+- GitHub approval history for the two website deployments returned no reviewer records. Do not infer manual protected approval or current environment configuration from successful CI alone.
+
+## Release blockers and next action
+Remaining 26 B: use canonical checklist. Separate unresolved live OAuth/role/nonmember checkout, real QRIS/receipt, assignment/closure, historical archive completeness, finance and investor policy, credential rotation, individual traceability/acceptance, current-head provider parity, protected approval, public smoke and final signoff. Maintain current data and archive; do not make fake payments or delete active tickets. No production financial write or public opening was performed by this documentation pass. Public opening requires actual authorized acceptance and a controlled maintenance change; no permission to bypass security or financial gates. Recheck exact new main SHA after this docs-only commit.
+
+## Historical handover (superseded operational statements)
+The prior record below is retained for evidence and history, not as current instructions.
 Last consolidated: 2026-12-06 WIB. This is the current operational summary; older dated evidence and historical checklist paragraphs are not pending-work instructions. Canonical item-level status: [MASTER-CHECKLIST-373.md](MASTER-CHECKLIST-373.md).
 
 ## Release verdict
