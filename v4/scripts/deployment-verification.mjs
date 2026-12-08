@@ -1,5 +1,5 @@
 import {readdir,readFile} from 'node:fs/promises';
-import {execFileSync} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
 
 const pattern=/^\d{4}_[a-z0-9_]+\.sql$/;
 export function verifyMigrationHistory(local,applied){
@@ -56,15 +56,43 @@ export function validateProductionTarget(config,expectedOrigin=PRODUCTION_ORIGIN
    throw Error('Unexpected production target');
  return targets[0].database_id;
 }
+
+ // Direct provider read-only query: avoid repeated CLI installs and preserve safe failure diagnostics.
+ // Only fixed SELECT statements from release scripts are supplied; never expose provider text or row data.
+export class D1ReadError extends Error {}
+export async function readProductionD1(config,sql,{env=process.env,fetcher=fetch,sleep=delay}={}){
+ const id=validateProductionTarget(config);
+ const account=env.CLOUDFLARE_ACCOUNT_ID,token=env.CLOUDFLARE_API_TOKEN;
+ if(!/^[a-f0-9]{32}$/i.test(account||'')||typeof token!=='string'||!token)throw new D1ReadError('D1_READ_CREDENTIAL_CONFIG');
+ if(typeof sql!=='string'||!/^SELECT\s/i.test(sql)||/;|--|\/\*/.test(sql))throw new D1ReadError('D1_READ_QUERY_REJECTED');
+ const endpoint='https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/'+id+'/query';
+ for(let attempt=0;attempt<3;attempt++){
+  let response;
+  try{response=await fetcher(endpoint,{method:'POST',redirect:'error',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({sql}),signal:AbortSignal.timeout(20000)});}
+  catch{if(attempt<2){await sleep(1000*(attempt+1));continue;}throw new D1ReadError('D1_READ_TRANSPORT');}
+  if(!response.ok){
+   const status=Number.isInteger(response.status)&&response.status>=400&&response.status<=599?response.status:0;
+   if((status===429||status>=500)&&attempt<2){await sleep(1000*(attempt+1));continue;}
+   // Numeric provider codes only; never echo provider messages.
+   let code='';try{const body=await response.json();const value=body?.errors?.[0]?.code;if(Number.isSafeInteger(value)&&value>0&&value<1000000)code='_CF_'+value;}catch{}
+   throw new D1ReadError('D1_READ_HTTP_'+status+code);
+  }
+  let body;try{body=await response.json();}catch{throw new D1ReadError('D1_READ_INVALID_JSON');}
+  if(body?.success!==true||!Array.isArray(body.result)||body.result.length!==1||body.result[0]?.success!==true||!Array.isArray(body.result[0].results)){
+   const value=body?.errors?.[0]?.code;
+   throw new D1ReadError('D1_READ_INVALID_RESULT'+(Number.isSafeInteger(value)&&value>0&&value<1000000?'_CF_'+value:''));
+  }
+  return body.result;
+ }
+ throw new D1ReadError('D1_READ_RETRY_EXHAUSTED');
+}
+
 export async function verifyProductionMigrations(){
  const configPath='v4/.generated/wrangler.json';
  const config=JSON.parse(await readFile(configPath,'utf8'));
  validateProductionTarget(config);
  const local=(await readdir(new URL('../migrations/',import.meta.url))).filter(n=>n.endsWith('.sql'));
- let response;
- try{
-   response=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',config.d1_databases[0].database_name,'--remote','--config',configPath,'--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
- }catch{throw Error('Production migration inventory query failed');}
+ const response=await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name');
  return verifyMigrationHistory(local,readAppliedHistory(response));
 }
 

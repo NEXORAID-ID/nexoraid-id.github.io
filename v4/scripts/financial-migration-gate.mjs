@@ -1,4 +1,4 @@
-import {validateProductionTarget,requireExplicitMaintenance,requirePublicLaunchPolicies} from './deployment-verification.mjs';
+import {validateProductionTarget,requireExplicitMaintenance,requirePublicLaunchPolicies,readProductionD1,D1ReadError} from './deployment-verification.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -63,7 +63,7 @@ async function main(){
  execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py'],{stdio:'inherit',timeout:300000});
  // Query the actual migration inventory using the existing authorized D1 configuration.
  // Never print remote response, credentials, database ID or raw errors.
- const response=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',config.d1_databases[0].database_name,'--remote','--config','v4/.generated/wrangler.json','--json','--command','SELECT name FROM d1_migrations ORDER BY name'],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
+ const response=await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name');
  if(!Array.isArray(response)||response.length!==1||response[0].success!==true||!Array.isArray(response[0].results))throw Error('Migration inventory unavailable');
  const applied=response[0].results.map(x=>x.name);
  // Only validated migration filenames are printed, never the remote response or business data.
@@ -81,5 +81,5 @@ async function main(){
  console.log('Owner backup/restore attestation accepted for exact pending migrations. Independent restore remains owner responsibility.');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{await main();}catch(error){console.error('Financial migration blocked: '+(error instanceof EvidenceGateError?error.message:'verify production migration inventory, target binding and active maintenance freeze.')+' See v4/RELEASE-GATE.md.');process.exitCode=1;}
+ try{await main();}catch(error){console.error('Financial migration blocked: '+(error instanceof EvidenceGateError||error instanceof D1ReadError?error.message:'verify production migration inventory, target binding and active maintenance freeze.')+' See v4/RELEASE-GATE.md.');process.exitCode=1;}
 }

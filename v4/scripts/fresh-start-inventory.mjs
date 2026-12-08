@@ -1,9 +1,8 @@
 // Production read-only aggregate inventory. No data rows, IDs, balances or secrets printed.
-import {execFileSync} from 'node:child_process';
 import {readFile,readdir} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {pendingFinancialMigrations} from './financial-migration-gate.mjs';
-import {validateProductionTarget} from './deployment-verification.mjs';
+import {validateProductionTarget,readProductionD1,D1ReadError} from './deployment-verification.mjs';
 import {acceptanceInventoryQuery,inspectAcceptanceInventory} from './acceptance-inventory.mjs';
 const groups={"configuration":["users","management_grants","account_suspensions","catalog_overrides","service_policies","rental_capacity","suppliers","saved_services"],"transient":["sessions","session_metadata","worker_presence","api_rate_limits","notification_reads","customer_cart_drafts"],"transaction":["orders","order_finance","order_work","order_settlements","support_cases","payment_claims","order_reviews","order_refunds","order_ticket_links","rejected_payment_claims","order_attachments","order_messages","order_plans","checkout_groups","checkout_items","checkout_fee_charges","completed_refunds","web_ticket_outbox","rental_reservations","order_policy_snapshots","order_receipts","receipt_refunds","ticket_closure_fences","seller_order_fees","seller_settlements","order_cost_basis","order_worker_handoffs"],"review":["audit_events","payout_requests","operating_expenses","supplier_movements","investor_capital","investor_distributions","cash_opening","investor_attestations","cash_period_closes","payout_approvals","investor_post_policies","investor_noncash_bonuses"]};
 const sellerTables=["seller_rate_versions","seller_program_versions","seller_sale_attributions","seller_commission_reviews","seller_earning_entries","seller_payout_intents","seller_payout_decisions","seller_payout_consumed","seller_payout_receipts"];
@@ -11,7 +10,7 @@ groups.review.push(...sellerTables);
 const catalogTables=['catalog_product_registry','catalog_inventory','catalog_product_images','rental_on_demand_policy','rental_on_demand_orders'];
 groups.review.push(...catalogTables);
 const config='v4/.generated/wrangler.json';
-let databaseName;
+let productionConfig;
 // Only the known schema-24 through 34 boundary is supported.
 // Missing tables are allowed only when the exact migration that introduces them
 // has not been applied. Divergent histories and unexpected tables fail closed.
@@ -24,28 +23,25 @@ export function classifiedInventory(local,applied,found){
  if(!Array.isArray(found)||new Set(found).size!==found.length||tables.some(x=>!found.includes(x))||found.some(x=>!tables.includes(x)))throw Error('Unclassified schema');
  return {tables,pending};
 }
-function query(sql){
- const r=JSON.parse(execFileSync('bash',['v4/scripts/wrangler-safe.sh','d1','execute',databaseName,'--remote','--config',config,'--json','--command',sql],{encoding:'utf8',stdio:['ignore','pipe','pipe'],timeout:120000,maxBuffer:1024*1024}));
- if(!Array.isArray(r)||r.length!==1||r[0].success!==true||!Array.isArray(r[0].results))throw Error('Inventory response invalid');return r[0].results;
-}
+async function query(sql){const r=await readProductionD1(productionConfig,sql);return r[0].results;}
 async function main(){
- const c=JSON.parse(await readFile(config,'utf8'));validateProductionTarget(c);databaseName=c.d1_databases[0].database_name;
+ const c=JSON.parse(await readFile(config,'utf8'));validateProductionTarget(c);productionConfig=c;
  const local=(await readdir(new URL('../migrations/',import.meta.url))).filter(x=>x.endsWith('.sql')).sort();
- const applied=query('SELECT name FROM d1_migrations ORDER BY name').map(r=>r.name);
- const found=query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('d1_migrations','_cf_KV','_cf_METADATA')").map(r=>r.name);
+ const applied=(await query('SELECT name FROM d1_migrations ORDER BY name')).map(r=>r.name);
+ const found=(await query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('d1_migrations','_cf_KV','_cf_METADATA')")).map(r=>r.name);
  const {tables,pending}=classifiedInventory(local,applied,found);
  // Chunk by fixed table allowlist. No dynamic identifiers from user/database.
- const counts={};for(let i=0;i<tables.length;i+=10){const part=tables.slice(i,i+10);const rows=query('SELECT '+part.map(x=>'(SELECT COUNT(*) FROM "'+x+'") AS "'+x+'"').join(','));
+ const counts={};for(let i=0;i<tables.length;i+=10){const part=tables.slice(i,i+10);const rows=await query('SELECT '+part.map(x=>'(SELECT COUNT(*) FROM "'+x+'") AS "'+x+'"').join(','));
  if(rows.length!==1)throw Error('Count result invalid');for(const name of part){const n=rows[0][name];if(!Number.isSafeInteger(n)||n<0)throw Error('Count invalid');counts[name]=n;}}
- const active=query("SELECT (SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')) AS active_orders,(SELECT COUNT(*) FROM web_ticket_outbox WHERE delivered_at IS NULL) AS undelivered,(SELECT COUNT(*) FROM ticket_closure_fences WHERE closed_at IS NULL) AS pending_closures");
+ const active=await query("SELECT (SELECT COUNT(*) FROM orders WHERE status NOT IN ('completed','cancelled')) AS active_orders,(SELECT COUNT(*) FROM web_ticket_outbox WHERE delivered_at IS NULL) AS undelivered,(SELECT COUNT(*) FROM ticket_closure_fences WHERE closed_at IS NULL) AS pending_closures");
  if(active.length!==1||Object.values(active[0]).some(n=>!Number.isSafeInteger(n)||n<0))throw Error('Queue result invalid');
  if(local.includes('0034_refund_commission_cancellation.sql')&&!pending.length){
-  const acceptance=inspectAcceptanceInventory(query(acceptanceInventoryQuery()));
+  const acceptance=inspectAcceptanceInventory(await query(acceptanceInventoryQuery()));
   console.log('Operational acceptance inventory (read-only): '+JSON.stringify(acceptance));
   // Report, do not confuse pending business events or historical data with code failure.
  }
  console.log('Fresh-start inventory (read-only): '+JSON.stringify({schemaTables:tables.length,pendingMigrations:pending,counts,active:active[0],reviewRequired:groups.review.filter(x=>counts[x]>0),syntheticClassificationVerified:false,resetPerformed:false}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- try{await main();}catch{console.error('Fresh-start inventory unavailable or schema unclassified. No mutations attempted.');process.exitCode=1;}
+ try{await main();}catch(error){console.error('Fresh-start inventory unavailable or schema unclassified. '+(error instanceof D1ReadError?error.message+'. ':'')+'No mutations attempted.');process.exitCode=1;}
 }

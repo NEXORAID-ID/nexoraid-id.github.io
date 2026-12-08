@@ -81,3 +81,17 @@ test('anonymous portal verification enforces maintenance redirect and public HTM
  assert.throws(()=>verifyPortalResponse(new Response(null,{status:303,headers:{location:'/login.html'}}),true),/maintenance portal redirect/);
  assert.throws(()=>verifyPortalResponse(new Response('{}',{status:200,headers:{'content-type':'application/json'}}),false),/public portal HTML/);
 });
+
+import {readProductionD1} from '../v4/scripts/deployment-verification.mjs';
+test('read-only provider inventory retries transient responses, keeps exact target and rejects mutations',async()=>{
+ const config={name:'nexoraid-v4',vars:{PUBLIC_ORIGIN:PRODUCTION_ORIGIN},d1_databases:[{binding:'DB',database_name:'nexoraid-v4',database_id:'12345678-1234-1234-1234-123456789abc'}]};
+ const env={CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'synthetic-private-token'};
+ let calls=0;const opts={env,sleep:async()=>{},fetcher:async(url,o)=>{calls++;assert.match(url,/\/d1\/database\/12345678-1234-1234-1234-123456789abc\/query$/);assert.equal(o.redirect,'error');assert.deepEqual(JSON.parse(o.body),{sql:'SELECT name FROM d1_migrations ORDER BY name'});return calls===1?new Response('{}',{status:503}):Response.json({success:true,result:[{success:true,results:files.map(name=>({name}))}]});}};
+ assert.deepEqual(readAppliedHistory(await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name',opts)),files);assert.equal(calls,2);
+ for(const sql of ['DELETE FROM orders','SELECT 1; DELETE FROM orders'])await assert.rejects(readProductionD1(config,sql,opts),/D1_READ_QUERY_REJECTED/);
+ assert.equal(calls,2);
+ const denied={...opts,fetcher:async()=>Response.json({success:false,errors:[{code:10000,message:'synthetic-private-token'}]},{status:403})};
+ await assert.rejects(readProductionD1(config,'SELECT 1',denied),e=>e.message==='D1_READ_HTTP_403_CF_10000');
+ const invalid={...opts,fetcher:async()=>Response.json({success:true,result:[{success:false,results:[]}]})};
+ await assert.rejects(readProductionD1(config,'SELECT 1',invalid),/D1_READ_INVALID_RESULT/);
+});
