@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {sellerProgram,sellerProgramStatus,managementSellerReady} from '../v4/seller-program.mjs';
+import {sellerAttributions} from '../v4/seller-attribution.mjs';
+import {sellerLedger} from '../v4/seller-ledger.mjs';
+import {DISCORD_STAFF_ROLES as roles,OWNER_ROLE_ID} from '../v4/membership.mjs';
+const owner='111111111111111111',management='222222222222222222',buyer='333333333333333333',other='444444444444444444',order='11111111-1111-4111-8111-111111111111';
+const admin='/api/team/seller-program',self='/api/seller/program',attribution='/api/team/seller-attributions';
+test('schema 36 management seller grant, attribution, revocation and isolation with real SQLite',async()=>{
+ const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
+ try{
+ const dir=new URL('../v4/migrations/',import.meta.url);
+ for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=35).sort())sql.exec(readFileSync(new URL(name,dir),'utf8'));
+ const db={prepare(q){return {args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const env={DB:db,OWNER_DISCORD_ID:owner,SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',SELLER_MANUAL_PAYOUT_ENABLED:'true'};
+ for(const id of [owner,management,buyer,other])sql.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,'customer',1)").run(id,id);
+ for(const id of [management,other])sql.prepare('INSERT INTO management_grants(user_id,granted_at) VALUES(?,1)').run(id);
+ let memberRoles=[roles.management,roles.seller];
+ const verify=async id=>({status:200,roles:id===management?memberRoles:id===other?[roles.management]:[]});
+ const call=(fn,actor,p,b,role=actor===owner?'owner':'management')=>fn({p,m:b===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+p+'?user_id='+management),user:{id:actor,role},env,verify,readBody:async()=>b,r:new Request('https://fixture.invalid'),time:1000});
+ const grant={user_id:management,active:true,expected_revision:0,reference:'Owner approved dual capability',confirmed:true};
+ assert.equal(await managementSellerReady(db),false);assert.equal((await call(sellerProgram,owner,admin,grant)).status,409);
+ sql.exec(readFileSync(new URL('0036_management_seller.sql',dir),'utf8'));
+ assert.equal(await managementSellerReady(db),true);
+ assert.equal((await call(sellerProgram,management,self)).status,403);
+ assert.equal((await call(sellerProgram,management,admin,grant)).status,403);
+ assert.equal((await call(sellerProgram,owner,admin,{...grant,user_id:other})).status,409);
+ assert.equal((await call(sellerProgram,owner,admin,grant)).status,200);
+ const access=(await(await call(sellerProgram,management,self)).json()).access;
+ assert.equal(access.mode,'management_seller');assert.equal(access.worker,false);assert.equal(access.mod_menu_entitlement,0);
+ assert.equal(sql.prepare('SELECT role FROM users WHERE id=?').get(management).role,'customer');
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM management_grants WHERE user_id=?').get(management).n,1);
+ sql.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp100000',100000,'requested',1,1)").run(order,buyer);
+ sql.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES(?,100000,'other',?,1)").run(order,owner);
+ sql.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'invoice:direct_checkout',?,1)").run(owner,order);
+ const sale={order_id:order,seller_id:management,reference:'Owner verified fixture sale',confirmed:true};
+ assert.equal((await call(sellerAttributions,management,attribution,sale)).status,403);
+ assert.equal((await call(sellerAttributions,owner,attribution,sale)).status,200);
+ const snapshot=sql.prepare('SELECT seller_id,base_amount,rate_bps FROM seller_sale_attributions').get();
+ assert.equal(snapshot.seller_id,management);assert.equal(snapshot.base_amount,100000);assert.equal(snapshot.rate_bps,500);
+ assert.equal((await call(sellerAttributions,owner,attribution,sale)).status,409);
+ const own=(await(await call(sellerAttributions,management,'/api/seller/attributions')).json()).items;
+ assert.equal(own.length,1);assert.equal(own[0].seller_id,undefined);
+ assert.equal((await call(sellerLedger,management,'/api/seller/ledger')).status,200);
+ assert.equal((await call(sellerLedger,management,'/api/team/seller-ledger',{action:'record',order_id:order,reference:'invalid',confirmed:true})).status,403);
+ for(const values of [[roles.management],[roles.seller],[roles.management,roles.seller,OWNER_ROLE_ID]]){memberRoles=values;assert.equal(await sellerProgramStatus(db,{id:management,role:'management'},env,verify),null);}
+ memberRoles=[roles.management,roles.seller];
+ assert.equal((await call(sellerProgram,owner,admin,{...grant,expected_revision:access.revision,active:false})).status,200);
+ assert.equal((await call(sellerProgram,management,self)).status,403);
+ assert.deepEqual(sql.prepare('SELECT seller_id,base_amount,rate_bps FROM seller_sale_attributions').get(),snapshot);
+ assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);
+ }finally{sql.close();}
+});

@@ -121,7 +121,7 @@ jobs:
           const cfg=JSON.parse(await readFile('v4/.generated/wrangler.json','utf8'));
           const id=validateProductionTarget(cfg),owner=process.env.OWNER_DISCORD_ID;
           if(process.env.GITHUB_REF!=='refs/heads/main'||cfg.vars.MAINTENANCE_MODE!=='true'||cfg.vars.OWNER_CATALOG_RELEASE_ENABLED!=='true'||!/^[0-9]{17,20}$/.test(owner||'')||cfg.vars.OWNER_DISCORD_ID!==owner)throw Error('Rental policy target not verified');
-          if(await verifyProductionMigrations()!==35)throw Error('Rental policy requires exact schema 35');
+          if(![35,36].includes(await verifyProductionMigrations()))throw Error('Rental policy requires supported schema 35 or 36');
           const rows=async sql=>(await readProductionD1(cfg,sql))[0].results;
           const inventory=()=>rows("SELECT COUNT(*) AS total,COALESCE(SUM(enabled),0) AS enabled FROM rental_on_demand_policy WHERE service_id IN ('cherax-rental-standard','cherax-rental-premium')");
           const [prior]=await inventory();

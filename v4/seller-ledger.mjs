@@ -1,5 +1,5 @@
 import {sellerCommissionReviewEnabled,sellerCommissionReviewReady} from './seller-commission-review.mjs';
-import {sellerProgramStatus} from './seller-program.mjs';
+import {sellerProgramStatus,sellerEffectiveRoleSql,sellerActiveSql} from './seller-program.mjs';
 import {guildMembership} from './membership.mjs';
 import {json,err} from './seller-program-response.mjs';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
@@ -72,7 +72,7 @@ export async function sellerLedger({p,m,url,user,env,readBody,r,verify=id=>guild
  if(self){
   if(!valid(b,['order_id','confirmed'])||!uuid(b.order_id)||b.confirmed!==true)return err('Order dan konfirmasi wajib.');
   const id=crypto.randomUUID();
-  return write(db,db.prepare("INSERT INTO seller_payout_intents(id,order_id,seller_id,amount,created_at) SELECT ?,e.order_id,e.seller_id,e.payable_amount,? FROM seller_payout_balance e JOIN users u ON u.id=e.seller_id WHERE e.order_id=? AND e.seller_id=? AND e.current_reserved=0 AND e.payable_amount>0 AND e.created_at<=? AND u.role=? AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id) AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND COALESCE((SELECT MAX(id) FROM seller_program_versions WHERE user_id=u.id),0)=? AND COALESCE((SELECT active FROM seller_program_versions WHERE user_id=u.id ORDER BY id DESC LIMIT 1),CASE WHEN u.role='seller' THEN 1 ELSE 0 END)=1").bind(id,time,b.order_id,user.id,time,user.role,access.revision),user,'seller:payout_intent',id,time);
+  return write(db,db.prepare("INSERT INTO seller_payout_intents(id,order_id,seller_id,amount,created_at) SELECT ?,e.order_id,e.seller_id,e.payable_amount,? FROM seller_payout_balance e JOIN users u ON u.id=e.seller_id WHERE e.order_id=? AND e.seller_id=? AND e.current_reserved=0 AND e.payable_amount>0 AND e.created_at<=? AND ("+sellerEffectiveRoleSql+")=? AND u.role=? AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id) AND COALESCE((SELECT MAX(id) FROM seller_program_versions WHERE user_id=u.id),0)=? AND ("+sellerActiveSql+")=1").bind(id,time,b.order_id,user.id,time,user.role,access.base_role,access.revision),user,'seller:payout_intent',id,time);
  }
  if(b?.action==='record'){
   if(!valid(b,['action','order_id','reference','confirmed'])||!uuid(b.order_id)||!ref(b.reference)||b.confirmed!==true)return err('Order, referensi dan konfirmasi wajib.');
