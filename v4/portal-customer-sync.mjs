@@ -1,8 +1,21 @@
 import {customerTicketUrl,orderWhatsAppUrl} from './portal-core.mjs';
 import {node} from './portal-ui.mjs';
 const pn=(t)=>node('p',t);
+export function revokeAssignedContact(box,id){
+ const contact=box?.querySelector('[data-assigned-worker-contact]');
+ if(!contact)return false;
+ const official=orderWhatsAppUrl(id);
+ if(official){contact.href=official;contact.textContent='WhatsApp tim NEXORAID';delete contact.dataset.assignedWorkerContact;}else contact.remove();
+ delete box.dataset.ticketSnapshot;
+ return true;
+}
 export function createCustomerSync({$,api,button,detail,state,fingerprint,applyOrders,applySummary}){
+let contactEpoch=0;
+const revokeVisibleContact=()=>{contactEpoch++;const id=state().detailId,box=$('orderDetail')?.querySelector('.ticket-handoff[data-order-id]');if(id&&box?.dataset.orderId===id)revokeAssignedContact(box,id);};
+// Remove the private contact as soon as connectivity is lost, even if polling is paused.
+if(typeof window!=='undefined'){window.addEventListener('offline',revokeVisibleContact);document.addEventListener('visibilitychange',()=>{if(document.hidden)revokeVisibleContact();});}
 function renderCustomerTicket(box,linked,paying,id){
+ if((navigator.onLine===false||document.hidden)&&linked?.assigned_whatsapp)linked={...linked,assigned_whatsapp:undefined};
  const url=customerTicketUrl(linked),signature=JSON.stringify([linked?.sync,url,paying,linked?.assigned_whatsapp]);if(box.dataset.ticketSnapshot===signature){box.querySelector('[data-ticket-poll-error]')?.remove();return;}
  box.dataset.ticketSnapshot=signature;
  const title=box.firstElementChild||node(paying?'summary':'h3','Lanjut melalui Discord');box.replaceChildren(title);
@@ -15,13 +28,12 @@ let ticketPollBusy=false;
 async function pollCustomerTicket(){
  const {sessionInvalid,detailId,detailSerial}=state();
  if(ticketPollBusy||sessionInvalid||document.hidden||navigator.onLine===false||!$('orderDialog').open||!detailId)return;
- const id=detailId,box=$('orderDetail').querySelector('.ticket-handoff[data-order-id]'),renderSerial=detailSerial;
+ const id=detailId,box=$('orderDetail').querySelector('.ticket-handoff[data-order-id]'),renderSerial=detailSerial,epoch=contactEpoch;
  if(!box||box.dataset.orderId!==id||$('orderDetail').dataset.orderMode!=='buyer')return;
  ticketPollBusy=true;
- try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,linked,box.tagName==='DETAILS',id);}catch{if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid){
+ try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,epoch===contactEpoch?linked:{...linked,assigned_whatsapp:undefined},box.tagName==='DETAILS',id);}catch{if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid){
  // A failed refresh cannot establish that the current worker assignment or contact consent still holds.
- const contact=box.querySelector('[data-assigned-worker-contact]');
- if(contact){const official=orderWhatsAppUrl(id);if(official){contact.href=official;contact.textContent='WhatsApp tim NEXORAID';delete contact.dataset.assignedWorkerContact;}else contact.remove();delete box.dataset.ticketSnapshot;}
+ revokeAssignedContact(box,id);
  if(!box.querySelector('[data-ticket-poll-error]')){const notice=pn('Status tiket terbaru belum dapat diperiksa. Tautan yang ditampilkan adalah status terakhir untuk Discord; kontak penjoki memerlukan verifikasi terbaru.');notice.dataset.ticketPollError='true';notice.setAttribute('role','status');box.append(notice);}
  }}finally{ticketPollBusy=false;}
 }
