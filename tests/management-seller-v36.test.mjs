@@ -50,8 +50,11 @@ test('schema 36 management seller grant, attribution, revocation and isolation w
  assert.equal((await call(sellerLedger,management,'/api/team/seller-ledger',{action:'record',order_id:order,reference:'invalid',confirmed:true})).status,403);
  // Complete and settle only this in-memory sale, then exercise the existing
  // Owner-only commission journal, payout request, decision and cash receipt.
- sql.prepare("UPDATE orders SET assigned_to=?,status='claimed' WHERE id=?").run(finisher,order);
- sql.prepare("INSERT INTO order_receipts VALUES(?,?,?,? ,?,?)").run('fixture-receipt',order,100000,'fixture-payment',owner,1001);
+ assert.throws(()=>sql.prepare("INSERT INTO order_receipts VALUES(?,?,?,?,?,?)").run('invalid-no-proof',order,100000,'invalid-no-proof',owner,1001),/direct_correction_proof_required/);
+ sql.prepare("INSERT INTO order_attachments VALUES(?,?,?,'payment','image/png',?,?)").run('fixture-proof',order,buyer,Buffer.alloc(16),1001);
+ sql.prepare("INSERT INTO payment_claims VALUES(?,?,?,100000,?)").run(order,buyer,'proof:'+'a'.repeat(64),1001);
+ sql.prepare("INSERT INTO order_receipts VALUES(?,?,?,?,?,?)").run('fixture-receipt',order,100000,'fixture-payment',owner,1001);
+ sql.prepare("UPDATE orders SET assigned_to=? WHERE id=?").run(finisher,order);
  sql.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(order,finisher,'Synthetic completion evidence',1002);
  sql.prepare("UPDATE orders SET status='completed',updated_at=1003 WHERE id=?").run(order);
  time=1004;
