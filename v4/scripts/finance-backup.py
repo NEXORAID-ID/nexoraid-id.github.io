@@ -238,7 +238,7 @@ def approved_ci_mode(env, candidate, owner_recipient, backup_repo):
         and env.get("GITHUB_REPOSITORY") == "NEXORAID-ID/nexoraid-id.github.io"
         and env.get("GITHUB_REF") == "refs/heads/main"
         and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-        and env.get("GITHUB_WORKFLOW_REF", "").startswith("NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main")
+        and env.get("GITHUB_WORKFLOW_REF") == "NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main"
         and env.get("NEXORAID_AUTO_BACKUP_APPROVED") == "true"
         and env.get("NEXORAID_WRITERS_FROZEN") == "true"
         and isinstance(candidate, str)

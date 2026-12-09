@@ -30,7 +30,7 @@ test('manual redeploy and prepare copy the identical portal asset list',async()=
 test('production workflow exposes a read-only Fresh Start diagnostic before the financial migration gate',async()=>{
  const s=await read('.github/workflows/cloudflare-v4.yml');
  const inventory=s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs');
- const gate=s.indexOf('run: node v4/scripts/financial-migration-gate.mjs');
+ const gate=s.indexOf('name: Guard financial migrations with verified backup evidence');
  const mutate=s.search(/d1 migrations apply (?:nexoraid-v4|"\$D1_DATABASE_NAME") --remote/);
  assert.ok(inventory>=0&&inventory<gate&&gate<mutate);
  assert.ok(s.indexOf('run: node v4/scripts/fresh-start-inventory.mjs',inventory+1)>mutate);
@@ -88,4 +88,18 @@ test('all production deployment paths refuse public launch with disabled require
 test('Cloudflare push paths include all root storefront assets',async()=>{
  const s=await read('.github/workflows/cloudflare-v4.yml');
  for(const glob of ["'*.html'","'*.css'","'*.js'","'*.mjs'","'assets/**'","'v4/**'","'scripts/**'","'tests/**'"])assert.ok(s.includes('- '+glob),glob);
+});
+
+test('protected automatic backup and manual evidence paths both gate migration',async()=>{
+ const workflow=await read('.github/workflows/cloudflare-v4.yml'),helper=await read('v4/scripts/ci-finance-backup-gate.sh');
+ const start=workflow.indexOf('name: Guard financial migrations with verified backup evidence'),end=workflow.indexOf('name: Apply D1 migrations and deploy');
+ assert.ok(start>=0&&end>start);
+ const block=workflow.slice(start,end);
+ assert.match(block,/if \[\[ "\$NEXORAID_AUTO_BACKUP_APPROVED" == true \]\]; then\s+bash v4\/scripts\/ci-finance-backup-gate\.sh\s+else\s+node v4\/scripts\/financial-migration-gate\.mjs\s+fi/);
+ assert.ok(workflow.indexOf('environment: cloudflare-v4')<start);
+ assert.match(helper,/NEXORAID_WRITERS_FROZEN:-.*== true/);
+ assert.ok(helper.indexOf('unset NEXORAID_FINANCE_BACKUP_EVIDENCE')<helper.indexOf('python3 v4/scripts/finance-backup.py --ci-ephemeral'));
+ assert.ok(helper.indexOf('python3 v4/scripts/finance-backup.py --ci-ephemeral')<helper.indexOf('node v4/scripts/financial-migration-gate.mjs'));
+ assert.doesNotMatch(helper,/d1 migrations apply|gh secret set|--identity /);
+ assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/ci-finance-backup-gate.sh',import.meta.url).pathname]).status,0);
 });
