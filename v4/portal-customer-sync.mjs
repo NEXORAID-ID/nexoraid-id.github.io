@@ -22,7 +22,7 @@ async function pollCustomerTicket(){
  // A failed refresh cannot establish that the current worker assignment or contact consent still holds.
  const contact=box.querySelector('[data-assigned-worker-contact]');
  if(contact){const official=orderWhatsAppUrl(id);if(official){contact.href=official;contact.textContent='WhatsApp tim NEXORAID';delete contact.dataset.assignedWorkerContact;}else contact.remove();delete box.dataset.ticketSnapshot;}
- if(!box.querySelector('[data-ticket-poll-error]')){const notice=pn('Status tiket terbaru belum dapat diperiksa. Tautan Discord menampilkan status terakhir; kontak penjoki memerlukan verifikasi terbaru.');notice.dataset.ticketPollError='true';notice.setAttribute('role','status');box.append(notice);}
+ if(!box.querySelector('[data-ticket-poll-error]')){const notice=pn('Status tiket terbaru belum dapat diperiksa. Tautan yang ditampilkan adalah status terakhir untuk Discord; kontak penjoki memerlukan verifikasi terbaru.');notice.dataset.ticketPollError='true';notice.setAttribute('role','status');box.append(notice);}
  }}finally{ticketPollBusy=false;}
 }
 
