@@ -13,15 +13,17 @@ test('all 11 Mabar package sizes and quantities 1-99 calculate full ten-run bonu
   for(const workerPercent of [40,60])for(const checkoutFee of [0,500]){
    const bonus=mabarWorkerBonus(id,q),base=n*q*2500,invoice=base+bonus+checkoutFee;
    const x=mabarSettlement({invoice,bonus,checkoutFee,workerPercent});
-   assert.equal(x.worker_share,bonus+Math.floor(base*workerPercent/100));
-   assert.equal(x.owner_share,checkoutFee+base-Math.floor(base*workerPercent/100));
+   assert.equal(x.worker_share,bonus+Math.round(base*workerPercent/100));
+   assert.equal(x.owner_share,checkoutFee+base-Math.round(base*workerPercent/100));
   }
  }
  assert.equal(mabarWorkerBonus('gta-heist-login-100'),0);
  assert.equal(mabarQuantityExtra('gta-heist-mabar-5',2),5000);
+ assert.equal(mabarSettlement({invoice:30501,checkoutFee:500,bonus:5000,workerPercent:60}).worker_share,20001);
+ assert.equal(mabarSettlement({invoice:30502,checkoutFee:500,bonus:5000,workerPercent:40}).worker_share,15001);
  assert.equal(quoteSellerSalesCommission({kind:'non_joki',sellingPrice:100000}).commission,5000);
 });
-test('candidate SQLite migration assigns Mabar supplement only to worker, excludes checkout fee and leaves history intact',()=>{
+test('numbered SQLite migration assigns Mabar supplement only to worker, excludes checkout fee and leaves history intact',()=>{
  const db=schema30Fixture();try{
  for(const n of ['0031_low_non_joki_invoice.sql','0032_remove_non_joki_fulfillment_fee.sql','0033_pause_investor.sql','0034_refund_commission_cancellation.sql'])db.exec(migration(n));
  db.exec("INSERT INTO users(id,display_name,role,created_at) VALUES('owner','Owner','customer',1),('customer','Customer','customer',1),('worker','Worker','worker',1)");
@@ -44,9 +46,12 @@ test('candidate SQLite migration assigns Mabar supplement only to worker, exclud
   return {...db.prepare('SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id=?').get(id)};
  }
  order('old','gta-heist-mabar-10',1,30000);const historic=complete('old',30500);assert.deepEqual(historic,{gross:30500,worker_share:18000,owner_share:12500});
- db.exec(readFileSync(new URL('../v4/candidates/mabar-worker-bonus.sql',import.meta.url),'utf8'));
+ order('old-active','gta-heist-mabar-10',1,30000);
+ assert.equal(migration('0035_mabar_worker_bonus.sql'),readFileSync(new URL('../v4/candidates/mabar-worker-bonus.sql',import.meta.url),'utf8'));
+ db.exec(migration('0035_mabar_worker_bonus.sql'));
  assert.equal(db.prepare('SELECT COUNT(*) n FROM order_mabar_bonuses').get().n,0);
- for(const [id,service,q,base,worker,owner] of [['m10','gta-heist-mabar-10',1,30000,20000,10500],['m20','gta-heist-mabar-20',1,60000,40000,20500],['m5x2','gta-heist-mabar-5',2,30000,20000,10500],['m1','gta-heist-mabar-1',1,2500,1500,1500],['login','gta-heist-login-10',1,25000,15000,10500]]){
+ assert.deepEqual(complete('old-active',30500),historic);
+ for(const [id,service,q,base,worker,owner] of [['m10','gta-heist-mabar-10',1,30000,20000,10500],['m20','gta-heist-mabar-20',1,60000,40000,20500],['m5x2','gta-heist-mabar-5',2,30000,20000,10500],['round','gta-heist-mabar-10',1,30001,20001,10500],['m1','gta-heist-mabar-1',1,2500,1500,1500],['login','gta-heist-login-10',1,25000,15000,10500]]){
   order(id,service,q,base);assert.deepEqual(complete(id,base+500),{gross:base+500,worker_share:worker,owner_share:owner});
  }
  order('other','optiwindows',1,100000);assert.deepEqual(complete('other',100500,'other'),{gross:100500,worker_share:0,owner_share:100500});

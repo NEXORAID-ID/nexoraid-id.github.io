@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readdir,readFile} from 'node:fs/promises';
 import {classifiedInventory} from '../v4/scripts/fresh-start-inventory.mjs';
-test('fresh start recognizes exact schema 24 through 34, rejecting unexpected or missing tables',async()=>{
+test('fresh start recognizes exact schema 24 through 35, rejecting unexpected or missing tables',async()=>{
  const dir=new URL('../v4/migrations/',import.meta.url);
- const all=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),final=all.slice(0,33),newest=final.slice(0,32),latest=newest.slice(0,31),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
+ const complete=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),all=complete.slice(0,34),final=all.slice(0,33),newest=final.slice(0,32),latest=newest.slice(0,31),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
  const db=new DatabaseSync(':memory:');
  try{
   db.exec('PRAGMA foreign_keys=ON');
@@ -44,5 +44,10 @@ test('fresh start recognizes exact schema 24 through 34, rejecting unexpected or
   const names31=found();assert.deepEqual(classifiedInventory(newest,latest,names31).pending,['0032_remove_non_joki_fulfillment_fee.sql']);db.exec(await readFile(new URL(newest.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names31.sort());assert.deepEqual(classifiedInventory(newest,newest,found()).pending,[]);
   const names32=found();assert.deepEqual(classifiedInventory(final,newest,names32).pending,['0033_pause_investor.sql']);db.exec(await readFile(new URL(final.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names32.sort());assert.deepEqual(classifiedInventory(final,final,found()).pending,[]);
   const names33=found();assert.deepEqual(classifiedInventory(all,final,names33).pending,['0034_refund_commission_cancellation.sql']);db.exec(await readFile(new URL(all.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names33.sort());assert.deepEqual(classifiedInventory(all,all,found()).pending,[]);
+  const names34=found();assert.deepEqual(classifiedInventory(complete,all,names34).pending,['0035_mabar_worker_bonus.sql']);
+  db.exec(await readFile(new URL(complete.at(-1),dir),'utf8'));
+  assert.deepEqual(classifiedInventory(complete,complete,found()).pending,[]);
+  assert.throws(()=>classifiedInventory(complete,complete,names34),/Unclassified/);
+  assert.throws(()=>classifiedInventory(complete,all,found()),/Unclassified/);
  }finally{db.close();}
 });

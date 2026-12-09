@@ -33,6 +33,7 @@ TOTALS = {
 }
 # Optional migration-era records: pre-upgrade production backups remain valid.
 OPTIONAL_TOTALS = {
+    "order_mabar_bonuses": ("mabar_bonus_total", "SELECT COALESCE(SUM(amount),0) FROM order_mabar_bonuses"),
     "order_receipts": ("actual_receipts", "SELECT COALESCE(SUM(amount),0) FROM order_receipts"),
     "receipt_refunds": ("actual_receipt_refunds", "SELECT COALESCE(SUM(amount),0) FROM receipt_refunds"),
     "seller_settlements": ("seller_gross", "SELECT COALESCE(SUM(gross),0) FROM seller_settlements"),
@@ -46,7 +47,7 @@ OPTIONAL_TOTALS = {
     "order_cost_basis": ("order_cost_basis", "SELECT COALESCE(SUM(amount),0) FROM order_cost_basis"),
     "investor_noncash_bonuses": ("noncash_bonus_value", "SELECT COALESCE(SUM(value_amount),0) FROM investor_noncash_bonuses"),
 }
-OPTIONAL_NAMES = ("order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences", "catalog_product_images", "catalog_inventory", "catalog_product_registry", "rental_on_demand_policy", "rental_on_demand_orders")
+OPTIONAL_NAMES = ("order_mabar_bonuses", "order_worker_handoffs", "customer_cart_drafts", "checkout_fee_charges", "account_suspensions", "cash_period_closes", "payout_approvals", "order_receipts", "receipt_refunds", "seller_order_fees", "seller_settlements", "order_cost_basis", "investor_post_policies", "investor_noncash_bonuses", "service_policies", "order_policy_snapshots", "ticket_closure_fences", "catalog_product_images", "catalog_inventory", "catalog_product_registry", "rental_on_demand_policy", "rental_on_demand_orders")
 # Candidate Seller records are individually reconciled, including revisions,
 # attribution, payout decisions and consumption markers. No private rows are
 # printed or stored in the public release evidence; only in-process digests.
@@ -92,7 +93,7 @@ def seller_record_digests(query, existing, counts):
         digests[table] = digest.hexdigest()
     return digests
 
-CATALOG_KEYS = {"catalog_product_registry": "service_id", "rental_on_demand_policy": "service_id", "rental_on_demand_orders": "order_id"}
+CATALOG_KEYS = {"order_mabar_bonuses": "order_id", "catalog_product_registry": "service_id", "rental_on_demand_policy": "service_id", "rental_on_demand_orders": "order_id"}
 def catalog_record_digests(query, existing, counts):
     result = {}
     for table, key in CATALOG_KEYS.items():
