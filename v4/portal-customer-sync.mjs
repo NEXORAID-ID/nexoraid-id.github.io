@@ -8,7 +8,7 @@ function renderCustomerTicket(box,linked,paying,id){
  const title=box.firstElementChild||node(paying?'summary':'h3','Lanjut melalui Discord');box.replaceChildren(title);
  if(url){const a=node('a','Buka tiket pribadi');a.href=url;a.target='_blank';a.rel='noopener noreferrer';if(!paying)a.classList.add('primary','customer-shop-link');box.append(a);if(paying&&box.tagName==='DETAILS')box.open=true;}
  else{const a=node('a','Gabung Discord NEXORAID');a.href='https://discord.gg/sBUA95rnFN';a.target='_blank';a.rel='noopener noreferrer';box.append(pn(({archived:'Tiket diarsipkan. Riwayat tetap tersedia.',queued:'Pesanan tercatat; tiket menunggu proses bot.',retrying:'Bot sedang mencoba kembali. Pesanan tetap tersimpan.',needs_review:'Tiket perlu diperiksa tim. Pesanan tetap tersimpan.',unavailable:'Status tiket belum dapat diperiksa.'})[linked?.sync]||'Gabung Discord untuk mengakses tiket.'),a);if(linked?.sync!=='archived')button(box,'Periksa tiket kembali',()=>detail(id));}
- const wa=orderWhatsAppUrl(id,linked?.assigned_whatsapp);if(wa&&linked?.sync!=='archived'){const a=node('a',linked?.assigned_whatsapp?'WhatsApp penjoki yang ditugaskan':'WhatsApp tim NEXORAID');a.href=wa;a.target='_blank';a.rel='noopener noreferrer';box.append(pn('Tidak bisa menggunakan Discord? Hubungi melalui WhatsApp. Pembayaran dan status tetap melalui dashboard.'),a);}
+ const wa=orderWhatsAppUrl(id,linked?.assigned_whatsapp);if(wa&&linked?.sync!=='archived'){const a=node('a',linked?.assigned_whatsapp?'WhatsApp penjoki yang ditugaskan':'WhatsApp tim NEXORAID');a.href=wa;a.target='_blank';a.rel='noopener noreferrer';if(linked?.assigned_whatsapp)a.dataset.assignedWorkerContact='true';box.append(pn('Tidak bisa menggunakan Discord? Hubungi melalui WhatsApp. Pembayaran dan status tetap melalui dashboard.'),a);}
  box.append(pn(paying?'Kirim bukti pembayaran melalui dashboard.':'Pantau status di dashboard; komunikasi melalui Discord atau WhatsApp.'));
 }
 let ticketPollBusy=false;
@@ -18,7 +18,12 @@ async function pollCustomerTicket(){
  const id=detailId,box=$('orderDetail').querySelector('.ticket-handoff[data-order-id]'),renderSerial=detailSerial;
  if(!box||box.dataset.orderId!==id||$('orderDetail').dataset.orderMode!=='buyer')return;
  ticketPollBusy=true;
- try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,linked,box.tagName==='DETAILS',id);}catch{if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid&&!box.querySelector('[data-ticket-poll-error]')){const notice=pn('Status tiket terbaru belum dapat diperiksa. Tautan yang ditampilkan adalah status terakhir.');notice.dataset.ticketPollError='true';notice.setAttribute('role','status');box.append(notice);}}finally{ticketPollBusy=false;}
+ try{const linked=await api('orders/'+id+'/ticket');if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid)renderCustomerTicket(box,linked,box.tagName==='DETAILS',id);}catch{if(state().detailId===id&&renderSerial===state().detailSerial&&box.isConnected&&!state().sessionInvalid){
+ // A failed refresh cannot establish that the current worker assignment or contact consent still holds.
+ const contact=box.querySelector('[data-assigned-worker-contact]');
+ if(contact){const official=orderWhatsAppUrl(id);if(official){contact.href=official;contact.textContent='WhatsApp tim NEXORAID';delete contact.dataset.assignedWorkerContact;}else contact.remove();delete box.dataset.ticketSnapshot;}
+ if(!box.querySelector('[data-ticket-poll-error]')){const notice=pn('Status tiket terbaru belum dapat diperiksa. Tautan Discord menampilkan status terakhir; kontak penjoki memerlukan verifikasi terbaru.');notice.dataset.ticketPollError='true';notice.setAttribute('role','status');box.append(notice);}
+ }}finally{ticketPollBusy=false;}
 }
 
 let listPollBusy=false,lastListPoll=0;
