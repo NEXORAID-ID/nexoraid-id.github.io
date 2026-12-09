@@ -11,11 +11,15 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const money = amount => 'Rp'+amount.toLocaleString('id-ID');
 // Generated static detail pages exist only in the validated build artifact.
 const builtSite = document.querySelector('meta[name="nexoraid-build"]') !== null;
-const serviceHref = id => builtSite ? 'layanan-'+encodeURIComponent(id)+'.html' : 'detail.html?id='+encodeURIComponent(id);
+const baselineIds=new Set(baselineServices.map(s=>s.id));
+const serviceHref = id => builtSite&&baselineIds.has(id) ? 'layanan-'+encodeURIComponent(id)+'.html' : 'detail.html?id='+encodeURIComponent(id);
 function readStore(key, fallback) { try {return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;} catch {return fallback;} }
 function saveStore(key, value) { try {localStorage.setItem(key,JSON.stringify(value));return true;} catch {return false;} }
 
-let basket = savedBasket(readStore('nexoraid-basket',[]), baselineServices);
+// Preserve registry IDs across informational pages and temporary catalog outages.
+// A preserved ID is not proof of price, availability, or checkout eligibility.
+function restoreStorefrontBasket(){const raw=readStore('nexoraid-basket',[]);const custom=Array.isArray(raw)?raw.filter(r=>typeof r?.id==='string'&&r.id.length<=100&&/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.id)&&!baselineIds.has(r.id)).map(r=>({id:r.id})):[];return savedBasket(raw,[...baselineServices,...custom]);}
+let basket = restoreStorefrontBasket();
 const basketNav=$('#basketNav');
 function updateBasketNav(){if(basketNav)basketNav.textContent='Keranjang ('+basket.reduce((n,r)=>n+r.quantity,0)+')';}
 function updateFavorites(){ $$('[data-favorite]').forEach(b=>{const selected=favorites.includes(b.dataset.favorite);b.setAttribute('aria-pressed',String(selected));b.textContent=selected?'♥ Tersimpan':'♡ Favorit';}); }
@@ -163,7 +167,7 @@ if(menu&&marketplaceAccountOrigin(location.origin)){
  }
  document.body.append(mobileNav);document.body.classList.add('marketplace-mobile-ready');
 }
-addEventListener('pageshow',e=>{if(e.persisted){basket=savedBasket(readStore('nexoraid-basket',[]),baselineServices);updateBasketNav();renderBasket();}});
+addEventListener('pageshow',e=>{if(e.persisted){basket=restoreStorefrontBasket();updateBasketNav();renderBasket();}});
 
 
 const motionButton = $('#motionToggle');
@@ -534,7 +538,7 @@ function updateBasketSummary(){
 function renderBasket(){
  const host=$('#basketItems');if(!host)return;
  host.innerHTML=basket.length?basket.map(row=>{
-  const live=services.find(x=>x.id===row.id),s=live||baselineServices.find(x=>x.id===row.id),blocked=basketHasUnavailable([row],services),id=esc(s.id),price=blocked?null:effectiveCatalogUnit(s,row.quantity);
+  const live=services.find(x=>x.id===row.id),s=live||baselineServices.find(x=>x.id===row.id)||{id:row.id,name:'Produk — belum terverifikasi',category:'',price:'Tidak tersedia'},blocked=basketHasUnavailable([row],services),id=esc(s.id),price=blocked?null:effectiveCatalogUnit(s,row.quantity);
   const image=productImageHTML(s)||'<span class="basket-image-fallback" aria-hidden="true">'+icon(s.category)+'</span>';
   return '<article class="basket-row"><label class="basket-check"><input type="checkbox" data-basket-select="'+id+'" aria-label="Pilih '+esc(s.name)+'" '+(!blocked&&!basketExcluded.has(row.id)?'checked ':'')+(blocked?'disabled':'')+'></label><a class="basket-image" href="'+esc(serviceHref(s.id))+'" aria-label="Detail '+esc(s.name)+'">'+image+'</a><div class="basket-info"><h3><a href="'+esc(serviceHref(s.id))+'">'+esc(s.name)+'</a></h3><p class="basket-category">'+esc(categories[s.category]||'Layanan digital')+'</p><strong class="basket-price">'+esc(blocked?'Tidak tersedia':price===null?s.price:money(price))+'</strong>'+(price!==null&&row.quantity>1?'<p class="basket-line-total">Subtotal '+money(mabarLineTotal(s,row.quantity,price))+'</p>':'')+(live&&stockLabel(live)?'<p class="basket-category">'+esc(stockLabel(live))+'</p>':'')+'<div class="basket-item-actions"><div class="basket-stepper" aria-label="Jumlah layanan"><button type="button" data-basket-step="-1" data-step-id="'+id+'" aria-label="Kurangi jumlah '+esc(s.name)+'" '+(row.quantity<=1?'disabled':'')+'>−</button><input type="number" min="1" max="99" value="'+row.quantity+'" data-quantity="'+id+'" aria-label="Jumlah '+esc(s.name)+'"><button type="button" data-basket-step="1" data-step-id="'+id+'" aria-label="Tambah jumlah '+esc(s.name)+'" '+(row.quantity>=99?'disabled':'')+'>+</button></div><button type="button" class="text-link basket-remove" data-remove-basket="'+id+'">Hapus</button></div></div></article>';
  }).join(''):'<div class="empty-state basket-empty"><div class="basket-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></div><h2>Keranjang masih kosong</h2><p>Temukan layanan favoritmu dan mulai belanja.</p><a class="btn btn-primary" href="layanan.html">Mulai belanja</a></div>';
