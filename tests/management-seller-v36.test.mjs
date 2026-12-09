@@ -5,6 +5,8 @@ import {DatabaseSync} from 'node:sqlite';
 import {sellerProgram,sellerProgramStatus,managementSellerReady} from '../v4/seller-program.mjs';
 import {sellerAttributions} from '../v4/seller-attribution.mjs';
 import {sellerLedger} from '../v4/seller-ledger.mjs';
+import {sellerCommissionReview} from '../v4/seller-commission-review.mjs';
+import {sellerManualPayout} from '../v4/seller-payout-manual.mjs';
 import {DISCORD_STAFF_ROLES as roles,OWNER_ROLE_ID} from '../v4/membership.mjs';
 const owner='111111111111111111',management='222222222222222222',buyer='333333333333333333',other='444444444444444444',order='11111111-1111-4111-8111-111111111111';
 const admin='/api/team/seller-program',self='/api/seller/program',attribution='/api/team/seller-attributions';
@@ -17,9 +19,10 @@ test('schema 36 management seller grant, attribution, revocation and isolation w
  const env={DB:db,OWNER_DISCORD_ID:owner,SELLER_PROGRAM_CANDIDATE_ENABLED:'true',SELLER_RATE_CANDIDATE_ENABLED:'true',SELLER_ATTRIBUTION_CANDIDATE_ENABLED:'true',SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED:'true',SELLER_LEDGER_CANDIDATE_ENABLED:'true',SELLER_MANUAL_PAYOUT_ENABLED:'true'};
  for(const id of [owner,management,buyer,other])sql.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,'customer',1)").run(id,id);
  for(const id of [management,other])sql.prepare('INSERT INTO management_grants(user_id,granted_at) VALUES(?,1)').run(id);
- let memberRoles=[roles.management,roles.seller];
+ const finisher='555555555555555555';sql.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,?,'worker',1)").run(finisher,'Isolated finisher');
+ let time=1000,memberRoles=[roles.management,roles.seller];
  const verify=async id=>({status:200,roles:id===management?memberRoles:id===other?[roles.management]:[]});
- const call=(fn,actor,p,b,role=actor===owner?'owner':'management')=>fn({p,m:b===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+p+'?user_id='+management),user:{id:actor,role},env,verify,readBody:async()=>b,r:new Request('https://fixture.invalid'),time:1000});
+ const call=(fn,actor,p,b,role=actor===owner?'owner':'management')=>fn({p,m:b===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+p+'?user_id='+management),user:{id:actor,role},env,verify,readBody:async()=>b,r:new Request('https://fixture.invalid'),time});
  const grant={user_id:management,active:true,expected_revision:0,reference:'Owner approved dual capability',confirmed:true};
  assert.equal(await managementSellerReady(db),false);assert.equal((await call(sellerProgram,owner,admin,grant)).status,409);
  sql.exec(readFileSync(new URL('0036_management_seller.sql',dir),'utf8'));
@@ -45,6 +48,35 @@ test('schema 36 management seller grant, attribution, revocation and isolation w
  assert.equal(own.length,1);assert.equal(own[0].seller_id,undefined);
  assert.equal((await call(sellerLedger,management,'/api/seller/ledger')).status,200);
  assert.equal((await call(sellerLedger,management,'/api/team/seller-ledger',{action:'record',order_id:order,reference:'invalid',confirmed:true})).status,403);
+ // Complete and settle only this in-memory sale, then exercise the existing
+ // Owner-only commission journal, payout request, decision and cash receipt.
+ sql.prepare("UPDATE orders SET assigned_to=?,status='claimed' WHERE id=?").run(finisher,order);
+ sql.prepare("INSERT INTO order_receipts VALUES(?,?,?,? ,?,?)").run('fixture-receipt',order,100000,'fixture-payment',owner,1001);
+ sql.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(order,finisher,'Synthetic completion evidence',1002);
+ sql.prepare("UPDATE orders SET status='completed',updated_at=1003 WHERE id=?").run(order);
+ time=1004;
+ const review={order_id:order,reference:'Owner approved fixture commission',confirmed:true};
+ const earn={...review,action:'record'};
+ assert.equal((await call(sellerCommissionReview,management,'/api/team/seller-commission-review',review)).status,403);
+ assert.equal((await call(sellerCommissionReview,owner,'/api/team/seller-commission-review',review)).status,200);
+ assert.equal((await call(sellerLedger,owner,'/api/team/seller-ledger',earn)).status,200);
+ assert.equal(sql.prepare('SELECT amount FROM seller_earning_entries WHERE order_id=?').get(order).amount,5000);
+ const payout={order_id:order,confirmed:true};
+ assert.equal((await call(sellerLedger,management,'/api/seller/ledger',payout)).status,200);
+ assert.equal((await call(sellerLedger,management,'/api/seller/ledger',payout)).status,409);
+ const intent=sql.prepare('SELECT id,amount FROM seller_payout_intents').get();assert.equal(intent.amount,5000);
+ const decision={intent_id:intent.id,action:'approved',reference:'Owner approved fixture payout',confirmed:true};
+ assert.equal((await call(sellerLedger,management,'/api/team/seller-ledger',decision)).status,403);
+ assert.equal((await call(sellerLedger,owner,'/api/team/seller-ledger',decision)).status,200);
+ const receipt={intent_id:intent.id,amount:5000,reference:'fixture-external-payout',transferred_at:time,confirmed_external_transfer:true};
+ assert.equal((await call(sellerManualPayout,management,'/api/team/seller-payout-receipts',receipt)).status,403);
+ assert.equal((await call(sellerManualPayout,owner,'/api/team/seller-payout-receipts',receipt)).status,200);
+ assert.equal((await call(sellerManualPayout,owner,'/api/team/seller-payout-receipts',receipt)).status,409);
+ assert.equal((await(await call(sellerManualPayout,management,'/api/seller/payout-receipts')).json()).summary.recorded_paid,5000);
+ sql.prepare("INSERT INTO completed_refunds VALUES(?,?,?,?,?,?,?)").run('fixture-refund',order,1000,'fixture-refund-reference','Synthetic refund',owner,1005);
+ assert.equal(sql.prepare('SELECT SUM(reduction) amount FROM seller_refund_adjustments WHERE order_id=?').get(order).amount,5000);
+ assert.equal(sql.prepare('SELECT amount FROM seller_payout_receipts WHERE intent_id=?').get(intent.id).amount,5000);
+ time=1006;
  for(const values of [[roles.management],[roles.seller],[roles.management,roles.seller,OWNER_ROLE_ID]]){memberRoles=values;assert.equal(await sellerProgramStatus(db,{id:management,role:'management'},env,verify),null);}
  memberRoles=[roles.management,roles.seller];
  assert.equal((await call(sellerProgram,owner,admin,{...grant,expected_revision:access.revision,active:false})).status,200);

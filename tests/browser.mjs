@@ -337,6 +337,19 @@ try{
     await p.locator('#notificationsView').waitFor();await p.locator('#notificationBody button').waitFor();
     assert.equal(await p.locator('[data-view="notifications"]').getAttribute('aria-pressed'),'true');
    }
+   if(role==='management'){
+    // An independent Seller capability augments Management without exposing Owner controls.
+    await p.route('**/api/me',r=>r.fulfill({json:{user:{id:'management-id',role:'management',display_name:'Dual role fixture',seller_access:true,seller_program_enabled:true}}}));
+    await p.route('**/api/seller/program',r=>r.fulfill({json:{access:{seller:true,worker:false,mode:'management_seller',mod_menu_entitlement:0}}}));
+    await p.reload();await p.locator('#orders article').waitFor();
+    assert.equal(await p.locator('#roleBadge').innerText(),'Management + Seller');
+    assert.equal(await p.locator('[data-view="team"]').isVisible(),false);
+    assert.equal(await p.locator('[data-view="finance"]').isVisible(),false);
+    await p.locator('[data-view="account"]').click();
+    await p.getByRole('button',{name:'Periksa hak Seller',exact:true}).click();
+    await p.getByText('Management + Seller',{exact:true}).last().waitFor();
+    assert.equal(await p.getByText('Hak fasilitas mod menu: 0',{exact:true}).isVisible(),true);
+   }
    console.log('Role menu acceptance passed:',role,visibleMenus.length,visibleMenus.join(','));
    await p.setViewportSize({width:1440,height:900});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await ctx.close();
