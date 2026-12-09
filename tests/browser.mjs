@@ -50,6 +50,29 @@ try{
   await page.locator('#serviceGrid [data-basket="optiwindows"]').click();await page.goto(url+'keranjang.html');await page.locator('[data-quantity="optiwindows"]').waitFor();
   await page.locator('[data-quantity="optiwindows"]').fill('2');await page.locator('[data-quantity="optiwindows"]').press('Tab');
   assert.match(await page.locator('#basketTotal').innerText(),/300\.000/);assert.match(await page.locator('#basketTotal').innerText(),/300\.500/);assert.equal(await page.locator('#basketCheckoutReason').isVisible(),true);
+  // Mobile product detail must stay expanded across the static-to-interactive transition.
+  let releaseSparkApp;
+  const sparkAppGate=new Promise(resolve=>{releaseSparkApp=resolve;});
+  const delaySparkApp=async route=>{await sparkAppGate;await route.continue();};
+  await page.route('**/app.js',delaySparkApp);
+  try{
+   await page.goto(url+'layanan-gta-nexo-spark.html',{waitUntil:'commit'});
+   await page.locator('#detailContent .spec-list').waitFor({state:'visible'});
+   assert.match(await page.locator('#detailContent .spec-list').innerText(),/5X HEIST/);
+  }finally{releaseSparkApp();}
+  await page.locator('#buyNow').waitFor();
+  await page.unroute('**/app.js',delaySparkApp);
+  for(const width of [320,390,600]){
+   await page.setViewportSize({width,height:844});
+   const details=page.locator('#detailContent .detail-info .spec-list');
+   assert.equal(await details.isVisible(),true,'NEXO SPARK detail hidden after hydration at '+width);
+   assert.match(await details.innerText(),/5X HEIST/);
+   assert.match(await details.innerText(),/Bonus \+50 RANK/);
+   assert.ok(await page.evaluate(()=>document.querySelector('.detail-main').getBoundingClientRect().bottom<=document.querySelector('#pesan').getBoundingClientRect().top+1),'Order panel must follow detail on mobile at '+width);
+  }
+  await page.setViewportSize({width:390,height:844});
+  assert.equal(await page.locator('#buyNow').isEnabled(),true);
+  assert.ok(!new URL(page.url()).hash,'Detail navigation must not jump to order anchor');
   await page.goto(url+'layanan-gta-heist.html');await page.locator('#orderVariant').waitFor();await page.locator('#orderVariant').selectOption('gta-heist-login-40');assert.match(await page.locator('#orderEstimate').innerText(),/100\.000/);assert.equal(await page.locator('#buyNow').isEnabled(),true);assert.equal(await page.locator('#detailContent [data-basket="gta-heist-login-40"]').count(),1);await page.locator('#orderVariant').selectOption('gta-heist-mabar-40');assert.match(await page.locator('#orderEstimate').innerText(),/120\.000/);
   await page.goto(url+'layanan-gta-rank.html');await page.locator('#orderVariant').selectOption('gta-rank-v-100-rank');await page.locator('#orderQuantity').fill('2');assert.match(await page.locator('#orderEstimate').innerText(),/25\.998/);
   await page.locator('#detailContent [data-basket="gta-rank-v-100-rank"]').click();await page.goto(url+'keranjang.html');await page.locator('[data-quantity="gta-rank-v-100-rank"]').waitFor();assert.equal(await page.locator('[data-quantity="gta-rank-v-100-rank"]').inputValue(),'2');await page.locator('[data-basket-select="optiwindows"]').uncheck();assert.equal(await page.locator('#basketCheckout').innerText(),'Checkout (1)');assert.equal(await page.locator('#basketGrand').innerText(),'Rp26.498');await page.locator('[data-step-id="gta-rank-v-100-rank"][data-basket-step="1"]').click();assert.equal(await page.locator('[data-quantity="gta-rank-v-100-rank"]').inputValue(),'3');await page.locator('#basketSelectAll').check();assert.equal(await page.locator('#basketCheckout').innerText(),'Checkout (2)');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
