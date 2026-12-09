@@ -47,7 +47,20 @@ export function mergeLiveCatalog(baseline,response){
  });
  const custom=response.services.filter(s=>s.registry_product===true&&!known.has(s.id));
  for(const s of custom){if(s.enabled!==true||typeof s.id!=='string'||!/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.id)||s.id.length>100||!['gaming','software','mobile','accounts'].includes(s.category)||typeof s.name!=='string'||s.name.length>120||typeof s.desc!=='string'||s.desc.length>2000||typeof s.price!=='string'||s.price.length>100||!(s.unit_amount===null||Number.isSafeInteger(s.unit_amount)&&s.unit_amount>0)||s.unit_amount!==fixedPriceValue(s.price))throw Error('Invalid registry product');}
- return staticItems.concat(custom.map(s=>({id:s.id,name:s.name,category:s.category,desc:s.desc,price:s.price,base_unit_amount:s.unit_amount,unit_amount:s.unit_amount,details:[],badge:'',registry_product:true,...(s.stock_managed===true?{stock_managed:true,availability:['available','sold_out','unconfigured'].includes(s.availability)?s.availability:'unconfigured'}:{}),...(catalogImageRevision(s.image_revision)?{image_revision:s.image_revision}:{})})));
+ // Derive family display and orderability from the same visible, eligible exact SKUs.
+ const families=new Set(baseline.map(catalogParentId).filter(Boolean));
+ const minimums=new Map();
+ for(const item of staticItems){
+  const parent=catalogParentId(item),amount=fixedPriceValue(item.price);
+  if(!parent||item.orderable===false||item.enabled===false||['sold_out','unconfigured'].includes(item.availability)||!Number.isSafeInteger(amount)||amount<=0)continue;
+  minimums.set(parent,Math.min(minimums.get(parent)??Infinity,amount));
+ }
+ const resolved=staticItems.map(item=>{
+  if(!families.has(item.id)||item.orderable===false)return item;
+  const minimum=minimums.get(item.id);
+  return minimum===undefined?{...item,orderable:false,badge:'BELUM TERSEDIA',price:'Belum tersedia'}:{...item,price:'Mulai Rp'+minimum.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')};
+ });
+ return resolved.concat(custom.map(s=>({id:s.id,name:s.name,category:s.category,desc:s.desc,price:s.price,base_unit_amount:s.unit_amount,unit_amount:s.unit_amount,details:[],badge:'',registry_product:true,...(s.orderable===false?{orderable:false}:{}),...(s.stock_managed===true?{stock_managed:true,availability:['available','sold_out','unconfigured'].includes(s.availability)?s.availability:'unconfigured'}:{}),...(catalogImageRevision(s.image_revision)?{image_revision:s.image_revision}:{})})));
 }
 export async function getLiveCatalog(baseline,location,fetcher=fetch,timeoutMs=3500){
  const hosts=['nexoraid-v4.nexoraid.workers.dev','nexoraid-id.github.io'];

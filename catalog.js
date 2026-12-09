@@ -106,7 +106,7 @@ export function queryCatalog(services, {category = 'all', subcategory = 'all', q
   const rows = services.filter(service => {
     if (category !== 'all' && service.category !== category) return false;
     if (subcategory !== 'all' && catalogSubcategory(service) !== subcategory) return false;
-    const text = [service.name, service.desc, categories[service.category], ...service.details.flat()].join(' ').toLocaleLowerCase('id');
+    const text = [service.id, service.name, service.desc, categories[service.category], ...service.details.flat()].join(' ').toLocaleLowerCase('id');
     const price=priceValue(service.price); const fixed=fixedPriceValue(service.price);
     if (maxPrice !== null && Number.isFinite(maxPrice) && (price===null || price>maxPrice)) return false;
     if (priceType==='fixed' && fixed===null || priceType==='variable' && fixed!==null) return false;
@@ -120,6 +120,10 @@ export function queryCatalog(services, {category = 'all', subcategory = 'all', q
     if (y === null) return -1;
     return sort === 'price-asc' ? x - y : y - x;
   });
+  // Exact SKU searches always surface the requested service on the first page.
+  const exactSku=String(query??'').normalize('NFKC').toLocaleLowerCase('id').trim();
+  const exactIndex=rows.findIndex(s=>s.id.toLocaleLowerCase('id')===exactSku);
+  if(exactIndex>0)rows.unshift(...rows.splice(exactIndex,1));
   const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(totalPages, Math.max(1, Number.parseInt(page, 10) || 1));
   return { rows: rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), total: rows.length, totalPages, currentPage };

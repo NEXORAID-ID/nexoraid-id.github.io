@@ -45,7 +45,7 @@ for (const page of pages) {
     if(page==='faq.html'||page==='seller.html'||page==='index.html') content=content.replace(/Rp1\.500\.000/g,()=>escapeHTML(sellerFee));
     if(page==='faq.html')for(const [id,previous] of [['windows-license','Rp75.000'],['office-license','Rp75.000'],['windows-office-bundle','Rp100.000']]) {const service=services.find(s=>s.id===id); const label=id==='windows-license'?'Windows 10/11 License':id==='office-license'?'Microsoft Office License':'Bundle Windows + Office'; content=content.replace(label+' '+previous,()=>label+' '+escapeHTML(service.price));}
     if(page==='layanan.html')content=content.replace('<div class="service-grid" id="serviceGrid"></div>','<div class="service-grid" id="serviceGrid"></div>'+staticCatalog);
-    if(page==='harga.html')content=content.replace('<div id="priceListStatic"></div>',priceTable);
+    if(page==='harga.html')content=content.replace('<div id="priceListStatic"></div>',()=>'<div id="priceListStatic">'+priceTable+'</div>');
     if(page==='detail.html')content=content.replace('<p class="loading-copy">Menyiapkan detail layanan…</p>','<h1>Detail layanan</h1><p>Jika detail tidak muncul, pilih layanan di katalog.</p><a href="layanan.html">Buka katalog</a>');
   }
   content = content.replace(/href="https:\/\/discord\.com\/channels\/\d+\/\d+"/g, `href="${escapeHTML(CONFIG.discordUrl)}"`);
