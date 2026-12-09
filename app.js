@@ -344,7 +344,7 @@ if (grid) {
   const compareSummary = $('#compareSummary');
   function renderComparison() {
     const selected = [...compareSelection.values()];
-    saveStore('nexoraid-compare',selected.map(s=>s.id));
+    if(!catalogue.production||catalogue.live)saveStore('nexoraid-compare',selected.map(s=>s.id));
     comparePanel.hidden = !compareMode.checked || selected.length === 0;
     grid.querySelectorAll('[data-compare]').forEach(button => {
       const active = compareSelection.has(button.dataset.compare);
@@ -521,6 +521,13 @@ function openMarketplaceCheckout(rows,{fromBasket=false}={}){
 }
 // Unchecked items stay in the basket. Only the chosen rows reach checkout.
 const basketExcluded=new Set();
+addEventListener('storage',event=>{
+ if(event.key!=='nexoraid-basket'&&event.key!==null)return;
+ basket=restoreStorefrontBasket();
+ const ids=new Set(basket.map(row=>row.id));
+ for(const id of basketExcluded)if(!ids.has(id))basketExcluded.delete(id);
+ updateBasketNav();renderBasket();
+});
 function selectedBasket(){return basket.filter(row=>!basketExcluded.has(row.id)&&!basketHasUnavailable([row],services));}
 function updateBasketSummary(){
  const summary=$('#basketSummary');if(!summary)return;
@@ -553,7 +560,7 @@ function setBasketQuantity(id,value,step){
 }
 document.addEventListener('click',event=>{
  const fav=event.target.closest('[data-favorite]'),add=event.target.closest('[data-basket]'),rem=event.target.closest('[data-remove-basket]'),step=event.target.closest('[data-basket-step]');
- if(fav){const id=fav.dataset.favorite;if(!services.some(s=>s.id===id))return;favorites=favorites.includes(id)?favorites.filter(x=>x!==id):safeSelection([...favorites,id],services);const stored=saveStore('nexoraid-favorites',favorites);updateFavorites();if(!stored)showToast('Favorit hanya tersimpan pada halaman ini.');document.dispatchEvent(new Event('nexoraid-favorites'));}
+ if(fav){const id=fav.dataset.favorite;if(!services.some(s=>s.id===id))return;if(!favorites.includes(id)&&favorites.length>=50){showToast('Batas 50 favorit tercapai. Hapus salah satu favorit terlebih dahulu.');return;}favorites=favorites.includes(id)?favorites.filter(x=>x!==id):safeSelection([...favorites,id],services);const stored=saveStore('nexoraid-favorites',favorites);updateFavorites();if(!stored)showToast('Favorit hanya tersimpan pada halaman ini.');document.dispatchEvent(new Event('nexoraid-favorites'));}
  if(add)addBasket(add.dataset.basket,Number(add.dataset.quantity||1));
  if(rem){const id=rem.dataset.removeBasket;basket=basket.filter(r=>r.id!==id);basketExcluded.delete(id);persistBasket();}
  if(step){const id=step.dataset.stepId,row=basket.find(r=>r.id===id);if(row)setBasketQuantity(id,row.quantity+Number(step.dataset.basketStep),step.dataset.basketStep);}

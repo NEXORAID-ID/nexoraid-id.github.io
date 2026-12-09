@@ -1,4 +1,4 @@
-export function accessChanged(before,after){return !after||before.id!==after.id||before.role!==after.role||Boolean(before.finance_access)!==Boolean(after.finance_access)||Boolean(before.worker_access)!==Boolean(after.worker_access);}
+export function accessChanged(before,after){return !after||before.id!==after.id||before.role!==after.role||Boolean(before.finance_access)!==Boolean(after.finance_access)||Boolean(before.worker_access)!==Boolean(after.worker_access)||Boolean(before.seller_access)!==Boolean(after.seller_access)||Boolean(before.seller_program_enabled)!==Boolean(after.seller_program_enabled);}
 export const VIEW_IDS=Object.freeze({orders:'orderLayout',finance:'financeView',audit:'auditView',team:'teamPanel',workspace:'workspaceView',support:'supportView',report:'reportView',business:'businessView',notifications:'notificationsView',account:'accountView',calendar:'calendarView',shop:'shopView',performance:'performanceView'});
 export function canOpenView(name,buttons){return Object.hasOwn(VIEW_IDS,name)&&Array.from(buttons).some(b=>!b.hidden&&b.dataset.view===name);}
 export function createNavigator({get,buttons,allowed,loaders}){
@@ -21,8 +21,11 @@ export function createPortalApi({isExpired,expiredError,hasUser,expireSession,is
    if(r.status===401&&hasUser()){expireSession();throw expiredError();}
    const j=await r.json().catch(error=>{if(controller.signal.aborted)throw error;return null;});
    if(isExpired())throw expiredError();
-   if(r.status===503&&j?.code==='D1_DAILY_QUOTA_EXHAUSTED'){
-    const raw=Number(r.headers?.get?.('retry-after'));const seconds=Number.isFinite(raw)&&raw>0?Math.max(60,Math.min(86400,raw)):300;
+   if(r.status===429||r.status===503&&j?.code==='D1_DAILY_QUOTA_EXHAUSTED'){
+    const header=r.headers?.get?.('retry-after'),raw=Number(header),date=Date.parse(header||'');
+    const retry=header&&Number.isFinite(raw)?raw:Number.isFinite(date)?Math.ceil((date-clock())/1000):null;
+    const min=r.status===429?1:60, fallback=r.status===429?30:300;
+    const seconds=retry!==null&&retry>=0?Math.max(min,Math.min(86400,retry)):fallback;
     backgroundUntil=Math.max(backgroundUntil,clock()+seconds*1000);
    }
    if(!r.ok||!j){const e=Error(j?.error||'Respons server tidak valid.');e.status=r.status;e.validError=typeof j?.error==='string';throw e;}
@@ -44,12 +47,12 @@ export function validateCheckoutReceipt(result,items,{single=false}={}){
  const fail=()=>{throw Error('Respons pesanan belum dapat dipastikan.');};
  if(!Array.isArray(items)||items.length<1||items.length>5||(single&&items.length!==1)||items.some(x=>typeof x?.service_id!=='string'||!x.service_id.trim()||!Number.isSafeInteger(x.quantity)||x.quantity<1||x.quantity>99))fail();
  const rows=single?[result?.order]:result?.orders;
- if(!Array.isArray(rows)||rows.length!==items.length||(!single&&(typeof result?.checkout_id!=='string'||!result.checkout_id.trim())))fail();
+ if(!Array.isArray(rows)||rows.length!==items.length||(!single&&!orderHandoff(result?.checkout_id)))fail();
  const expected=new Map(items.map(x=>[x.service_id,x.quantity])),ids=new Set();
  if(expected.size!==items.length)fail();
  for(const row of rows){
-  if(!row||typeof row.id!=='string'||!row.id.trim()||ids.has(row.id)||!expected.has(row.service_id)||expected.get(row.service_id)!==row.quantity)throw Error('Respons pesanan belum dapat dipastikan.');
-  ids.add(row.id);expected.delete(row.service_id);
+  if(!row||!orderHandoff(row.id)||ids.has(orderHandoff(row.id))||!expected.has(row.service_id)||expected.get(row.service_id)!==row.quantity)throw Error('Respons pesanan belum dapat dipastikan.');
+  ids.add(orderHandoff(row.id));expected.delete(row.service_id);
  }
  if(expected.size!==0)fail();
  return result;
@@ -79,7 +82,13 @@ export function customerTicketUrl(linked){return linked?.sync==='delivered'&&/^\
 export function storefrontView(value){return ['orders','account','shop','notifications','support'].includes(value)?value:null;}
 
 // Compare exact quantities.
-export function sameStorefrontCart(a,b){return a.length===b.length&&a.every(x=>b.some(y=>y.service_id===x.service_id&&y.quantity===x.quantity));}
+export function sameStorefrontCart(a,b){
+ if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;
+ const valid=x=>x&&typeof x.service_id==='string'&&x.service_id.length>0&&Number.isSafeInteger(x.quantity)&&x.quantity>=1&&x.quantity<=99;
+ if(!a.every(valid)||!b.every(valid))return false;
+ const byId=new Map(b.map(x=>[x.service_id,x.quantity]));
+ return byId.size===b.length&&new Set(a.map(x=>x.service_id)).size===a.length&&a.every(x=>byId.get(x.service_id)===x.quantity);
+}
 
 // Clear only confirmed unchanged basket.
 export function confirmedBasketRemoval(raw,submitted,source){
@@ -88,9 +97,17 @@ export function confirmedBasketRemoval(raw,submitted,source){
  return submitted.every(s=>rows.some(r=>r.id===s.service_id&&r.quantity===s.quantity))?rows.filter(r=>!submitted.some(s=>s.service_id===r.id)):null;}catch{return null;}
 }
 
+// Preserve terminal and partial-refund states on printed invoices.
+export function customerInvoiceStatus(o){
+ if(o.refunded_amount>0||o.partial_refunded_amount>0)return 'Pengembalian dana tercatat';
+ if(o.status==='cancelled')return 'Pesanan dibatalkan';
+ if(o.payment_state==='paid')return 'Terverifikasi';
+ return 'Menunggu pembayaran';
+}
+
 // Derive action from server state.
 export function customerOrderStep(o){
- if(o.status==='cancelled')return {step:0,label:'Pesanan dibatalkan',hint:o.refunded_amount?'Pengembalian dana tercatat.':'Tidak perlu membayar.'};
+ if(o.status==='cancelled')return {step:0,label:'Pesanan dibatalkan',hint:(o.refunded_amount>0||o.partial_refunded_amount>0)?'Pengembalian dana tercatat.':'Tidak perlu membayar.'};
  if(o.status==='completed')return {step:4,label:'Pesanan selesai',hint:'Lihat hasil atau beri ulasan.'};
  if(o.status==='processing')return {step:3,label:'Sedang dikerjakan',hint:'Pantau perkembangan melalui tiket atau pesan.'};
  if(o.payment_state==='paid')return {step:3,label:'Pembayaran terverifikasi',hint:o.direct_checkout&&o.status==='requested'?'Menunggu penjoki ON yang sedang tidak sibuk.':'Tim akan melanjutkan pengerjaan.'};

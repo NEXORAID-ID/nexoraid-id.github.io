@@ -132,7 +132,7 @@ export function queryCatalog(services, {category = 'all', subcategory = 'all', q
 // Neutralize spreadsheet formulas and quote fields consistently in all exports.
 export function csvCell(value) {
   const text = String(value);
-  const safe = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/u.test(text) ? "'"+text : text;
+  const safe = /^[\s\p{Cf}]*[=+@-]|^[\t\r\n]/u.test(text) ? "'"+text : text;
   return '"'+safe.replaceAll('"','""')+'"';
 }
 export function priceCSV(services) {
