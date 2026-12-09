@@ -12,6 +12,9 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  const history=mode==='manual'?'seller_manual_payout_history':'seller_payout_transfer_history',eventTime=mode==='manual'?'transferred_at':'created_at';
  // Recognition dates intentionally differ: completed settlements, recorded costs
  // tied to those settlements, journal recognition, and actual cash-event dates.
+ // Pre-v34 read models did not reverse worker commission; keep historical schema compatibility.
+ const policy=await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='refund_commission_policy_v34') AS installed").bind().first();
+ const workerReversals=policy?.installed===1?"(SELECT COALESCE(SUM(r.worker_share),0) FROM refund_commission_reversals r JOIN all_order_settlements s ON s.order_id=r.order_id,period p WHERE MAX(r.first_refund_at,s.created_at)>=p.start_at AND MAX(r.first_refund_at,s.created_at)<p.end_at)":"0";
  const data=await db.prepare(`WITH period(start_at,end_at) AS (VALUES(?,?)),
  settlements AS (
   SELECT s.*,c.amount AS cost_basis,c.created_at AS cost_recorded_at FROM all_order_settlements s LEFT JOIN order_cost_basis c ON c.order_id=s.order_id,period p
@@ -35,6 +38,7 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  (SELECT COALESCE(SUM(cost_basis),0) FROM settlements) AS recorded_cost_basis,
  (SELECT COALESCE(SUM(amount),0) FROM operating_expenses,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS operating_expenses,
  (SELECT COALESCE(SUM(amount),0) FROM completed_refunds,period p WHERE created_at>=p.start_at AND created_at<p.end_at) AS completed_refund_cost,
+ ${workerReversals} AS worker_commission_refund_reduction,
  (SELECT COALESCE(SUM(amount),0) FROM earning_period) AS seller_commission_recorded,
  (SELECT COALESCE(SUM(reduction),0) FROM seller_refund_adjustments a,period p WHERE a.recognized_at>=p.start_at AND a.recognized_at<p.end_at) AS seller_commission_refund_reduction,
  (SELECT COALESCE(SUM(amount),0) FROM transfer_period) AS seller_payout_recorded,
@@ -58,7 +62,7 @@ export async function sellerFinancialReconciliation(db,{start,end},mode='simulat
  `).bind(start,end).first();
  // Book commission once on journal recognition. Payment is a cash movement,
  // not an additional expense. Refund reductions recognize their event-date adjustment.
- const margin=data.owner_share_before_resale-data.recorded_cost_basis-data.operating_expenses-data.completed_refund_cost-data.seller_commission_recorded+data.seller_commission_refund_reduction;
+ const margin=data.owner_share_before_resale-data.recorded_cost_basis-data.operating_expenses-data.completed_refund_cost-data.seller_commission_recorded+data.seller_commission_refund_reduction+data.worker_commission_refund_reduction;
  const reasons=[];
  for(const [key,reason] of [['missing_cost_count','missing_order_cost'],['duplicate_settlement_orders','duplicate_settlement_order'],['late_cost_count','cost_recorded_after_period'],['late_seller_journal_count','seller_commission_recorded_after_period'],['invalid_cash_date_count','invalid_cash_event_date'],['settlement_mismatches','settlement_mismatch'],['missing_cash_reference_count','missing_cash_reference'],['duplicate_cash_reference_groups','duplicate_cash_reference'],['attributed_settlements_without_journal','unrecorded_seller_commission'],['current_invalid_unpaid_count','held_seller_commission'],['current_transfer_reconciliation_exposure','refund_after_transfer']])if(data[key]>0)reasons.push(reason);
  if(data.current_transfer_review_without_known_exposure_count>0)reasons.push('consumed_payout_requires_review');

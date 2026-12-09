@@ -108,20 +108,20 @@ const notificationLabels={
  'invoice:quote':'Tagihan tersedia','invoice:auto_quote':'Tagihan tersedia','invoice:direct_checkout':'Tagihan tersedia','invoice:quote_supplier_confirmed':'Tagihan tersedia','invoice:quote_owner_confirmed':'Tagihan tersedia',
  'payment:claim':'Bukti pembayaran masuk','payment:claim_rejected':'Pembayaran perlu diperiksa ulang','payment:verified':'Pembayaran terverifikasi','work:evidence':'Hasil pengerjaan dikirim',
  'status:claimed':'Pesanan diterima','status:confirmed':'Pesanan dikonfirmasi','status:processing':'Pesanan dikerjakan','status:completed':'Pesanan selesai','status:cancelled':'Pesanan dibatalkan','order:customer_cancel':'Pesanan dibatalkan',
- 'refund:record':'Pengembalian dana tercatat','refund:completed':'Pengembalian dana tercatat','ticket:link':'Tiket tersedia',
+ 'refund:record':'Pengembalian dana tercatat','refund:completed':'Pengembalian dana tercatat','refund:partial_cancel':'Pengembalian pembayaran sebagian tercatat','refund:overpayment':'Pengembalian kelebihan pembayaran tercatat','ticket:link':'Tiket tersedia',
  'support:open':'Permintaan bantuan baru','support:resolve':'Bantuan ditangani','support:escalate':'Bantuan perlu perhatian Owner',
  'payout:request':'Permintaan pencairan','payout:approved':'Pencairan disetujui','payout:paid':'Pencairan dibayar','payout:rejected':'Pencairan ditolak',
  'seller:program_granted':'Program Seller diaktifkan','seller:program_revoked':'Program Seller dinonaktifkan',
  'seller:attribution_created':'Penjualan tercatat','seller:commission_reviewed':'Komisi ditinjau','seller:candidate_earning':'Komisi tercatat','seller:payout_intent':'Permintaan pencairan Seller','seller:payout_intent_approved':'Pencairan Seller disetujui','seller:payout_intent_rejected':'Pencairan Seller ditolak','seller:payout_external_recorded':'Pencairan Seller tercatat'
 };
-const buyerEvents=['order:create','invoice:quote','invoice:auto_quote','invoice:direct_checkout','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','payment:claim','payment:claim_rejected','payment:verified','status:claimed','status:confirmed','status:processing','status:completed','status:cancelled','order:customer_cancel','refund:record','refund:completed','ticket:link','support:open','support:resolve'];
+const buyerEvents=['order:create','invoice:quote','invoice:auto_quote','invoice:direct_checkout','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','payment:claim','payment:claim_rejected','payment:verified','status:claimed','status:confirmed','status:processing','status:completed','status:cancelled','order:customer_cancel','refund:record','refund:completed','refund:partial_cancel','refund:overpayment','ticket:link','support:open','support:resolve'];
 const operationalEvents=['claim','order:assign','order:auto_assign','order:handoff','work:evidence'];
 const payoutEvents=['payout:request','payout:approved','payout:paid','payout:rejected'];
 const programEvents=['seller:program_granted','seller:program_revoked'];
 async function notificationScope(user,exclusive,env){
  const sellerOrderEvents=['seller:attribution_created','seller:commission_reviewed','seller:candidate_earning'];
  const sellerPayoutEvents=['seller:payout_intent','seller:payout_intent_approved','seller:payout_intent_rejected','seller:payout_external_recorded'];
- const staff=['owner','management'].includes(user.role),owner=user.role==='owner',worker=user.role==='worker';
+ const staff=['owner','management'].includes(user.role),owner=user.role==='owner',worker=user.role==='worker'||user.worker_access===true;
  const orderScope=staff?"a.target_id IN (SELECT id FROM orders)":worker?"a.target_id IN (SELECT id FROM orders WHERE assigned_to=? OR customer_id=?"+(exclusive?"":" OR status='requested'")+")":"a.target_id IN (SELECT id FROM orders WHERE customer_id=?)";
  const orderEvents=[...buyerEvents.filter(a=>!a.startsWith('support:')),...(staff||worker?operationalEvents:[])];
  const inEvents=list=>"a.action IN ("+list.map(()=>'?').join(',')+")";
@@ -131,10 +131,10 @@ async function notificationScope(user,exclusive,env){
  parts.push("("+ (staff?"a.target_id IN (SELECT id FROM support_cases)":"a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?)")+" AND "+inEvents(supportEvents)+")");args.push(...(staff?[]:[user.id]),...supportEvents);
  if(worker){parts.push("(a.action='order:handoff' AND EXISTS(SELECT 1 FROM order_worker_handoffs h WHERE h.order_id=a.target_id AND h.created_at=a.created_at AND h.actor_id=a.actor_id AND h.from_worker=?))");args.push(user.id);}
  if(owner||worker||user.finance_access){parts.push("("+ (owner?"a.target_id IN (SELECT id FROM payout_requests)":"a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?)")+" AND "+inEvents(payoutEvents)+")");args.push(...(owner?[]:[user.id]),...payoutEvents);}
- if(!staff){parts.push("(a.target_id=? AND "+inEvents(programEvents)+")");args.push(user.id,...programEvents);}
+ {parts.push("(a.target_id=? AND "+inEvents(programEvents)+")");args.push(user.id,...programEvents);}
  // Seller attribution is not customer ownership. Only the recorded seller or Owner
  // can see these event types; never broaden the ordinary order/customer scope.
- if((owner||worker||user.role==='seller')&&env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'){
+ if((owner||user.role==='worker'||user.role==='seller'||user.role==='management'&&user.seller_access===true)&&env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'){
   const schema=await env.DB.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='seller_sale_attributions') AS attribution,EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='seller_payout_intents') AS payout").first();
   if(schema?.attribution===1){parts.push("(a.target_id IN (SELECT order_id FROM seller_sale_attributions"+(owner?"":" WHERE seller_id=?")+") AND "+inEvents(sellerOrderEvents)+")");args.push(...(owner?[]:[user.id]),...sellerOrderEvents);}
   if(schema?.payout===1){parts.push("(a.target_id IN (SELECT id FROM seller_payout_intents"+(owner?"":" WHERE seller_id=?")+") AND "+inEvents(sellerPayoutEvents)+")");args.push(...(owner?[]:[user.id]),...sellerPayoutEvents);}

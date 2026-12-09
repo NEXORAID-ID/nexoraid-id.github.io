@@ -131,3 +131,18 @@ test('book net profit includes actual recorded modal, operating cost and seller 
  sqlite.exec("DELETE FROM order_cost_basis");const incomplete=await sellerFinancialReconciliation(db,p,'manual');assert.equal(incomplete.book_profit_state,'needs_reconciliation');assert.ok(incomplete.reconciliation_flags.includes('missing_order_cost'));
  }finally{sqlite.close();}
 });
+
+
+test('WEB-261/267: worker commission reversal is recognized once in refund period',async()=>{
+ const {sqlite,db}=fixture();try{
+ sqlite.exec("CREATE VIEW refund_commission_policy_v34 AS SELECT 34 AS version;CREATE TABLE refund_commission_reversals(order_id TEXT,worker_share INTEGER,first_refund_at INTEGER);INSERT INTO cash_opening VALUES(1,-1);INSERT INTO all_order_settlements VALUES('a',100000,60000,40000,10);INSERT INTO order_cost_basis VALUES('a',0,10);INSERT INTO completed_refunds VALUES(100000,110);INSERT INTO refund_commission_reversals VALUES('a',60000,110);");
+ const original=await sellerFinancialReconciliation(db,{start:0,end:100},'manual');
+ const refund=await sellerFinancialReconciliation(db,{start:100,end:200},'manual');
+ assert.equal(original.book_net_profit,40000);
+ assert.equal(original.worker_commission_refund_reduction,0);
+ assert.equal(refund.worker_commission_refund_reduction,60000);
+ assert.equal(refund.book_net_profit,-40000);
+ assert.equal(original.book_net_profit+refund.book_net_profit,0);
+ const all=await sellerFinancialReconciliation(db,{start:0,end:200},'manual');assert.equal(all.book_net_profit,0);
+ }finally{sqlite.close();}
+});
