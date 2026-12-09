@@ -423,5 +423,24 @@ class PrivateBackupTests(unittest.TestCase):
             self.assertEqual(calls[1][:3], ["gh", "release", "download"])
             self.assertIn(str(original), calls[0])
 
+class ProtectedCIBackupTests(unittest.TestCase):
+    def test_automatic_backup_is_explicit_and_fails_closed(self):
+        spec = importlib.util.spec_from_file_location("finance_backup", ROOT / "v4/scripts/finance-backup.py")
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        sha = "a"*40
+        recipient = "age1"+"q"*58
+        repo = "jxxzy/nexoraid-private-backup"
+        env = {"GITHUB_ACTIONS":"true","CI":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":"NEXORAID-ID/nexoraid-id.github.io","GITHUB_REF":"refs/heads/main","GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_WORKFLOW_REF":"NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main","NEXORAID_AUTO_BACKUP_APPROVED":"true","NEXORAID_WRITERS_FROZEN":"true","GITHUB_SHA":sha}
+        self.assertTrue(helper.approved_ci_mode(env,sha,recipient,repo))
+        for key in env:
+            with self.subTest(key=key):
+                self.assertFalse(helper.approved_ci_mode({**env,key:""},sha,recipient,repo))
+        for wrong in ["", "age-secret-key-1", "age1"+"q"*57]:
+            self.assertFalse(helper.approved_ci_mode(env,sha,wrong,repo))
+        self.assertFalse(helper.approved_ci_mode(env,"b"*40,recipient,repo))
+        self.assertFalse(helper.approved_ci_mode(env,sha,recipient,"other/nexoraid-private-backup"))
+
 if __name__ == "__main__":
     unittest.main()
+

@@ -15,6 +15,15 @@ on:
       - 'scripts/**'
       - '.github/workflows/**'
   workflow_dispatch:
+    inputs:
+      automatic_backup:
+        description: 'Create encrypted backup and rehearse migration in this protected run'
+        type: boolean
+        default: false
+      writers_frozen:
+        description: 'Owner confirms all production writers are stopped and offline recovery key is verified'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -95,11 +104,27 @@ jobs:
       - name: Fresh-start pre-migration read-only aggregate inventory
         continue-on-error: true
         run: node v4/scripts/fresh-start-inventory.mjs
+      - name: Install age for explicit automatic backup
+        if: github.event_name == 'workflow_dispatch' && inputs.automatic_backup && inputs.writers_frozen
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
       - name: Guard financial migrations with verified backup evidence
         env:
           NEXORAID_FRESH_START_EVIDENCE: ${{ secrets.NEXORAID_FRESH_START_EVIDENCE }}
           NEXORAID_FINANCE_BACKUP_EVIDENCE: ${{ secrets.NEXORAID_FINANCE_BACKUP_EVIDENCE }}
-        run: node v4/scripts/financial-migration-gate.mjs
+          NEXORAID_AUTO_BACKUP_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.automatic_backup }}
+          NEXORAID_WRITERS_FROZEN: ${{ github.event_name == 'workflow_dispatch' && inputs.writers_frozen }}
+          NEXORAID_BACKUP_OWNER_RECIPIENT: ${{ vars.NEXORAID_BACKUP_OWNER_RECIPIENT }}
+          NEXORAID_BACKUP_REPO_TOKEN: ${{ secrets.NEXORAID_BACKUP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          set +x
+          if [[ "$NEXORAID_AUTO_BACKUP_APPROVED" == true ]]; then
+            bash v4/scripts/ci-finance-backup-gate.sh
+          else
+            node v4/scripts/financial-migration-gate.mjs
+          fi
       - name: Apply D1 migrations and deploy
         run: |
           # Preflight exact Worker build and credentials before altering schema.

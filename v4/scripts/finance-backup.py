@@ -1,5 +1,6 @@
 """Owner-side production export, encrypted external copy and independent restore.
-Run in a trusted owner terminal (including an owner-operated Codespace for the private-release mode); never give CI the age identity.
+Run in a trusted owner terminal or the explicitly approved hosted-runner mode.
+Never give CI the Owner age identity; CI generates an ephemeral restore identity. 
 Requires configured Wrangler production target and an owner-coordinated write freeze.
 No production mutations. No secret values, SQL rows or raw errors printed.
 """
@@ -228,11 +229,32 @@ def private_release_roundtrip(repo, encrypted, work, stamp):
     private_backup_repo(repo)
     return asset, target
 
+def approved_ci_mode(env, candidate, owner_recipient, backup_repo):
+    """Only the protected, explicitly dispatched main workflow may use CI backup."""
+    return (
+        env.get("GITHUB_ACTIONS") == "true"
+        and env.get("CI") == "true"
+        and env.get("RUNNER_ENVIRONMENT") == "github-hosted"
+        and env.get("GITHUB_REPOSITORY") == "NEXORAID-ID/nexoraid-id.github.io"
+        and env.get("GITHUB_REF") == "refs/heads/main"
+        and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+        and env.get("GITHUB_WORKFLOW_REF", "").startswith("NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main")
+        and env.get("NEXORAID_AUTO_BACKUP_APPROVED") == "true"
+        and env.get("NEXORAID_WRITERS_FROZEN") == "true"
+        and isinstance(candidate, str)
+        and re.fullmatch(r"[0-9a-f]{40}", candidate) is not None
+        and candidate == env.get("GITHUB_SHA")
+        and isinstance(owner_recipient, str)
+        and re.fullmatch(r"age1[023456789acdefghjklmnpqrstuvwxyz]{58}", owner_recipient) is not None
+        and backup_repo == "jxxzy/nexoraid-private-backup"
+    )
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--backup-only",action="store_true",help="Verified recovery point at current schema; never produces migration authorization evidence")
     parser.add_argument("--candidate",required=True,help="Exact local or remote-tracking ref; fetch first")
-    parser.add_argument("--identity",required=True,type=pathlib.Path,help="Existing owner-only age private key file")
+    parser.add_argument("--identity",type=pathlib.Path,help="Existing owner-only age private key file")
+    parser.add_argument("--ci-ephemeral",action="store_true",help="Explicit protected CI mode; generate an ephemeral restore identity, never import the Owner key")
     destination=parser.add_mutually_exclusive_group(required=True)
     destination.add_argument("--external-dir",type=pathlib.Path,help="Owner-controlled external drive or trusted off-host mounted destination")
     destination.add_argument("--private-backup-repo",help="Dedicated owner-private GitHub repository for ciphertext release assets only")
@@ -242,15 +264,32 @@ def main():
     args=parser.parse_args()
     os.umask(0o077)
     phase = "Validate configuration and private destination"
+    ci_key_dir=None
     try:
         progress(phase)
         if not args.confirm_write_freeze:
             raise ValueError("Write freeze required")
         target_db=pin_target()
-        # Do not silently create or rotate a key. Its private bytes never leave this terminal.
-        identity=args.identity.expanduser().resolve(strict=True)
-        if os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true":
-            raise ValueError("Owner-only operation; CI is forbidden")
+        # Manual operation never creates or rotates the Owner key. Hosted CI
+        # is opt-in, encrypts to the offline Owner recipient AND a throwaway
+        # runner identity, and restores the externally downloaded ciphertext.
+        owner_recipient=None
+        if args.ci_ephemeral:
+            owner_recipient=os.environ.get("NEXORAID_BACKUP_OWNER_RECIPIENT","")
+            if args.identity is not None or args.backup_only or not args.confirm_offline_key or not approved_ci_mode(os.environ,args.candidate,owner_recipient,args.private_backup_repo):
+                raise ValueError("Protected CI backup authorization required")
+            run(["python3","v4/scripts/fresh-start-cutover-gate.py","--verify-live"])
+            verify_live_freeze()
+            ci_key_dir=tempfile.TemporaryDirectory(prefix="nexoraid-ci-restore-")
+            identity=pathlib.Path(ci_key_dir.name)/"ephemeral.agekey"
+            run(["age-keygen","-o",str(identity)])
+            identity.chmod(0o600)
+        else:
+            if os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true":
+                raise ValueError("Owner-only operation; CI is forbidden")
+            if args.identity is None:
+                raise ValueError("Existing owner identity required")
+            identity=args.identity.expanduser().resolve(strict=True)
         if not identity.is_file() or ROOT in identity.parents or identity.stat().st_mode & 0o077:
             raise ValueError("Identity must be private and outside the source repository")
         if args.private_backup_repo:
@@ -305,7 +344,10 @@ def main():
                 raise ValueError("Empty backup")
             phase = "Encrypt backup"
             progress(phase)
-            run(["age","-r",recipient,"-o",str(encrypted),str(sql)])
+            if owner_recipient==recipient:
+                raise ValueError("CI restore and Owner recovery recipients must differ")
+            recipients=["-r",recipient]+(["-r",owner_recipient] if owner_recipient else [])
+            run(["age",*recipients,"-o",str(encrypted),str(sql)])
             phase = "Reconcile source after export"
             progress(phase)
             if source_snapshot()!=before or [r["name"] for r in query("SELECT name FROM d1_migrations ORDER BY name")]!=applied:
@@ -365,6 +407,8 @@ def main():
         print("Encrypted backup, external copy checksum, isolated restore and independent reconciliation passed.")
         if args.backup_only:
             print("Backup-only evidence created. Not valid for migration authorization; no deployment required.")
+        elif args.ci_ephemeral:
+            print("Verified CI evidence created for this approved run; Owner recovery key was not imported.")
         else:
             print("Evidence file created in the selected external directory. Owner must approve and set the environment secret.")
         return 0
@@ -380,6 +424,8 @@ def main():
         # Do not retain a stale pin if this helper is called again in-process.
         global _pinned_config_digest
         _pinned_config_digest=None
+        if ci_key_dir is not None:
+            ci_key_dir.cleanup()
 
 if __name__=="__main__":
     sys.exit(main())
