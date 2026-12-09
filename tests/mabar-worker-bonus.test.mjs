@@ -58,6 +58,12 @@ test('numbered SQLite migration assigns Mabar supplement only to worker, exclude
  order('bad','gta-heist-mabar-10',1,30000);
  assert.throws(()=>db.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES('bad',5500,'joki','owner',?)").run(time),/mabar_bonus_invalid/);
  assert.throws(()=>db.exec("UPDATE order_mabar_bonuses SET amount=0 WHERE order_id='bad'"),/mabar_bonus_immutable/);
+ assert.throws(()=>db.exec("DELETE FROM order_mabar_bonuses WHERE order_id='m10'"),/mabar_bonus_immutable/);
+ const beforeRefund={...db.prepare("SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id='m10'").get()};
+ db.prepare("INSERT INTO completed_refunds VALUES('mabar-refund','m10',1,'fixture-mabar-refund','partial cancellation','owner',?)").run(time+10);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM commission_eligible_settlements WHERE order_id='m10'").get().n,0);
+ assert.equal(db.prepare("SELECT worker_share FROM refund_commission_reversals WHERE order_id='m10'").get().worker_share,20000);
+ assert.deepEqual({...db.prepare("SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id='m10'").get()},beforeRefund);
  assert.deepEqual({...db.prepare("SELECT gross,worker_share,owner_share FROM order_settlements WHERE order_id='old'").get()},historic);
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{db.close();}

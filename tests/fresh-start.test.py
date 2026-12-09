@@ -9,7 +9,7 @@ CONFIG = ("users", "management_grants", "account_suspensions", "catalog_override
           "service_policies", "rental_capacity", "suppliers", "saved_services")
 TRANSIENT = {"sessions", "session_metadata", "worker_presence", "api_rate_limits",
              "notification_reads", "customer_cart_drafts"}
-ORDER = {"orders", "order_finance", "order_work", "order_settlements", "support_cases",
+ORDER = {"order_mabar_bonuses", "orders", "order_finance", "order_work", "order_settlements", "support_cases",
          "payment_claims", "order_reviews", "order_refunds", "order_ticket_links",
          "rejected_payment_claims", "order_attachments", "order_messages", "order_plans",
          "checkout_groups", "checkout_items", "checkout_fee_charges", "completed_refunds", "web_ticket_outbox",
@@ -37,7 +37,7 @@ class FreshStartTests(unittest.TestCase):
             self.assertEqual(inventory(db), set(CONFIG) | TRANSIENT | ORDER | REVIEW)
             self.assertEqual(len(CONFIG)+len(TRANSIENT)+len(ORDER)+len(REVIEW), len(inventory(db)))
             guards={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='trigger'")}
-            for guard in ("policy_snapshot_no_delete","cash_opening_no_delete","receipt_no_delete","seller_settlement_no_delete"):
+            for guard in ("policy_snapshot_no_delete","cash_opening_no_delete","receipt_no_delete","seller_settlement_no_delete","mabar_bonus_no_update","mabar_bonus_no_delete"):
                 self.assertIn(guard,guards)
 
     def test_nonempty_synthetic_source_preserved_clean_target_and_config_parity(self):

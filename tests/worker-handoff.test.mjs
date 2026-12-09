@@ -66,15 +66,16 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  const n=s.prepare('SELECT worker_share,owner_share FROM order_settlements WHERE order_id=?').get(normal);
  assert.equal(n.worker_share,40000);assert.equal(n.owner_share,60000);
 
- // A separate order initially assigned to Rizki and handed to Fadly.
+ // A separate schema-35 Mabar order initially assigned to Rizki and handed to Fadly.
  const reverse='44444444-4444-4444-8444-444444444444';
- s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist',1,'Rp100.000',100000,'claimed',?,1,1)").run(reverse,c,b);
- s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,100000,'joki','paid',?,1,?,2,'fixture-reverse-paid')").run(reverse,owner,owner);
+ s.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,status,assigned_to,created_at,updated_at) VALUES(?,?,'gta-heist-mabar-10',1,'Rp30.002',30002,'claimed',?,1,1)").run(reverse,c,b);
+ s.prepare("INSERT INTO order_finance(order_id,amount,kind,state,quoted_by,quoted_at,paid_by,paid_at,payment_ref) VALUES(?,30002,'joki','paid',?,1,?,2,'fixture-reverse-paid')").run(reverse,owner,owner);
  s.prepare("UPDATE orders SET status='processing' WHERE id=?").run(reverse);
  const reversed=await call(undefined,{...env,HANDOFF_FADLY_ID:'',HANDOFF_RIZKI_ID:''},{worker_id:a,expected_worker_id:b,reason:'Pengalihan arah sebaliknya'},reverse);
  assert.equal(reversed.status,200);assert.equal((await reversed.json()).worker_percent,40);
  s.prepare("INSERT INTO order_work VALUES(?,?,?,?)").run(reverse,a,'Reverse evidence',now);
  s.prepare("UPDATE orders SET status='completed' WHERE id=?").run(reverse);
- assert.deepEqual({...s.prepare('SELECT worker_share,owner_share FROM order_settlements WHERE order_id=?').get(reverse)},{worker_share:40000,owner_share:60000});
+ assert.deepEqual({...s.prepare('SELECT worker_share,owner_share FROM order_settlements WHERE order_id=?').get(reverse)},{worker_share:15001,owner_share:15001});
+ assert.deepEqual({...s.prepare('SELECT heist_runs,amount FROM order_mabar_bonuses WHERE order_id=?').get(reverse)},{heist_runs:10,amount:5000});
  }finally{s.close();}
 });

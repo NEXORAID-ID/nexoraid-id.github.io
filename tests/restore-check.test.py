@@ -97,6 +97,21 @@ class RestoreTests(unittest.TestCase):
         self.assertFalse(set(restore.NAMES) & set(restore.OPTIONAL_NAMES))
         self.assertNotIn("account_suspensions", names)
 
+    def test_mabar_snapshot_count_total_and_digest_detect_tampering(self):
+        if self.schema_limit is not None and self.schema_limit < 35:
+            self.skipTest("earlier schema")
+        self.db.execute("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at) VALUES('mabar','c','gta-heist-mabar-10',1,'Rp30.000',30000,3601,3601)")
+        self.db.commit()
+        expected=restore.snapshot(self.db)
+        dump="\n".join(self.db.iterdump())
+        self.assertEqual(expected["counts"]["order_mabar_bonuses"],1)
+        self.assertEqual(expected["totals"]["mabar_bonus_total"],5000)
+        self.assertIn("order_mabar_bonuses",expected["catalog_record_digests"])
+        self.assertEqual(restore.verify(dump,expected)["order_mabar_bonuses"],1)
+        expected["catalog_record_digests"]["order_mabar_bonuses"]="0"*64
+        with self.assertRaisesRegex(ValueError,"Source snapshot mismatch"):
+            restore.verify(dump,expected)
+
     def test_malformed_export(self):
         with self.assertRaises(sqlite3.Error):
             restore.verify("not SQL")
