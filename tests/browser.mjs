@@ -351,7 +351,17 @@ try{
     for(const width of [320,390,768,1024,1440]){await desktopPage.setViewportSize({width,height:900});await desktopPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const layout=await desktopPage.evaluate(()=>({viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,sections:[...document.querySelectorAll('body > *,main > *')].map(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {tag:el.tagName,id:el.id,className:String(el.className),left:Math.round(r.left),right:Math.round(r.right),width:Math.round(r.width),clientWidth:el.clientWidth,scrollWidth:el.scrollWidth,overflowX:s.overflowX};}).filter(el=>el.left< -1||el.right>innerWidth+1||el.scrollWidth>el.clientWidth+1)}));assert.ok(layout.scrollWidth<=layout.viewport,name+' overflow at '+width+'px: '+JSON.stringify(layout));}
   }
   const {services}=await import('../services-data.js');await desktopPage.goto(url+'harga.html');assert.equal(await desktopPage.locator('.price-table tbody tr').count(),services.length);const csv=await desktopPage.request.get(url+'pricelist.csv');assert.ok(csv.ok());assert.match(await csv.text(),/OptiWindows/);
-  for(const s of services){const response=await desktopPage.goto(url+'layanan-'+s.id+'.html');assert.ok(response.ok(),s.id);assert.equal(await desktopPage.locator('h1').innerText(),s.name);}
+  for(const s of services){
+   const response=await desktopPage.goto(url+'layanan-'+s.id+'.html');assert.ok(response.ok(),s.id);
+   assert.equal(await desktopPage.locator('h1').innerText(),s.name);
+   for(const width of [320,390,768,1440]){
+    await desktopPage.setViewportSize({width,height:900});
+    await desktopPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.ok(await desktopPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),s.id+' detail overflow '+width);
+    if(s.details.length)assert.ok(await desktopPage.locator('#detailContent .spec-list').isVisible(),s.id+' detail not visible '+width);
+   }
+  }
+  console.log('All '+services.length+' generated service details checked at four viewport widths.');
   assert.deepEqual(errors,[]);await desktop.close();
   // Session 20: check both the public legacy origin and the Worker-only shopping dock.
   // Intercept Worker traffic completely: built local assets and anonymous API
@@ -407,6 +417,31 @@ try{
      }
      if(live)await shortPage.unroute('**/api/catalog');
     }
+    // Owner-created products must survive navigation and a catalog outage, without authorizing checkout.
+    const customId='custom-browser-audit',customProduct={id:customId,name:'Fixture dynamic product',category:'software',desc:'Fixture only',price:'Rp12.345',unit_amount:12345,enabled:true,registry_product:true};
+    await shortPage.route('**/api/catalog',r=>r.fulfill({json:{catalog_revision:1,services:[...services.map(s=>({id:s.id,price:s.price,enabled:true})),customProduct]}}));
+    await shortPage.goto(MARKETPLACE_ORIGIN+'/layanan.html?q=Fixture%20dynamic%20product');
+    const customCard=shortPage.locator('#serviceGrid article').filter({hasText:customProduct.name});
+    await customCard.waitFor();
+    assert.equal(await customCard.locator('h3 a').getAttribute('href'),'detail.html?id='+customId);
+    await customCard.locator('h3 a').click();
+    await shortPage.locator('#buyNow').waitFor();
+    assert.equal(await shortPage.locator('h1').innerText(),customProduct.name);
+    await shortPage.locator('#detailContent [data-basket="'+customId+'"]').click();
+    await shortPage.goto(MARKETPLACE_ORIGIN+'/kontak.html');
+    await shortPage.locator('.marketplace-mobile-nav').waitFor({state:'attached'});
+    assert.match(await shortPage.locator('#basketNav').textContent(),/\(1\)/);
+    await shortPage.goto(MARKETPLACE_ORIGIN+'/keranjang.html');
+    await shortPage.locator('[data-quantity="'+customId+'"]').waitFor();
+    assert.equal(await shortPage.locator('#basketGrand').innerText(),'Rp12.845');
+    await shortPage.unroute('**/api/catalog');
+    await shortPage.reload();
+    await shortPage.locator('[data-quantity="'+customId+'"]').waitFor();
+    assert.equal(await shortPage.locator('[data-basket-select="'+customId+'"]').isDisabled(),true);
+    assert.equal(await shortPage.locator('#basketCheckout').isDisabled(),true);
+    await shortPage.locator('[data-remove-basket="'+customId+'"]').click();
+    assert.equal(await shortPage.locator('[data-quantity="'+customId+'"]').count(),0);
+    console.log('Dynamic product navigation, cart restoration and offline checkout guard passed.');
     for(const origin of [fixtureOrigin,MARKETPLACE_ORIGIN]){
       for(const [width,height] of [[320,400],[390,480],[600,400],[768,450],[900,480]]){
         await shortPage.setViewportSize({width,height});
