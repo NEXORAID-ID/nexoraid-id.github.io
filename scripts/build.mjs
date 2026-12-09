@@ -68,6 +68,8 @@ for (const page of pages) {
   const metaCsp=content.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/i)?.[0];
   if(metaCsp)content=content.replace(metaCsp,'').replace(/<meta charset="utf-8">/i,m=>m+metaCsp);
   if(page !== '404.html') content = content.replace('</head>', '<meta name="nexoraid-build" content="static"></head>');
+  const monitorTag='<script src="'+(page==='404.html'?escapeHTML(basePath):'')+'frontend-monitor.js"></script>';
+  content=/<script\b/i.test(content)?content.replace(/<script\b/i,m=>monitorTag+m):content.replace('</head>',monitorTag+'</head>');
   await writeFile(path.join(output, page), content);
 }
 const template=await readFile(path.join(output,'detail.html'),'utf8');
@@ -83,7 +85,7 @@ for(const s of services){
 for(const name of ['login.html','login-status.css','login-status.mjs'])await copyFile(path.join(root,'v4',name),path.join(output,name));
 await copyFile(path.join(root,'v4','portal.css'),path.join(output,'portal.css'));
 await writeFile(path.join(output,'pricelist.csv'), priceCSV(services));
-for (const file of ['app.js', 'catalog.js', 'live-catalog.js', 'services-data.js', 'styles.css', 'premium.css', 'route-fallback.js', '.nojekyll']) await copyFile(path.join(root, file), path.join(output, file));
+for (const file of ['app.js', 'catalog.js', 'live-catalog.js', 'services-data.js', 'styles.css', 'premium.css', 'route-fallback.js', 'frontend-monitor.js', '.nojekyll']) await copyFile(path.join(root, file), path.join(output, file));
 for (const asset of await readdir(path.join(root, 'assets'))) {
   if (/\.(png|webp|jpg|svg|woff2)$/.test(asset)) await copyFile(path.join(root, 'assets', asset), path.join(output, 'assets', asset));
 }

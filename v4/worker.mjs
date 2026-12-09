@@ -1,6 +1,6 @@
 import {refundPolicyReady} from './refund-commission-policy.mjs';
 import {lowInvoiceReady} from './low-invoice-policy.mjs';
-import {reportWebError} from './error-webhook.mjs';
+import {reportWebError,reportFrontendError} from './error-webhook.mjs';
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {directCheckoutEnabled,directMarker} from './direct-checkout.mjs';
 import {autoInvoiceEnabled} from './auto-fixed-invoice.mjs';
@@ -486,4 +486,4 @@ function documentSecurity(response,path){
  headers.set('referrer-policy','no-referrer');
  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
-export default {async fetch(r,env,ctx){const path=new URL(r.url).pathname;let response;if(path.startsWith('/api/'))response=await serveApi(r,env,async(request,bindings)=>documentSecurity(await handle(request,bindings),path));else{try{response=documentSecurity(await handle(r,env),path);}catch{const requestId=crypto.randomUUID();console.error('nexoraid_request_failed',{method:r.method,request_id:requestId});const failure=err('Terjadi kesalahan layanan. Coba kembali.',500);const headers=new Headers(failure.headers);headers.set('x-request-id',requestId);response=new Response(failure.body,{status:failure.status,statusText:failure.statusText,headers});}}reportWebError(env,r,response,ctx);return response;}};
+export default {async fetch(r,env,ctx){const path=new URL(r.url).pathname;let response;if(path.startsWith('/api/diagnostics/frontend-'))return reportFrontendError(r,env,ctx);if(path.startsWith('/api/'))response=await serveApi(r,env,async(request,bindings)=>documentSecurity(await handle(request,bindings),path));else{try{response=documentSecurity(await handle(r,env),path);}catch{const requestId=crypto.randomUUID();console.error('nexoraid_request_failed',{method:r.method,request_id:requestId});const failure=err('Terjadi kesalahan layanan. Coba kembali.',500);const headers=new Headers(failure.headers);headers.set('x-request-id',requestId);response=new Response(failure.body,{status:failure.status,statusText:failure.statusText,headers});}}reportWebError(env,r,response,ctx);return response;}};

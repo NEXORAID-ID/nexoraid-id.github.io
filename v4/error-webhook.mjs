@@ -1,7 +1,7 @@
 // Optional, best-effort Discord alerts. Never forward raw log or request data.
 function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}={}){
  const seen=new Map(); let windowStart=0,count=0,blockedUntil=0;
- const allowed=new Set(['website','api','oauth','checkout','payments','dashboard','tickets','finance','sync','database','security','catalog','bot','discord','music','ai','startup','shutdown','assignment','interaction','general']);
+ const allowed=new Set(['website','api','oauth','checkout','payments','dashboard','tickets','finance','sync','database','security','catalog','bot','discord','music','ai','startup','shutdown','assignment','interaction','frontend_js','frontend_promise','frontend_script','general']);
  return async function report(url,{source,level='ERROR',category='general',status,method,requestId}={}){
   if(typeof url!=='string'||!/^https:\/\/discord\.com\/api\/(?:v\d+\/)?webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/.test(url))return false;
   if(!['WEB','BOT'].includes(source)||!['ERROR','WARN','CRITICAL'].includes(level))return false;
@@ -61,3 +61,26 @@ export function reportWebError(env,request,response,ctx,send=report){
  try{ctx.waitUntil(Promise.resolve().then(()=>send(env.NEXORAID_WEB_ERROR_WEBHOOK_URL,event)).catch(()=>false));}catch{/* Best-effort only. */}
 }
 export {createReporter,categoryFor};
+
+// Anonymous browser signals are untrusted diagnostics, never acceptance evidence.
+// No request body, session lookup, D1 write, URL, IP or error text is forwarded.
+const frontendKinds=new Map([['/api/diagnostics/frontend-js','frontend_js'],['/api/diagnostics/frontend-promise','frontend_promise'],['/api/diagnostics/frontend-script','frontend_script']]);
+export async function reportFrontendError(request,env,ctx,send=report){
+ const result=status=>new Response(null,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
+ const url=new URL(request.url),kind=frontendKinds.get(url.pathname);
+ if(!kind)return result(404);
+ if(request.method!=='POST')return result(405);
+ if(!env?.PUBLIC_ORIGIN||url.origin!==env.PUBLIC_ORIGIN||url.search||request.headers.get('origin')!==url.origin||request.headers.get('sec-fetch-site')!=='same-origin')return result(403);
+ const length=request.headers.get('content-length');
+ if(request.body!==null||(length!==null&&length!=='0'))return result(400);
+ if(!env.NEXORAID_WEB_ERROR_WEBHOOK_URL||typeof ctx?.waitUntil!=='function')return result(204);
+ const ip=request.headers.get('cf-connecting-ip')||'',limiter=env.PUBLIC_CATALOG_LIMIT;
+ if(!/^[0-9a-f:.]{2,64}$/i.test(ip)||typeof limiter?.limit!=='function')return result(204);
+ try{
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nexoraid:frontend:'+ip.toLowerCase())));
+  const key='frontend:'+Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('');
+  if((await limiter.limit({key}))?.success!==true)return result(204);
+ }catch{return result(204);}
+ try{ctx.waitUntil(Promise.resolve().then(()=>send(env.NEXORAID_WEB_ERROR_WEBHOOK_URL,{source:'WEB',category:kind,level:'WARN'})).catch(()=>false));}catch{}
+ return result(204);
+}

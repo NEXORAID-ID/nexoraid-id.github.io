@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createReporter,classifyWebError,reportWebError} from '../v4/error-webhook.mjs';
+import {createReporter,classifyWebError,reportWebError,reportFrontendError} from '../v4/error-webhook.mjs';
 
 const url='https://discord.com/api/webhooks/123456789012345678/fake-token';
 test('disabled or invalid destination never calls fetch',async()=>{
@@ -42,4 +42,31 @@ test('webhook is deferred, isolated and skipped without execution context',async
  reportWebError(env,req,response,{waitUntil(t){task=t}},send);
  assert.equal(await task,false);assert.equal(calls,1);
  reportWebError(env,req,response,{waitUntil(){throw Error('context')}},send);
+});
+
+test('frontend monitoring allows only fixed same-origin no-body signals and never forwards user data',async()=>{
+ const origin='https://example.test',keys=[],events=[],tasks=[];
+ const env={PUBLIC_ORIGIN:origin,NEXORAID_WEB_ERROR_WEBHOOK_URL:url,PUBLIC_CATALOG_LIMIT:{limit:async({key})=>{keys.push(key);return {success:true};}}};
+ const request=(kind='js',overrides={},body)=>new Request(origin+'/api/diagnostics/frontend-'+kind,{method:'POST',body,headers:{origin,'sec-fetch-site':'same-origin','cf-connecting-ip':'192.0.2.9',...overrides}});
+ const ctx={waitUntil:t=>tasks.push(t)},send=async(_,e)=>events.push(e);
+ for(const kind of ['js','promise','script'])assert.equal((await reportFrontendError(request(kind),env,ctx,send)).status,204);
+ await Promise.all(tasks);
+ assert.deepEqual(events.map(e=>e.category),['frontend_js','frontend_promise','frontend_script']);
+ assert.ok(keys.every(k=>/^frontend:[a-f0-9]{64}$/.test(k)));assert.ok(!JSON.stringify(events).includes('192.0.2.9'));
+ assert.equal((await reportFrontendError(request('js',{},'private content'),env,ctx,send)).status,400);
+ assert.equal((await reportFrontendError(request('other'),env,ctx,send)).status,404);
+ assert.equal((await reportFrontendError(request('js',{origin:'https://evil.test'}),env,ctx,send)).status,403);
+ assert.equal((await reportFrontendError(request('js',{'sec-fetch-site':'cross-site'}),env,ctx,send)).status,403);
+ assert.equal((await reportFrontendError(request(),{...env,PUBLIC_CATALOG_LIMIT:{limit:async()=>({success:false})}},ctx,send)).status,204);
+ assert.equal(events.length,3);
+});
+test('browser telemetry is once per category, no error message, URL, body or credentials',async()=>{
+ const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');
+ const code=await readFile(new URL('../frontend-monitor.js',import.meta.url),'utf8'),listeners={},calls=[],window={addEventListener:(n,f)=>listeners[n]=f};
+ const origin='https://nexoraid-v4.nexoraid.workers.dev';
+ const run=base=>runInNewContext(code,{window,location:{origin:base},navigator:{onLine:true},URL,fetch:async(...args)=>calls.push(args)});
+ run('https://static.example');assert.deepEqual(Object.keys(listeners),[]);
+ run(origin);listeners.error({target:window,message:'private',filename:'https://private.test'});listeners.error({target:window});listeners.unhandledrejection({reason:'secret'});listeners.error({target:{tagName:'SCRIPT',src:origin+'/app.js?private'}});listeners.error({target:{tagName:'SCRIPT',src:'https://other.test/x.js'}});
+ assert.equal(calls.length,3);assert.deepEqual(calls.map(x=>x[0]),['/api/diagnostics/frontend-js','/api/diagnostics/frontend-promise','/api/diagnostics/frontend-script']);assert.ok(calls.every(x=>!Object.hasOwn(x[1],'body')&&x[1].credentials==='omit'&&x[1].referrerPolicy==='no-referrer'));
+ assert.ok(!JSON.stringify(calls).includes('private'));assert.ok(!JSON.stringify(calls).includes('secret'));
 });
