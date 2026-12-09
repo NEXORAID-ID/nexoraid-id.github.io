@@ -51,3 +51,16 @@ async function pollBuyerOrders(){
 
 return {renderCustomerTicket,pollCustomerTicket,pollBuyerOrders};
 }
+
+export const eventLabel=(a,statuses)=>({'order:create':'Pesanan dibuat','order:auto_assign':'Penjoki dipilih otomatis','claim':'Diambil penjoki','order:assign':'Penjoki ditugaskan','order:handoff':'Penugasan penjoki dialihkan','invoice:quote':'Tagihan ditetapkan','invoice:quote_supplier_confirmed':'Tagihan pre-order: pemasok dikonfirmasi Owner','invoice:quote_owner_confirmed':'Tagihan dikonfirmasi Owner','invoice:auto_quote':'Tagihan otomatis dari harga pesanan','payment:claim':'Pelanggan melaporkan pembayaran','payment:claim_rejected':'Laporan pembayaran ditolak','payment:verified':'Pembayaran diverifikasi','work:evidence':'Bukti pengerjaan dikirim','support:escalate':'Kasus bantuan dieskalasikan ke Owner','support:open':'Kasus bantuan dibuka','support:resolve':'Kasus bantuan ditangani','order:customer_cancel':'Dibatalkan pelanggan','refund:record':'Pengembalian dana dicatat','refund:completed':'Pengembalian dana setelah selesai','refund:partial_cancel':'Pengembalian pembayaran sebagian','refund:overpayment':'Pengembalian kelebihan pembayaran'})[a]||(a.startsWith('order:completed_by_ticket_delete:')||a.startsWith('order:done:discord:')?'Pesanan selesai':statuses[a.replace('status:','')]||a);
+export function buyerHistory(history,{node,pn,hn,money,wib,statuses}){
+ const timeline=node('section','','timeline');timeline.append(hn('Riwayat pesanan & transaksi'));
+ const dated=t=>wib(t*1000);
+ for(const e of history.events||[])timeline.append(pn(eventLabel(e.action,statuses)+' · '+dated(e.created_at)));
+ if(!(history.events||[]).length)timeline.append(pn('Belum ada riwayat yang tercatat.','empty'));
+ if(history.receipt)timeline.append(pn('Laporan pembayaran: '+money(history.receipt.amount)+' · '+dated(history.receipt.submitted_at)+' (belum merupakan verifikasi dana)'));
+ for(const x of history.verified_receipts||[])timeline.append(pn('Pembayaran terverifikasi: '+money(x.amount)+' · '+dated(x.created_at)));
+ for(const x of history.receipt_refunds||[])timeline.append(pn((x.kind==='overpayment'?'Pengembalian kelebihan bayar: ':'Pengembalian pembayaran sebagian: ')+money(x.amount)+' · '+dated(x.created_at)));
+ if(history.refund)timeline.append(pn('Total refund invoice tercatat: '+money(history.refund.amount)+' · '+dated(history.refund.created_at)));
+ return timeline;
+}
