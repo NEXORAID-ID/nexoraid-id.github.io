@@ -347,8 +347,10 @@ try{
     assert.equal(await p.locator('[data-view="finance"]').isVisible(),false);
     await p.locator('[data-view="account"]').click();
     await p.getByRole('button',{name:'Periksa hak Seller',exact:true}).click();
-    await p.getByText('Management + Seller',{exact:true}).last().waitFor();
-    assert.equal(await p.getByText('Hak fasilitas mod menu: 0',{exact:true}).isVisible(),true);
+    // Wait for the asynchronous Seller API response, not the already-visible role badge.
+    const sellerPanel=p.locator('#accountBody');
+    await sellerPanel.getByText('Hak fasilitas mod menu: 0',{exact:true}).waitFor({state:'visible'});
+    assert.equal(await sellerPanel.getByText('Management + Seller',{exact:true}).isVisible(),true);
    }
    console.log('Role menu acceptance passed:',role,visibleMenus.length,visibleMenus.join(','));
    await p.setViewportSize({width:1440,height:900});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
