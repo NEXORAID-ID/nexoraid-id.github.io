@@ -147,17 +147,21 @@ export async function business({p,m,url,user,env,readBody,r}){
  if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map(),registry,env.OWNER_CATALOG_RELEASE_ENABLED==='true'),...(owner?{inventory_enabled:enabled,registry_enabled:registry,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
  if(p==='/api/business/notifications'&&get){
   const {scope,args}=await notificationScope(user,env.WEB_RANDOM_ASSIGNMENT_EXCLUSIVE==='true',env);
+  const summaryOnly=url.searchParams.get('summary')==='1';
+  // Background badge is capped at 100, uses one consistent D1 snapshot and
+  // avoids a separate read-cursor round trip. Scope is the same as full notifications.
+  if(summaryOnly&&url.searchParams.get('badge')==='1'){
+   const badge=await db.prepare('WITH cursor(seen) AS (SELECT COALESCE((SELECT last_id FROM notification_reads WHERE user_id=?),0)) SELECT seen,(SELECT COUNT(*) FROM (SELECT a.id FROM audit_events a WHERE '+scope+' AND a.id>cursor.seen LIMIT 100)) AS n FROM cursor').bind(user.id,...args).first();
+   return json({items:[],unread:badge.n,latest:badge.seen,overdue:null});
+  }
   const last=await db.prepare('SELECT last_id FROM notification_reads WHERE user_id=?').bind(user.id).first();
   const seen=last?.last_id??0;
-  const summaryOnly=url.searchParams.get('summary')==='1';
-  // Badge-only callers render 99+; preserve exact counts for the legacy summary and full notification routes.
-  const badgeOnly=summaryOnly&&url.searchParams.get('badge')==='1';
   const [rows,count,deadline]=await Promise.all([
    summaryOnly?[]:db.prepare('SELECT a.id,a.action,a.target_id,a.created_at FROM audit_events a WHERE '+scope+' ORDER BY a.id DESC LIMIT 20').bind(...args).all().then(x=>x.results),
-   db.prepare(badgeOnly?'SELECT COUNT(*) AS n FROM (SELECT a.id FROM audit_events a WHERE '+scope+' AND a.id>? LIMIT 100)':'SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first(),
-   !badgeOnly&&(staff||user.role==='worker')?db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first():{n:0}
+   db.prepare('SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first(),
+   (staff||user.role==='worker')?db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first():{n:0}
   ]);
-  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen,...((buyerEvents.includes(x.action)&&!x.action.startsWith('support:')||operationalEvents.includes(x.action)||x.action.startsWith('order:completed_by_ticket_delete:')||x.action.startsWith('order:done:discord:'))&&uuid.test(x.target_id)?{order_id:x.target_id}:{})})),unread:count.n,latest:rows[0]?.id??seen,overdue:badgeOnly?null:deadline.n});
+  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen,...((buyerEvents.includes(x.action)&&!x.action.startsWith('support:')||operationalEvents.includes(x.action)||x.action.startsWith('order:completed_by_ticket_delete:')||x.action.startsWith('order:done:discord:'))&&uuid.test(x.target_id)?{order_id:x.target_id}:{})})),unread:count.n,latest:rows[0]?.id??seen,overdue:deadline.n});
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');
