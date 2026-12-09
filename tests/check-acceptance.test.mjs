@@ -47,3 +47,25 @@ test('zero unresolved blocker count never promotes related tests into release ac
  const a=auditAcceptance(doc(fixture,'373 T, 0 B, 0 C, 0 U'));
  assert.equal(activeReleaseScope(a).activeBlockers,0);assert.equal(activeReleaseScope(a).activeReady,false);
 });
+
+import {openingScope} from '../v4/check-acceptance.mjs';
+test('opening scope separates event-dependent and historical acceptance without changing the strict register',()=>{
+ const blocked=new Set(['D22','H05','H08','I17','J33','K02','K03','K30','K35','K36','K37','K46','G23','K32','K38','H43','K40']);
+ const fixture=rows.map(line=>line.replace('U | —',blocked.has(line.slice(2,5))?'B | recorded gap':'T | related fixture'));
+ const report=auditAcceptance(doc(fixture,'356 T, 17 B, 0 C, 0 U'));
+ const before=JSON.stringify(report),opening=openingScope(report);
+ assert.equal(opening.ok,true);
+ assert.deepEqual(opening.technicalPreOpening,['I17','J33','K02','K03']);
+ assert.deepEqual(opening.eventDependentValidation,['D22','H05','H08','K30','K35']);
+ assert.deepEqual(opening.historicalRetentionReview,['K36','K37']);
+ assert.deepEqual(opening.finalSignoff,['K46']);
+ assert.equal(opening.strictActiveBlockers,12);assert.equal(opening.openingAuthorized,false);
+ assert.equal(JSON.stringify(report),before);
+ assert.equal(openingScope({...report,ok:false}).openingAuthorized,false);
+});
+test('even a zero-blocker or all-live report cannot authorize opening by classification alone',()=>{
+ const allT=rows.map(line=>line.replace('U | —','T | related fixture'));
+ const report=auditAcceptance(doc(allT,'373 T, 0 B, 0 C, 0 U'));
+ assert.equal(openingScope(report).openingAuthorized,false);
+ assert.equal(openingScope(report).relatedEvidenceOnly,373);
+});

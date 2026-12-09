@@ -108,3 +108,20 @@ test('D1 baseline probe distinguishes storage failure from migration schema and 
 });
 
 test('provider daily read limit is classified separately from storage errors',()=>{assert.equal(classifyD1Failure({errors:[{code:7500,message:"Your account has exceeded D1's free tier daily row read limit. Upgrade to a paid plan or wait until tomorrow."}]}),'DAILY_QUOTA_EXHAUSTED');});
+
+import {verifyBridgeCredentialIsolation} from '../v4/scripts/deployment-verification.mjs';
+test('current bridge negative probes are scoped and fail closed without claiming rotation',async()=>{
+ const actorKey='a'.repeat(64),machineKey='b'.repeat(64),ownerId='100000000000000001',calls=[];
+ const fixture={origin:PRODUCTION_ORIGIN,actorKey,machineKey,ownerId,fetcher:async(url,options)=>{
+  calls.push({url,options});
+  const h=options.headers,machine=url.endsWith('/ticket-queue'),key=machine?machineKey:actorKey;
+  return {status:h.authorization!=='Bearer '+key?401:h['x-discord-guild-id']!=='1487728359482851348'||machine&&h['x-discord-user-id']?403:200};
+ }};
+ const result=await verifyBridgeCredentialIsolation(fixture);
+ assert.equal(result.checks,9);assert.equal(result.ok,true);assert.equal(result.read_only,true);assert.equal(result.rotation_verified,false);
+ assert.ok(calls.every(c=>c.options.redirect==='error'&&(c.options.method==='GET'&&c.url.endsWith('/orders?probe=1')||c.options.method==='POST'&&c.url.endsWith('/ticket-queue')&&JSON.parse(c.options.body).action==='health')));
+ assert.ok(!JSON.stringify(result).includes(actorKey)&&!JSON.stringify(result).includes(machineKey));
+ await assert.rejects(()=>verifyBridgeCredentialIsolation({...fixture,fetcher:async()=>({status:200})}),/BRIDGE_NEGATIVE_STATUS_actor_missing/);
+ await assert.rejects(()=>verifyBridgeCredentialIsolation({...fixture,fetcher:async()=>{throw Error(actorKey)}}),/BRIDGE_NEGATIVE_TRANSPORT_actor_missing/);
+ await assert.rejects(()=>verifyBridgeCredentialIsolation({...fixture,machineKey:actorKey}),/BRIDGE_CREDENTIAL_CONFIG/);
+});

@@ -1,4 +1,4 @@
-import {verifyPortalResponse,verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies,requireExplicitMaintenance,requirePublicLaunchPolicies} from './deployment-verification.mjs';
+import {verifyPortalResponse,verifyProductionMigrations,verifyReleaseHealth,requireProductionOrigin,verifyReleasePolicies,requireExplicitMaintenance,requirePublicLaunchPolicies,verifyBridgeCredentialIsolation} from './deployment-verification.mjs';
 import {inspectCatalog} from './catalog-readiness.mjs';
 import {inspectOAuthEntry,publicLaunchReady,diagnosticProbeReady} from './public-launch-readiness.mjs';
 import {services} from '../../services-data.js';
@@ -64,6 +64,9 @@ for(const [path,key,method,body,extra] of [
  if(!passed)throw Error(path+' authenticated read-only probe failed: HTTP '+lastStatus);
  console.log(path+' authenticated read-only probe OK');
 }
+
+const bridgeIsolation=await verifyBridgeCredentialIsolation({origin,actorKey:process.env.NEXORAID_BOT_API_KEY,machineKey:process.env.NEXORAID_TICKET_MACHINE_KEY,ownerId:process.env.OWNER_DISCORD_ID});
+console.log('Current bridge credential isolation: '+JSON.stringify(bridgeIsolation));
 
  // Verify membership from the Worker runtime (not merely the GitHub runner).
  // A fixed result code is safe to log; never emit upstream responses or secrets.

@@ -133,3 +133,34 @@ export function verifyPortalResponse(response,maintenance){
   if(response.status!==303||response.headers.get('location')!=='/login.html'||response.headers.get('cache-control')!=='no-store')throw Error('Expected non-cacheable maintenance portal redirect');
  }else if(response.status!==200||!response.headers.get('content-type')?.includes('text/html'))throw Error('Expected public portal HTML');
 }
+
+// Current credential isolation, not proof of past credential rotation.
+// Every request is a health/probe operation; no order or account mutation.
+export async function verifyBridgeCredentialIsolation({origin,actorKey,machineKey,ownerId,fetcher=fetch}){
+ requireProductionOrigin(origin);
+ if(!/^[a-f0-9]{64}$/i.test(actorKey||'')||!/^[a-f0-9]{64}$/i.test(machineKey||'')||actorKey===machineKey||!/^[0-9]{17,20}$/.test(ownerId||''))throw Error('BRIDGE_CREDENTIAL_CONFIG');
+ const guild='1487728359482851348',wrongGuild='100000000000000000';
+ const wrong=['0','1','2'].map(x=>x.repeat(64)).find(x=>x!==actorKey&&x!==machineKey);
+ const cases=[
+  ['actor_missing','actor',null,guild,ownerId,401],
+  ['actor_invalid','actor',wrong,guild,ownerId,401],
+  ['actor_reject_machine','actor',machineKey,guild,ownerId,401],
+  ['actor_wrong_guild','actor',actorKey,wrongGuild,ownerId,403],
+  ['machine_missing','machine',null,guild,null,401],
+  ['machine_invalid','machine',wrong,guild,null,401],
+  ['machine_reject_actor','machine',actorKey,guild,null,401],
+  ['machine_wrong_guild','machine',machineKey,wrongGuild,null,403],
+  ['machine_reject_impersonation','machine',machineKey,guild,ownerId,403]
+ ];
+ const results={};
+ for(const [label,kind,key,guildId,actorId,expected] of cases){
+  const headers={'x-discord-guild-id':guildId,...(key?{authorization:'Bearer '+key}:{}),...(actorId?{'x-discord-user-id':actorId}:{})};
+  const machine=kind==='machine';
+  if(machine)headers['content-type']='application/json';
+  let response;
+  try{response=await fetcher(origin+(machine?'/api/bot/ticket-queue':'/api/bot/orders?probe=1'),{method:machine?'POST':'GET',headers,body:machine?JSON.stringify({action:'health'}):undefined,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});}catch{throw Error('BRIDGE_NEGATIVE_TRANSPORT_'+label);}
+  if(response.status!==expected)throw Error('BRIDGE_NEGATIVE_STATUS_'+label);
+  results[label]=true;
+ }
+ return {ok:true,checks:cases.length,results,read_only:true,rotation_verified:false};
+}

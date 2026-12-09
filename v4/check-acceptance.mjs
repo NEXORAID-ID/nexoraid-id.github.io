@@ -49,9 +49,28 @@ export function activeReleaseScope(report){
  const deferred=list.filter(x=>deferredInvestor.has(x.id)),waived=list.filter(x=>waivedManual.has(x.id)),active=list.filter(x=>!deferredInvestor.has(x.id)&&!waivedManual.has(x.id));
  return {ok:true,activeScope:373-deferredInvestor.size,activeBlockers:active.length,activeBlockerIds:active.map(x=>x.id),deferred:deferred.map(x=>x.id),waived:waived.map(x=>x.id),strictAllLive:report.allLive===true,activeReady:active.length===0&&report.counts.U===0&&report.counts.C===0&&report.counts.T===0};
 }
+// Owner sequencing decision: distinguish real event validation from opening
+// prerequisites. This is a disposition report, never an authorization to open.
+const postLaunchEvents=new Set(['D22','H05','H08','K30','K35']);
+const historicalReview=new Set(['K36','K37']);
+export function openingScope(report){
+ const scope=activeReleaseScope(report);
+ if(!scope.ok)return {ok:false,openingAuthorized:false};
+ const pending=scope.activeBlockerIds;
+ const eventDependent=pending.filter(id=>postLaunchEvents.has(id));
+ const retainedHistory=pending.filter(id=>historicalReview.has(id));
+ const finalSignoff=pending.filter(id=>id==='K46');
+ const technical=pending.filter(id=>!postLaunchEvents.has(id)&&!historicalReview.has(id)&&id!=='K46');
+ return {ok:true,technicalPreOpening:technical,eventDependentValidation:eventDependent,
+  historicalRetentionReview:retainedHistory,finalSignoff,waived:scope.waived,deferred:scope.deferred,
+  uncheckedOrCandidate:report.counts.U+report.counts.C,strictActiveBlockers:scope.activeBlockers,
+  strictAllLive:scope.strictAllLive,relatedEvidenceOnly:report.counts.T,
+  prerequisites:['exact tested deployed pair','security and credential isolation','deployment governance','feature-to-source and test review','finance and ticket invariants','safe archive retention and transcript readiness','rollback and monitored opening'],
+  openingAuthorized:false,reason:'Classification only; actual prerequisite evidence must be evaluated before opening.'};
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const report=auditAcceptance(readFileSync(new URL('./MASTER-CHECKLIST-373.md',import.meta.url),'utf8'));
- console.log(JSON.stringify({...report,activeReleaseScope:activeReleaseScope(report)},null,2));
+ console.log(JSON.stringify({...report,activeReleaseScope:activeReleaseScope(report),openingScope:openingScope(report)},null,2));
  if(!report.ok)process.exitCode=1;
  // A structurally valid register is not a release authorization.
 }
