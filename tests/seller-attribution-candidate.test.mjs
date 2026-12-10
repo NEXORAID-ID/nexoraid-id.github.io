@@ -46,6 +46,7 @@ test('manual attribution stores trusted base and default rate once, never create
   const data=await(await f.call('seller',selfRoute)).json();assert.equal(data.items.length,1);assert.equal(data.items[0].rate_bps,500);assert.equal(data.earnings_enabled,false);
   for(const key of ['customer_id','actor_id','reference','seller_id'])assert.equal(data.items[0][key],undefined);
   assert.equal((await f.call('worker',selfRoute)).status,403);
+  f.members.set(ids.seller,{status:200,roles:[]});const historical=await(await f.call('seller',selfRoute)).json();assert.equal(historical.read_only,true);assert.equal(historical.items.length,1);assert.equal((await f.call('customer',selfRoute)).status,403);assert.equal((await f.call('seller',ownerRoute,b)).status,403);
   assert.equal(f.sqlite.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:attribution_created'").get().n,1);
   assert.throws(()=>f.sqlite.exec('UPDATE seller_sale_attributions SET rate_bps=0'),/seller_attribution_immutable/);
   assert.throws(()=>f.sqlite.exec('DELETE FROM seller_sale_attributions'),/seller_attribution_immutable/);

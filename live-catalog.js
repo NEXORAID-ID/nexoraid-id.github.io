@@ -75,7 +75,7 @@ export async function getLiveCatalog(baseline,location,fetcher=fetch,timeoutMs=6
    if(!r.ok)throw Error('Catalogue offline');
    return r.json();
   })()]);
-  const diagnostics={};const services=mergeLiveCatalog(baseline,data,diagnostics);return {services,live:true,production:true,quarantined:diagnostics.quarantined};
+  const diagnostics={};const services=mergeLiveCatalog(baseline,data,diagnostics);return {services,live:true,production:true,quarantined:diagnostics.quarantined,content_revision:/^[a-f0-9]{64}$/.test(data.content_revision||'')?data.content_revision:null};
  }catch{return {services:offlineCatalog(baseline),live:false,production:true};}
  finally{clearTimeout(timer);}
 }

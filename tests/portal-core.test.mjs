@@ -21,6 +21,7 @@ test('active dashboard detects revoked roles, new roles, identity changes and hi
  assert.equal(accessChanged(before,{...before,id:'other'}),true);
  assert.equal(accessChanged(before,{...before,finance_access:false}),true);
  assert.equal(accessChanged(before,null),true);
+ assert.equal(accessChanged(before,{...before,seller_history_access:true}),true);
  assert.equal(accessChanged({id:'a',role:'customer'},{id:'a',role:'customer',finance_access:false}),false);
 });
 

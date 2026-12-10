@@ -14,7 +14,7 @@ export function createPortalApi({isExpired,expiredError,hasUser,expireSession,is
  const request=async (path,data)=>{
   if(isExpired())throw expiredError();
   if(!isOnline())throw Error('Tidak ada koneksi internet. Coba lagi setelah terhubung.');
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),data===undefined?20000:30000);
   const options={cache:'no-store',signal:controller.signal};
   if(data!==undefined)Object.assign(options,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
   try{
