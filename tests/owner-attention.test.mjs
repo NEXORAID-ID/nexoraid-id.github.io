@@ -17,3 +17,12 @@ test('dashboard activity separates worker jobs and private purchases and scopes 
  assert.equal(await dashboardActivity(db,{id:'owner',role:'owner'},100),null);
  }finally{sql.close();}
 });
+
+test('WEB-133/134: staff dashboard excludes archived orders and agrees on requested overdue, buyers retain history',async()=>{
+ const {sql,db}=fixture();try{
+ sql.exec("INSERT INTO orders(id,status,customer_id) VALUES ('a','cancelled','buyer'),('b','cancelled','buyer'),('c','requested','buyer'),('d','processing','buyer'),('e','completed','buyer');INSERT INTO audit_events VALUES ('a','order:archive_unpaid');INSERT INTO order_plans VALUES ('a',1),('c',1),('d',1),('e',1);");
+ const owner=await(await dashboardSummary(db,{id:'owner',role:'owner'},true)).json(),manager=await(await dashboardSummary(db,{id:'manager',role:'management'},true)).json(),buyer=await(await dashboardSummary(db,{id:'buyer',role:'customer'},true)).json();
+ assert.equal(owner.total,4);assert.equal(manager.total,4);assert.equal(owner.counts.cancelled,1);assert.equal(manager.counts.cancelled,1);assert.equal(buyer.counts.cancelled,2);assert.equal(buyer.total,5);
+ assert.equal(owner.attention.overdue,2);assert.equal(manager.activity.overdue,2);
+ }finally{sql.close();}
+});

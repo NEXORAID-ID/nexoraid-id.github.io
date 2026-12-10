@@ -64,7 +64,7 @@ export async function dashboardActivity(db,user,time=Math.floor(Date.now()/1000)
 }
 export async function dashboardSummary(db,user,exclusive=false){
  const {where,args}=scopeFor(user,exclusive);
- const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(user.role==='owner'?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
+ const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(staff(user.role)?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
  const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const row of counts)totals[row.status]=row.count;
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
  if(user.role==='seller')result.seller=await sellerOverview(db,user);
