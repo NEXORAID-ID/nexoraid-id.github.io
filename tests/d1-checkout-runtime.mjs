@@ -137,7 +137,7 @@ export default {async fetch(request,bindings){
   const stockPath='/api/business/catalog-inventory';
   const publicStock=async()=>((await (await worker.fetch(new Request(origin+'/api/catalog'),stockEnv)).json()).services.find(s=>s.id===stockSku));
   const reserved=(await db.prepare("SELECT COALESCE(SUM(quantity),0) AS n FROM orders WHERE service_id=? AND status IN ('requested','claimed','confirmed','processing')").bind(stockSku).first()).n;
-  const config={service_id:stockSku,on_hand:reserved+1,expected_on_hand:null,reference:'Synthetic CI inventory',confirmed:true};
+  const config={service_id:stockSku,on_hand:reserved+1,expected_on_hand:null,expected_revision:0,reference:'Synthetic CI inventory',confirmed:true};
   eq((await stockCall(tokenOther,stockPath)).status,403,'private inventory denied to customer');
   eq((await stockCall(ownerToken,stockPath,config)).status,200,'owner configures actual counted pool');
   eq((await stockCall(ownerToken,stockPath,config)).status,409,'stale stock creation rejected');
@@ -303,7 +303,7 @@ export default {async fetch(request,bindings){
   // End-to-end new nonmember customer: use the actual callback-minted
   // session, real local D1, and synthetic payment evidence only.
   const stock=await db.prepare("SELECT on_hand FROM catalog_inventory WHERE service_id='optiwindows'").first();
-  eq((await authCall('/api/business/catalog-inventory',sessions.owner,{service_id:'optiwindows',on_hand:stock.on_hand+1,expected_on_hand:stock.on_hand,reference:'Synthetic OAuth checkout restock',confirmed:true},{CATALOG_INVENTORY_ENABLED:'true'})).status,200,'OAuth synthetic restock');
+  eq((await authCall('/api/business/catalog-inventory',sessions.owner,{service_id:'optiwindows',on_hand:stock.on_hand+1,expected_on_hand:stock.on_hand,expected_revision:(await db.prepare("SELECT COALESCE(MAX(id),0) AS n FROM audit_events WHERE target_id='optiwindows' AND action='catalog:inventory'").first()).n,reference:'Synthetic OAuth checkout restock',confirmed:true},{CATALOG_INVENTORY_ENABLED:'true'})).status,200,'OAuth synthetic restock');
   const checkoutBody={request_id:'oauth-nonmember-checkout-001',service_id:'optiwindows',quantity:1};
   const newOrder=await authCall('/api/orders',sessions.customer,checkoutBody);
   eq(newOrder.status,201,'OAuth nonmember session direct checkout');

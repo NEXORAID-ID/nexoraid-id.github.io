@@ -23,7 +23,7 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  const inventoryEnv={...env,CATALOG_INVENTORY_ENABLED:'true'};
  const pool=await db.prepare("SELECT on_hand FROM catalog_inventory WHERE service_id='optiwindows'").first();
  if(!pool)throw Error('Seller D1 inventory fixture missing');
- const replenished=await worker.fetch(new Request(origin+'/api/business/catalog-inventory',{method:'POST',headers:{origin,cookie:'nexo_session='+ownerToken,'content-type':'application/json'},body:JSON.stringify({service_id:'optiwindows',on_hand:pool.on_hand+1,expected_on_hand:pool.on_hand,reference:'Synthetic Seller fixture restock',confirmed:true})}),inventoryEnv);
+ const replenished=await worker.fetch(new Request(origin+'/api/business/catalog-inventory',{method:'POST',headers:{origin,cookie:'nexo_session='+ownerToken,'content-type':'application/json'},body:JSON.stringify({service_id:'optiwindows',on_hand:pool.on_hand+1,expected_on_hand:pool.on_hand,expected_revision:(await db.prepare("SELECT COALESCE(MAX(id),0) AS n FROM audit_events WHERE target_id='optiwindows' AND action='catalog:inventory'").first()).n,reference:'Synthetic Seller fixture restock',confirmed:true})}),inventoryEnv);
  eq(replenished.status,200,'Seller D1 isolated inventory restock');
  const create=await call(buyerToken,'orders',{service_id:'optiwindows',quantity:1,request_id:'seller-d1-real-checkout-01'});
  eq(create.status,201,'Seller D1 direct invoice');

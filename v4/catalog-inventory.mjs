@@ -19,7 +19,7 @@ export async function inventoryAvailability(db){
  return new Map(rows.map(x=>[x.service_id,x.available>0?'available':'sold_out']));
 }
 export async function ownerInventory(db){
- return (await db.prepare('SELECT v.service_id,v.on_hand,v.reserved,v.available,i.reference,i.updated_at,COALESCE((SELECT MAX(a.id) FROM audit_events a WHERE a.target_id=v.service_id AND a.action='catalog:inventory'),0) AS revision FROM catalog_inventory_availability v JOIN catalog_inventory i ON i.service_id=v.service_id ORDER BY v.service_id').all()).results;
+ return (await db.prepare("SELECT v.service_id,v.on_hand,v.reserved,v.available,i.reference,i.updated_at,COALESCE((SELECT MAX(a.id) FROM audit_events a WHERE a.target_id=v.service_id AND a.action='catalog:inventory'),0) AS revision FROM catalog_inventory_availability v JOIN catalog_inventory i ON i.service_id=v.service_id ORDER BY v.service_id").all()).results;
 }
 export const INVENTORY_UPSERT="INSERT INTO catalog_inventory(service_id,on_hand,reference,actor_id,updated_at) SELECT ?,?,?,?,? WHERE ((? IS NULL AND NOT EXISTS(SELECT 1 FROM catalog_inventory WHERE service_id=?)) OR EXISTS(SELECT 1 FROM catalog_inventory WHERE service_id=? AND on_hand=?)) AND COALESCE((SELECT MAX(id) FROM audit_events WHERE target_id=? AND action='catalog:inventory'),0)=? ON CONFLICT(service_id) DO UPDATE SET on_hand=excluded.on_hand,reference=excluded.reference,actor_id=excluded.actor_id,updated_at=excluded.updated_at";
 export function inventoryUpdateStatement(db,b,actor,t){
