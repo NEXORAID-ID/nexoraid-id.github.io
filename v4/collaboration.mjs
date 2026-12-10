@@ -64,11 +64,27 @@ export function imageMime(bytes){
  if(bytes[0]===255&&bytes[1]===216)return validJpeg(bytes)?'image/jpeg':null;
  return null;
 }
+// Validate the compressed PNG scanline stream, without allocating a decoded bitmap.
+export async function validPngData(bytes){
+ if(!validPng(bytes))return false;
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),w=v.getUint32(16),h=v.getUint32(20),depth=bytes[24],color=bytes[25],channels=({0:1,2:3,3:1,4:2,6:4})[color];
+ const passes=bytes[28]===1?[[0,0,8,8],[4,0,8,8],[0,4,4,8],[2,0,4,4],[0,2,2,4],[1,0,2,2],[0,1,1,2]]:[[0,0,1,1]],rows=[],parts=[];
+ let total=0,palette=false;
+ for(const [x,y,dx,dy] of passes){const pw=Math.max(0,Math.ceil((w-x)/dx)),ph=Math.max(0,Math.ceil((h-y)/dy));if(!pw||!ph)continue;const len=1+Math.ceil(pw*depth*channels/8);total+=len*ph;if(total>64*1024*1024)return false;for(let i=0;i<ph;i++)rows.push(len);}
+ for(let p=8;p+12<=bytes.length;){const n=v.getUint32(p),kind=String.fromCharCode(...bytes.subarray(p+4,p+8));if(kind==='PLTE'&&n>0&&n<=768&&n%3===0)palette=true;if(kind==='IDAT')parts.push(bytes.subarray(p+8,p+8+n));p+=n+12;}
+ if(color===3&&!palette)return false;
+ let reader,pos=0,next=0,row=0;
+ try{
+  reader=new Blob(parts).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+  while(true){const {value,done}=await reader.read();if(done)break;const end=pos+value.length;if(end>total){void reader.cancel().catch(()=>{});return false;}while(row<rows.length&&next<end){if(value[next-pos]>4){void reader.cancel().catch(()=>{});return false;}next+=rows[row++];}pos=end;}
+  return pos===total&&row===rows.length;
+ }catch{return false;}finally{reader?.releaseLock();}
+}
 export async function boundedImage(r){
  const mime=r.headers.get('content-type')?.toLowerCase();
  if(!['image/png','image/jpeg'].includes(mime))return null;
  const reader=r.body?.getReader();if(!reader)return null;let size=0;const chunks=[];
- try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>524288){await reader.cancel();return null;}chunks.push(value);}const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.length;}return imageMime(bytes)===mime?{bytes,mime}:null;}catch{return null;}
+ try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>524288){await reader.cancel();return null;}chunks.push(value);}const bytes=new Uint8Array(size);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.length;}return imageMime(bytes)===mime&&(mime!=='image/png'||await validPngData(bytes))?{bytes,mime}:null;}catch{return null;}finally{reader.releaseLock();}
 }
 async function save(db,stmt,user,action,target,t){
  const [result]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,target,t)]);
@@ -90,7 +106,7 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
  const [,id,action,tail]=match;
  const o=await db.prepare('SELECT o.customer_id,o.assigned_to,o.status,f.state AS payment_state,f.amount AS invoice_amount,'+directMarker+' AS direct_checkout FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.id=?').bind(id).first();
  if(!o)return err('Order tidak ditemukan.',404);
- const owns=o.customer_id===user.id,assigned=user.role==='worker'&&o.assigned_to===user.id;
+ const owns=o.customer_id===user.id,assigned=(user.worker_access??(user.role==='worker'))&&o.assigned_to===user.id;
  if(!staff&&!owns&&!assigned)return err('Order tidak ditemukan.',404);
  const canSee=kind=>kind==='payment'?(owns||user.role==='owner'):(staff||assigned);
  if(action==='overview'&&m==='GET'&&!tail){
@@ -133,8 +149,8 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
   if(kind==='payment'&&!(o.payment_state==='quoted'&&['claimed','confirmed','processing'].includes(o.status))||kind==='work'&&o.status!=='processing')return err('Order tidak menerima lampiran saat ini.',409);
   const image=await boundedImage(r);if(!image)return err('Gunakan PNG/JPEG asli maksimal 512 KiB.',400);
   const aid=crypto.randomUUID();
-  const guard=kind==='payment'?"o.customer_id=? AND o.status IN ('claimed','confirmed','processing') AND EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='quoted')":"o.assigned_to=? AND o.status='processing' AND EXISTS(SELECT 1 FROM users u WHERE u.id=o.assigned_to AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id))";
-  return save(db,db.prepare("INSERT INTO order_attachments SELECT ?,o.id,?,?,?,?,? FROM orders o WHERE o.id=? AND "+guard+" AND (SELECT COUNT(*) FROM order_attachments WHERE order_id=o.id AND kind=?)<3").bind(aid,user.id,kind,image.mime,image.bytes,t,id,user.id,kind),user,'attachment:'+kind,id,t);
+  const guard=kind==='payment'?"o.customer_id=? AND o.status IN ('claimed','confirmed','processing') AND EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='quoted')":"o.assigned_to=? AND o.status='processing' AND EXISTS(SELECT 1 FROM users u WHERE u.id=o.assigned_to AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AND (?=1 OR NOT EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id)))";
+  return save(db,db.prepare("INSERT INTO order_attachments SELECT ?,o.id,?,?,?,?,? FROM orders o WHERE o.id=? AND "+guard+" AND (SELECT COUNT(*) FROM order_attachments WHERE order_id=o.id AND kind=?)<3").bind(aid,user.id,kind,image.mime,image.bytes,t,id,user.id,...(kind==='work'?[Number(user.role==='management'&&user.worker_access===true)]:[]),kind),user,'attachment:'+kind,id,t);
  }
  if(tail)return err('Rute tidak valid.',404);
  const b=await readBody(r);

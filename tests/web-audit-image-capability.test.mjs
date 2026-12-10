@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {deflateSync} from 'node:zlib';
+import {imageMime,validPngData,boundedImage,collaboration} from '../v4/collaboration.mjs';
+const crc=bytes=>{let c=0xffffffff;for(const v of bytes){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;};
+const chunk=(type,data)=>{const b=Buffer.concat([Buffer.from(type),data]),size=Buffer.alloc(4),tail=Buffer.alloc(4);size.writeUInt32BE(data.length);tail.writeUInt32BE(crc(b));return Buffer.concat([size,b,tail]);};
+const png=raw=>{const h=Buffer.alloc(13);h.writeUInt32BE(1,0);h.writeUInt32BE(1,4);h[8]=8;h[9]=2;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',h),chunk('IDAT',deflateSync(Buffer.from(raw))),chunk('IEND',Buffer.alloc(0))]);};
+const valid=png([0,1,2,3]),request=data=>new Request('https://fixture.invalid',{method:'POST',headers:{'content-type':'image/png'},body:data});
+test('PNG structure alone cannot admit invalid scanlines or decompression overflow',async()=>{assert.equal(await validPngData(valid),true);for(const raw of [[0,1,2],[5,1,2,3],[0,1,2,3,4]]){const bad=png(raw);assert.equal(imageMime(bad),'image/png');assert.equal(await validPngData(bad),false);assert.equal(await boundedImage(request(bad)),null);}assert.ok(await boundedImage(request(valid)));});
+test('verified management worker may upload only to their assigned processing order',async()=>{const sql=new DatabaseSync(':memory:');try{
+ const id='00000000-0000-4000-8000-000000000001';
+ sql.exec("CREATE TABLE users(id TEXT,role TEXT);CREATE TABLE management_grants(user_id TEXT);CREATE TABLE account_suspensions(user_id TEXT);CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_finance(order_id TEXT,state TEXT,amount INTEGER);CREATE TABLE order_attachments(id TEXT,order_id TEXT,actor_id TEXT,kind TEXT,mime TEXT,bytes BLOB,created_at INTEGER);CREATE TABLE audit_events(actor_id TEXT,action TEXT,target_id TEXT,created_at INTEGER);INSERT INTO users VALUES('manager','worker');INSERT INTO management_grants VALUES('manager');");
+ sql.prepare("INSERT INTO orders VALUES(?,'buyer','manager','processing')").run(id);
+ const DB={prepare(q){return{args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}}}}},async batch(ss){sql.exec('BEGIN');try{const results=[];for(const s of ss)results.push(await s.run());sql.exec('COMMIT');return results;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const call=user=>collaboration({p:'/api/collaboration/orders/'+id+'/attachment/work',m:'POST',user,env:{DB},r:request(valid)});
+ assert.equal((await call({id:'manager',role:'management',worker_access:false})).status,403);
+ assert.equal((await call({id:'other',role:'management',worker_access:true})).status,403);
+ assert.equal((await call({id:'manager',role:'management',worker_access:true})).status,200);
+ sql.exec("INSERT INTO account_suspensions VALUES('manager')");
+ assert.equal((await call({id:'manager',role:'management',worker_access:true})).status,409);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM order_attachments").get().n,1);
+ }finally{sql.close();}});
