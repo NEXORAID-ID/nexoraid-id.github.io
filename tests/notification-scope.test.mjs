@@ -107,3 +107,17 @@ test('WEB-076/077/078/280: verified management seller receives personal seller e
 });
 
 test('notification pages do not drop older visible events or include another buyer',async()=>{const sql=new DatabaseSync(':memory:');try{sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT PRIMARY KEY,last_id INTEGER);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);INSERT INTO orders VALUES('a','buyer',NULL,'requested'),('b','other',NULL,'requested')");const insert=sql.prepare("INSERT INTO audit_events VALUES(?,'order:create',?,1,'fixture')");for(let i=1;i<=45;i++)insert.run(i,i===22?'b':'a');const DB={prepare(q){return{bind(...args){return{async all(){return{results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)||null}}}}}};const call=async(before)=>business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'+(before?'?before='+before:'')),user:{role:'customer',id:'buyer'},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true'}});let cursor=null,ids=[];do{const d=await(await call(cursor)).json();ids.push(...d.items.map(x=>x.id));cursor=d.next;}while(cursor);assert.equal(ids.length,44);assert.equal(new Set(ids).size,44);assert.ok(!ids.includes(22));assert.equal((await call('invalid')).status,400);}finally{sql.close();}});
+
+test('actual transition events use readable labels and former workers retain only their own payout history',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ const order='00000000-0000-4000-8000-000000000001';
+ sql.exec("CREATE TABLE orders(id TEXT,customer_id TEXT,assigned_to TEXT,status TEXT);CREATE TABLE order_plans(order_id TEXT,due_at INTEGER);CREATE TABLE audit_events(id INTEGER PRIMARY KEY,action TEXT,target_id TEXT,created_at INTEGER,actor_id TEXT);CREATE TABLE support_cases(id TEXT,customer_id TEXT);CREATE TABLE payout_requests(id TEXT,worker_id TEXT);CREATE TABLE notification_reads(user_id TEXT PRIMARY KEY,last_id INTEGER);CREATE TABLE order_worker_handoffs(order_id TEXT,from_worker TEXT,to_worker TEXT,actor_id TEXT,created_at INTEGER);INSERT INTO payout_requests VALUES('mine','buyer'),('foreign','other');");
+ sql.prepare("INSERT INTO orders VALUES(?,'buyer','worker','completed')").run(order);
+ const ins=sql.prepare("INSERT INTO audit_events VALUES(?,?,?,1,'owner')");
+ ins.run(1,'status:processing->completed',order);ins.run(2,'status:processing->secret',order);ins.run(3,'payout:paid','mine');ins.run(4,'payout:paid','foreign');
+ const DB={prepare(q){return{bind(...args){return{async first(){return sql.prepare(q).get(...args)||null},async all(){return{results:sql.prepare(q).all(...args)}}}}}}};
+ const d=await(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role:'customer',id:'buyer'},env:{DB}})).json();
+ assert.deepEqual(d.items.map(x=>x.id),[3,1]);assert.equal(d.items[1].label,'Pesanan selesai');assert.equal(d.items[1].order_id,order);
+ const {eventLabel}=await import('../v4/portal-customer-sync.mjs');assert.equal(eventLabel('status:processing->completed',{completed:'Selesai'}),'Selesai');
+ }finally{sql.close();}
+});

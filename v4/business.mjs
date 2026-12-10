@@ -115,7 +115,8 @@ const notificationLabels={
  'seller:program_granted':'Program Seller diaktifkan','seller:program_revoked':'Program Seller dinonaktifkan',
  'seller:attribution_created':'Penjualan tercatat','seller:commission_reviewed':'Komisi ditinjau','seller:candidate_earning':'Komisi tercatat','seller:payout_intent':'Permintaan pencairan Seller','seller:payout_intent_approved':'Pencairan Seller disetujui','seller:payout_intent_rejected':'Pencairan Seller ditolak','seller:payout_external_recorded':'Pencairan Seller tercatat'
 };
-const buyerEvents=['order:create','invoice:quote','invoice:auto_quote','invoice:direct_checkout','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','payment:claim','payment:claim_rejected','payment:verified','status:claimed','status:confirmed','status:processing','status:completed','status:cancelled','order:customer_cancel','refund:record','refund:completed','refund:partial_cancel','refund:overpayment','ticket:link','support:open','support:resolve'];
+const transitions=['status:requested->cancelled','status:claimed->confirmed','status:claimed->cancelled','status:confirmed->processing','status:confirmed->cancelled','status:processing->completed','status:processing->cancelled'];
+const buyerEvents=[...transitions,'order:create','invoice:quote','invoice:auto_quote','invoice:direct_checkout','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','payment:claim','payment:claim_rejected','payment:verified','status:claimed','status:confirmed','status:processing','status:completed','status:cancelled','order:customer_cancel','refund:record','refund:completed','refund:partial_cancel','refund:overpayment','ticket:link','support:open','support:resolve'];
 const operationalEvents=['claim','order:assign','order:auto_assign','order:handoff','work:evidence'];
 const payoutEvents=['payout:request','payout:approved','payout:paid','payout:rejected'];
 const programEvents=['seller:program_granted','seller:program_revoked'];
@@ -131,7 +132,7 @@ async function notificationScope(user,exclusive,env){
  const supportEvents=['support:open','support:resolve',...(staff?['support:escalate']:[])];
  parts.push("("+ (staff?"a.target_id IN (SELECT id FROM support_cases)":"a.target_id IN (SELECT id FROM support_cases WHERE customer_id=?)")+" AND "+inEvents(supportEvents)+")");args.push(...(staff?[]:[user.id]),...supportEvents);
  if(worker){parts.push("(a.action='order:handoff' AND EXISTS(SELECT 1 FROM order_worker_handoffs h WHERE h.order_id=a.target_id AND h.created_at=a.created_at AND h.actor_id=a.actor_id AND h.from_worker=?))");args.push(user.id);}
- if(owner||worker||user.finance_access){parts.push("("+ (owner?"a.target_id IN (SELECT id FROM payout_requests)":"a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?)")+" AND "+inEvents(payoutEvents)+")");args.push(...(owner?[]:[user.id]),...payoutEvents);}
+ {parts.push("("+ (owner?"a.target_id IN (SELECT id FROM payout_requests)":"a.target_id IN (SELECT id FROM payout_requests WHERE worker_id=?)")+" AND "+inEvents(payoutEvents)+")");args.push(...(owner?[]:[user.id]),...payoutEvents);}
  {parts.push("(a.target_id=? AND "+inEvents(programEvents)+")");args.push(user.id,...programEvents);}
  // Seller attribution is not customer ownership. Only the recorded seller or Owner
  // can see these event types; never broaden the ordinary order/customer scope.
@@ -142,7 +143,7 @@ async function notificationScope(user,exclusive,env){
  }
  return {scope:'('+parts.join(' OR ')+')',args};
 }
-function notificationLabel(action){return (action.startsWith('order:completed_by_ticket_delete:')||action.startsWith('order:done:discord:'))?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
+function notificationLabel(action){if(transitions.includes(action))return notificationLabels['status:'+action.split('->')[1]];return (action.startsWith('order:completed_by_ticket_delete:')||action.startsWith('order:done:discord:'))?'Pesanan selesai':notificationLabels[action]||'Pembaruan pesanan';}
 export async function business({p,m,url,user,env,readBody,r}){
  const db=env.DB,t=now(),get=m==='GET',post=m==='POST',owner=user.role==='owner',staff=owner||user.role==='management';
  if(p==='/api/business/catalog'&&get){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);if(enabled&&!await inventoryReady(db))return err('Inventory belum siap.',503);if(images&&!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);return json({services:await memberCatalog(db,owner&&url.searchParams.get('all')==='1',enabled,images?await catalogImageRevisions(db):new Map(),registry,env.OWNER_CATALOG_RELEASE_ENABLED==='true'),...(owner?{inventory_enabled:enabled,registry_enabled:registry,...(images?{image_manager_enabled:true}:{}),...(sellerRatesEnabled(env)?{seller_rates_enabled:true}:{}),...(env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&env.SELLER_PROGRAM_CANDIDATE_ENABLED==='true'&&sellerRatesEnabled(env)?{seller_attribution_enabled:true,...(env.SELLER_COMMISSION_REVIEW_CANDIDATE_ENABLED==='true'?{seller_commission_review_enabled:true,...(env.SELLER_LEDGER_CANDIDATE_ENABLED==='true'?{seller_ledger_enabled:true,...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)&&await sellerManualPayoutReady(db)?{seller_manual_payout_enabled:true}:{})}:{})}:{})}:{})}:{})});}
