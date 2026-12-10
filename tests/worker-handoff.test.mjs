@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFile,readdir} from 'node:fs/promises';
-import {handoffPercent} from '../v4/worker-handoff.mjs';
+import {handoffPercent,handoffOrder} from '../v4/worker-handoff.mjs';
 import worker from '../v4/worker.mjs';
 test('owner handoff preserves prior evidence, excludes busy/OFF, locks commission and never charges fee to worker',async()=>{
  const s=new DatabaseSync(':memory:');s.exec('PRAGMA foreign_keys=ON');
@@ -79,3 +79,5 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  assert.deepEqual({...s.prepare('SELECT heist_runs,amount FROM order_mabar_bonuses WHERE order_id=?').get(reverse)},{heist_runs:10,amount:5000});
  }finally{s.close();}
 });
+
+test('handoff uses post-Discord-verification timestamp in all guarded writes',async()=>{const owner='111111111111111111',a='222222222222222222',b='333333333333333333';const db={prepare(q){return{bind(...args){return{q,args}}}},async batch(rows){assert.equal(rows[0].args[0],200);assert.equal(rows[1].args[2],200);assert.equal(rows[2].args[7],200);return [{},{},{meta:{changes:1}}];}};const env={OWNER_DISCORD_ID:owner,DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async()=>Response.json({user:{id:b},roles:['1511392414516903966']})};const input={db,env,user:{id:owner,role:'owner'},order:{id:'fixture-order',assigned_to:a,status:'processing',payment_state:'paid',invoice_kind:'joki'},body:{worker_id:b,expected_worker_id:a,reason:'Fixture handoff test'},time:100};assert.equal((await handoffOrder({...input,clock:()=>200})).status,200);assert.equal((await handoffOrder({...input,clock:()=>99})).status,503);});

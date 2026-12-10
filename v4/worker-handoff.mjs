@@ -7,7 +7,7 @@ export function handoffPercent(env,from,to,kind){
  if(!snow(from)||!snow(to)||from===to||explicitOwner(from,env)||explicitOwner(to,env))return null;
  return kind==='joki'?40:60;
 }
-export async function handoffOrder({db,env,user,order,body,time}){
+export async function handoffOrder({db,env,user,order,body,time,clock=()=>time}){
  if(user.role!=='owner')return {status:403,error:'Khusus Owner.'};
  const target=body.worker_id,from=body.expected_worker_id,reason=typeof body.reason==='string'?body.reason.trim():'';
  if(!snow(target)||!snow(from)||target===from||target===user.id||explicitOwner(target,env)||reason.length<10||reason.length>300)return {status:400,error:'Penjoki asal, tujuan dan alasan 10–300 karakter wajib.'};
@@ -16,6 +16,7 @@ export async function handoffOrder({db,env,user,order,body,time}){
  if(percent===null)return {status:503,error:'Identitas penjoki asal atau tujuan tidak valid.'};
  const verified=await guildMembership(env,target,env.DISCORD_MEMBERSHIP_FETCH||fetch);
  if(!discordWorkerRole(verified))return {status:verified.status===503?503:409,error:'Role Discord penjoki tujuan belum terverifikasi.'};
+ const checkedAt=clock();if(!Number.isSafeInteger(checkedAt)||checkedAt<time)return {status:503,error:'Waktu verifikasi tidak valid.'};time=checkedAt;
  try{
   const insertion=db.prepare(`INSERT INTO order_worker_handoffs(order_id,from_worker,to_worker,actor_id,worker_percent,reason,previous_evidence,previous_evidence_at,created_at)
   SELECT o.id,?,?,?,?,?,(SELECT evidence FROM order_work WHERE order_id=o.id AND worker_id=?),(SELECT submitted_at FROM order_work WHERE order_id=o.id AND worker_id=?),?

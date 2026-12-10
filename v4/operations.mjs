@@ -174,7 +174,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
   return err('Hanya order batal tanpa pembayaran, bukti bayar, biaya tercatat atau bukti pekerjaan yang dapat diarsipkan.',409);
  }
  if(action==='handoff'){
-  const outcome=await handoffOrder({db,env,user,order,body:b,time:t});
+  const outcome=await handoffOrder({db,env,user,order,body:b,time:t,clock:now});
   return outcome.status===200?json({ok:true,worker_percent:outcome.worker_percent}):err(outcome.error,outcome.status);
  }
  if(action==='seller-fee'||action==='cost-basis'){
