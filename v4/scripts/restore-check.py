@@ -313,7 +313,7 @@ def verify(sql, expected=None, migrations=None, baseline_migrations=None):
                     raise ValueError("Upgrade changed core transaction records")
                 if any(upgraded.get("remaining_record_digests", {}).get(k)!=v
                        for k,v in summary.get("remaining_record_digests", {}).items()):
-                    raise ValueError("Upgrade changed durable records")
+                    raise ValueError("Upgrade changed baseline durable records")
                 for section in ("counts", "totals"):
                     before, after = summary[section], upgraded[section]
                     if any(k not in after or after[k] != value for k, value in before.items()):
