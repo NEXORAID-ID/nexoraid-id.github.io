@@ -39,3 +39,5 @@ test('refresh HTTP route refuses unavailable or revoked Discord role without pro
 });
 
 test('existing dual Management and Penjoki grant can renew only while membership stays verified',async()=>{const {db,DB}=fixture();try{db.exec("INSERT INTO management_grants VALUES('u')");assert.equal((await renewWorkerSession(DB,'h','u',async()=>true,()=>1000,true)).status,200);assert.equal(read(db),1900);}finally{db.close()}});
+
+test('concurrent renewal reports actual stored expiry instead of shortening the cookie',async()=>{const {db,DB}=fixture();try{const result=await renewWorkerSession(DB,'h','u',async()=>{db.exec('UPDATE sessions SET expires_at=1950');return true;},()=>1000);assert.equal(result.expires_at,1950);assert.equal(read(db),1950);}finally{db.close();}});

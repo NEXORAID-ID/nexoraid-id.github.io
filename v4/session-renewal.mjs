@@ -12,7 +12,7 @@ export async function renewWorkerSession(db,tokenHash,userId,verify,clock=()=>Ma
  if(!verified)return {status:403};
  const t=clock(),expiry=Math.min(t+WORKER_SESSION_TTL,cap);
  if(expiry<=t)return {status:401};
- const result=await db.prepare("UPDATE sessions SET expires_at=MAX(expires_at,?) WHERE token_hash=? AND user_id=? AND expires_at>? AND expires_at<=? AND EXISTS(SELECT 1 FROM session_metadata m WHERE m.token_hash=sessions.token_hash AND m.created_at=?) AND EXISTS(SELECT 1 FROM users u WHERE u.id=sessions.user_id AND u.role='worker' AND EXISTS(SELECT 1 FROM users a WHERE a.id=u.id AND (EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id))=?) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(expiry,tokenHash,userId,t,cap,row.created_at,Number(management)).run();
- if(result.meta?.changes!==1)return {status:401};
- return {status:200,expires_at:expiry,renewed:true};
+ const result=await db.prepare("UPDATE sessions SET expires_at=MAX(expires_at,?) WHERE token_hash=? AND user_id=? AND expires_at>? AND expires_at<=? AND EXISTS(SELECT 1 FROM session_metadata m WHERE m.token_hash=sessions.token_hash AND m.created_at=?) AND EXISTS(SELECT 1 FROM users u WHERE u.id=sessions.user_id AND u.role='worker' AND EXISTS(SELECT 1 FROM users a WHERE a.id=u.id AND (EXISTS(SELECT 1 FROM management_grants g WHERE g.user_id=u.id))=?) AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)) RETURNING expires_at").bind(expiry,tokenHash,userId,t,cap,row.created_at,Number(management)).first();
+ if(!result||!Number.isSafeInteger(result.expires_at)||result.expires_at<=t||result.expires_at>cap)return {status:401};
+ return {status:200,expires_at:result.expires_at,renewed:true};
 }
