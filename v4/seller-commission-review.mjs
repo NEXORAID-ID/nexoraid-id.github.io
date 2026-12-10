@@ -1,4 +1,4 @@
-import {sellerAttributionEnabled,sellerAttributionReady} from './seller-attribution.mjs';
+import {sellerAttributionEnabled,sellerAttributionReady,sellerHistoryAccess} from './seller-attribution.mjs';
 import {sellerProgramStatus} from './seller-program.mjs';
 import {guildMembership} from './membership.mjs';
 import {json,err} from './seller-program-response.mjs';
@@ -15,7 +15,7 @@ export async function sellerCommissionReview({p,m,url,user,env,readBody,r,verify
  const db=env.DB;
  if(!sellerCommissionReviewEnabled(env)||!await sellerCommissionReviewReady(db))return err('Review komisi belum diaktifkan.',503);
  if(self){
-  if(!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
+  if(!await sellerProgramStatus(db,user,env,verify)&&!await sellerHistoryAccess(db,user))return err('Hak Seller belum terverifikasi.',403);
   const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
   const rows=(await db.prepare(projection+'WHERE v.seller_id=? AND v.order_id>? ORDER BY v.order_id LIMIT 51').bind(user.id,after).all()).results;
   return json({items:rows.slice(0,50).map(hideSeller),next:rows.length>50?rows[49].order_id:null,payout_enabled:false});

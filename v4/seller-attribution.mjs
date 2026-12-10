@@ -9,6 +9,8 @@ export function validAttribution(b){
 }
 export const sellerAttributionEnabled=env=>env.SELLER_ATTRIBUTION_CANDIDATE_ENABLED==='true'&&sellerProgramEnabled(env)&&sellerRatesEnabled(env);
 export async function sellerAttributionReady(db){try{return await sellerProgramReady(db)&&await sellerRatesReady(db)&&(await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE (type='table' AND name='seller_sale_attributions') OR (type='index' AND name='seller_attribution_by_seller') OR (type='trigger' AND name IN ('seller_attribution_no_update','seller_attribution_no_delete','seller_attribution_insert_guard'))").first())?.n===5;}catch{return false;}}
+// Historical ownership is independent of current program authority; no mutation is granted.
+export async function sellerHistoryAccess(db,user){return Boolean(user?.id&&await db.prepare("SELECT 1 AS present FROM seller_sale_attributions WHERE seller_id=? LIMIT 1").bind(user.id).first());}
 const eligibleOrder="o.status IN ('requested','claimed','confirmed') AND f.kind='other' AND f.state='quoted' AND c.base_amount=o.estimate AND c.base_amount BETWEEN 1 AND 999999999 AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout') AND NOT EXISTS(SELECT 1 FROM order_receipts r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id) AND NOT EXISTS(SELECT 1 FROM receipt_refunds r WHERE r.order_id=o.id)";
 const eligibleJoin=' FROM orders o JOIN order_finance f ON f.order_id=o.id JOIN checkout_charge_components c ON c.order_id=o.id ';
 export async function sellerAttributions({p,m,url,user,env,readBody,r,verify=id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch),time=Math.floor(Date.now()/1000)}){
@@ -18,10 +20,10 @@ export async function sellerAttributions({p,m,url,user,env,readBody,r,verify=id=
  if(own&&m!=='GET'||admin&&m!=='POST')return err('Metode tidak diizinkan.',405);
  const db=env.DB;if(!sellerAttributionEnabled(env)||!await sellerAttributionReady(db))return err('Atribusi Seller belum diaktifkan.',503);
  if(own){
-  if(!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
+  const active=Boolean(await sellerProgramStatus(db,user,env,verify));if(!active&&!await sellerHistoryAccess(db,user))return err('Hak Seller belum terverifikasi.',403);
   const before=url.searchParams.get('before')||'';if(before&&!uuid(before))return err('Cursor tidak valid.',400);
   const rows=(await db.prepare("SELECT a.order_id,a.service_id,a.base_amount,a.rate_bps,a.rate_revision,a.created_at,o.status,f.state AS payment_state,CASE WHEN EXISTS(SELECT 1 FROM order_refunds x WHERE x.order_id=o.id) OR EXISTS(SELECT 1 FROM completed_refunds x WHERE x.order_id=o.id) OR EXISTS(SELECT 1 FROM receipt_refunds x WHERE x.order_id=o.id) THEN 1 ELSE 0 END AS refund_review FROM seller_sale_attributions a JOIN orders o ON o.id=a.order_id JOIN order_finance f ON f.order_id=o.id WHERE a.seller_id=? AND (?='' OR EXISTS(SELECT 1 FROM seller_sale_attributions b WHERE b.seller_id=a.seller_id AND b.order_id=? AND (a.created_at<b.created_at OR (a.created_at=b.created_at AND a.order_id>b.order_id)))) ORDER BY a.created_at DESC,a.order_id LIMIT 51").bind(user.id,before,before).all()).results;
-  const items=rows.slice(0,50);return json({items,next:rows.length>50?items.at(-1).order_id:null,earnings_enabled:false});
+  const items=rows.slice(0,50);return json({items,next:rows.length>50?items.at(-1).order_id:null,earnings_enabled:false,attribution_only:true,read_only:!active});
  }
  const b=validAttribution(await readBody(r));if(!b||explicitOwner(b.seller_id,env))return err('Order, Seller, referensi dan konfirmasi wajib.',400);
  const seller=await sellerProgramTarget(db,b.seller_id);

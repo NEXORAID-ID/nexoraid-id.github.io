@@ -1,3 +1,4 @@
+import {sellerHistoryAccess} from './seller-attribution.mjs';
 import {sellerLedgerEnabled,sellerLedgerReady} from './seller-ledger.mjs';
 import {sellerProgramStatus} from './seller-program.mjs';
 import {guildMembership} from './membership.mjs';
@@ -13,7 +14,7 @@ export async function sellerManualPayout({p,m,url,user,env,readBody,r,verify=id=
  if(admin&&user.role!=='owner')return err('Khusus Owner.',403);
  if(own&&m!=='GET'||admin&&!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
  const db=env.DB;if(!sellerManualPayoutEnabled(env)||!await sellerManualPayoutReady(db))return err('Pencatatan payout manual belum tersedia.',503);
- if(own&&!await sellerProgramStatus(db,user,env,verify))return err('Hak Seller belum terverifikasi.',403);
+ if(own&&!await sellerProgramStatus(db,user,env,verify)&&!await sellerHistoryAccess(db,user))return err('Hak Seller belum terverifikasi.',403);
  if(m==='GET'){
   const id=own?user.id:url.searchParams.get('seller_id');if(!validId(id))return err('Seller tidak valid.',400);
   const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);

@@ -1,3 +1,4 @@
+import {sellerHistoryAccess} from './seller-attribution.mjs';
 import {sellerCommissionReviewEnabled,sellerCommissionReviewReady} from './seller-commission-review.mjs';
 import {sellerProgramStatus,sellerEffectiveRoleSql,sellerActiveSql} from './seller-program.mjs';
 import {guildMembership} from './membership.mjs';
@@ -53,14 +54,14 @@ export async function sellerLedger({p,m,url,user,env,readBody,r,verify=id=>guild
  if(!['GET','POST'].includes(m))return err('Metode tidak diizinkan.',405);
  const db=env.DB;if(!sellerLedgerEnabled(env)||!await sellerLedgerReady(db))return err('Ledger kandidat belum diaktifkan.',503);
  const access=self?await sellerProgramStatus(db,user,env,verify):null;
- if(self&&!access)return err('Hak Seller belum terverifikasi.',403);
+ if(self&&!access&&(m!=='GET'||!await sellerHistoryAccess(db,user)))return err('Hak Seller belum terverifikasi.',403);
  if(m==='GET'){
   const id=self?user.id:url.searchParams.get('seller_id');
   if(!discordId(id))return err('Seller tidak valid.',400);
   const after=url.searchParams.get('after')||'';if(after&&!uuid(after))return err('Cursor tidak valid.',400);
   const mode=await transferProjection(db);
   const {rows,...data}=await summary(db,id,mode,after);
-  return json({...data,items:rows.slice(0,50).map(x=>({...x,display_state:sellerLedgerDisplayState(x,mode)})),next:rows.length>50?rows[49].order_id:null});
+  return json({...data,read_only:self&&!access,items:rows.slice(0,50).map(x=>({...x,display_state:sellerLedgerDisplayState(x,mode)})),next:rows.length>50?rows[49].order_id:null});
  }
  const b=await readBody(r);
  if(self){
