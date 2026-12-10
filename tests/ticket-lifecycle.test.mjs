@@ -95,3 +95,5 @@ test('verified-delete fence wins against attempted unfenced cancellation',async(
  assert.equal(sql.prepare('SELECT status FROM orders').get().status,'claimed');
  }finally{sql.close();}
 });
+
+test('ticket lifecycle refuses a partial cancellation or underfunded payment even with paid marker',async()=>{const {sql,call,pay}=await fixture();try{pay();sql.exec("DROP VIEW order_payment_totals;CREATE VIEW order_payment_totals AS SELECT order_id,amount AS invoice_amount,amount-1 AS received,0 AS excess_returned,0 AS partial_returned FROM order_finance");assert.equal((await call('ticket-lifecycle-close')).status,409);assert.equal(sql.prepare('SELECT COUNT(*) n FROM ticket_closure_fences').get().n,0);}finally{sql.close();}});

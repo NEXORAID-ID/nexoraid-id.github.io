@@ -12,10 +12,11 @@ const eligible=`EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=
  AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=i.customer AND ${active} AND NOT (
  o.status IN ('claimed','confirmed','processing') AND o.assigned_to IS NOT NULL AND o.assigned_to<>o.customer_id
  AND EXISTS(SELECT 1 FROM order_ticket_links l WHERE ${mapping})
- AND EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=o.id AND f.state='paid' AND (f.paid_by=i.owner OR EXISTS(SELECT 1 FROM audit_events a JOIN order_receipts r ON r.order_id=a.target_id AND r.actor_id=a.actor_id AND r.created_at=a.created_at WHERE a.target_id=o.id AND a.action='payment:verified' AND a.actor_id=f.paid_by AND r.reference=f.payment_ref AND r.created_at=f.paid_at)) AND (f.kind IN ('joki','other') OR (f.kind='seller' AND EXISTS(SELECT 1 FROM seller_order_fees s WHERE s.order_id=o.id))))
+ AND EXISTS(SELECT 1 FROM order_finance f JOIN order_payment_totals p ON p.order_id=f.order_id WHERE f.order_id=o.id AND f.state='paid' AND p.received-p.excess_returned>=f.amount AND (f.paid_by=i.owner OR EXISTS(SELECT 1 FROM audit_events a JOIN order_receipts r ON r.order_id=a.target_id AND r.actor_id=a.actor_id AND r.created_at=a.created_at WHERE a.target_id=o.id AND a.action='payment:verified' AND a.actor_id=f.paid_by AND r.reference=f.payment_ref AND r.created_at=f.paid_at)) AND (f.kind IN ('joki','other') OR f.kind='seller' AND EXISTS(SELECT 1 FROM seller_order_fees s WHERE s.order_id=o.id)))
  AND NOT EXISTS(SELECT 1 FROM payment_claims p WHERE p.order_id=o.id)
  AND NOT EXISTS(SELECT 1 FROM order_refunds r WHERE r.order_id=o.id)
  AND NOT EXISTS(SELECT 1 FROM completed_refunds r WHERE r.order_id=o.id)
+ AND NOT EXISTS(SELECT 1 FROM receipt_refunds WHERE order_id=o.id AND kind='partial_cancel')
  AND NOT EXISTS(SELECT 1 FROM support_cases s WHERE s.order_id=o.id AND s.state='open' AND s.kind IN ('complaint','refund'))
  ))`;
 const cte="WITH i(cid,customer,guild,channel,ticket,owner,stamp) AS (VALUES(?,?,?,?,?,?,?)) ";
