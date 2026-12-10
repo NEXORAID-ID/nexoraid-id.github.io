@@ -114,6 +114,34 @@ def catalog_record_digests(query, existing, counts):
         result[table] = digest.hexdigest()
     return result
 
+# Core immutable transaction records must match individually, not just totals.
+# Keep the keys fixed and exclude binary bodies already independently hashed.
+CORE_KEYS = {"orders":"id","order_finance":"order_id","order_settlements":"order_id",
+             "order_refunds":"order_id","completed_refunds":"id","order_receipts":"id",
+             "receipt_refunds":"id","audit_events":"id","order_work":"order_id",
+             "order_messages":"id","order_plans":"order_id","order_cost_basis":"order_id"}
+def core_record_digests(query, existing, counts):
+    result = {}
+    for table, key in CORE_KEYS.items():
+        if table not in existing:
+            continue
+        count = counts[table]
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid core record count")
+        digest = hashlib.sha256()
+        seen = set()
+        for offset in range(0, count, 50):
+            rows = query(f'SELECT * FROM "{table}" ORDER BY "{key}" LIMIT 50 OFFSET {offset}')
+            if len(rows) != min(50, count-offset):
+                raise ValueError("Core record inventory changed")
+            for row in rows:
+                if not isinstance(row, dict) or key not in row or row[key] is None or row[key] in seen or any(v is not None and type(v) not in (int,str) for v in row.values()):
+                    raise ValueError("Invalid core record")
+                seen.add(row[key])
+                digest.update(json.dumps(row, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")+b"\n")
+        result[table] = digest.hexdigest()
+    return result
+
 def snapshot_plan(existing):
     return NAMES + tuple(n for n in (*OPTIONAL_NAMES, *SELLER_KEYS) if n in existing), {
         **TOTALS, **{label: query for table, (label, query) in {**OPTIONAL_TOTALS, **SELLER_TOTALS}.items() if table in existing}
@@ -143,7 +171,7 @@ def snapshot(db):
             for service_id,on_hand,reference,actor_id,updated_at in db.execute(
                 "SELECT service_id,on_hand,reference,actor_id,updated_at FROM catalog_inventory ORDER BY service_id")
         }
-    if existing.intersection(SELLER_KEYS) or existing.intersection(CATALOG_KEYS):
+    if existing.intersection(SELLER_KEYS) or existing.intersection(CATALOG_KEYS) or existing.intersection(CORE_KEYS):
         def local_query(sql):
             cursor = db.cursor()
             cursor.row_factory = sqlite3.Row
@@ -151,6 +179,8 @@ def snapshot(db):
                 return [dict(row) for row in cursor.execute(sql)]
             finally:
                 cursor.close()
+        if existing.intersection(CORE_KEYS):
+            result["core_record_digests"] = core_record_digests(local_query, existing, result["counts"])
         if existing.intersection(SELLER_KEYS):
             result["seller_record_digests"] = seller_record_digests(local_query, existing, result["counts"])
         if existing.intersection(CATALOG_KEYS):
@@ -202,6 +232,9 @@ def verify(sql, expected=None, migrations=None):
                     raise ValueError("Upgrade changed Seller records")
                 if any(upgraded.get("catalog_record_digests", {}).get(k)!=v for k,v in summary.get("catalog_record_digests", {}).items()):
                     raise ValueError("Upgrade changed catalog records")
+                if any(upgraded.get("core_record_digests", {}).get(k)!=v
+                       for k,v in summary.get("core_record_digests", {}).items()):
+                    raise ValueError("Upgrade changed core transaction records")
                 for section in ("counts", "totals"):
                     before, after = summary[section], upgraded[section]
                     if any(k not in after or after[k] != value for k, value in before.items()):

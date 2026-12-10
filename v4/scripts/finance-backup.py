@@ -157,6 +157,8 @@ def source_snapshot():
         if len(stock)!=len(rows) or len(rows)!=counts["catalog_inventory"]:
             raise ValueError("Catalog stock inventory changed")
         result["catalog_stock"]=stock
+    if existing.intersection(restore.CORE_KEYS):
+        result["core_record_digests"]=restore.core_record_digests(query,existing,counts)
     if existing.intersection(restore.SELLER_KEYS):
         result["seller_record_digests"]=restore.seller_record_digests(query,existing,counts)
     if existing.intersection(restore.CATALOG_KEYS):
