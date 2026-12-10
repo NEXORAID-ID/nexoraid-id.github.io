@@ -197,7 +197,7 @@ async function handle(r,env){
   return json({status:ready&&oauthReady(env)?'ok':'degraded',version:4,release:env.RELEASE_SHA||null,database_configured:Boolean(env.DB),database_ready:ready,login_configured:oauthReady(env),schema:ready?schema:null,seller_finance_enabled:ready&&schema>=29&&sellerManualPayoutEnabled(env),owner_catalog_enabled:ready&&schema>=30,random_assignment_exclusive:exclusiveDispatch(env),auto_fixed_invoice:autoInvoiceEnabled(env),direct_checkout:directCheckoutEnabled(env),shared_cart:sharedCartEnabled(env),maintenance:env.MAINTENANCE_MODE==='true'},ready&&oauthReady(env)?200:503);
  }
  const imageRoute=p.match(/^\/api\/catalog\/images\/([a-z0-9-]{1,100})$/);
- const limited=await publicRateLimit(r,env,imageRoute?'/api/catalog':p,m);if(limited)return limited;
+ const limited=await publicRateLimit(r,env,imageRoute?'/api/catalog/images':p,m);if(limited)return limited;
  if(imageRoute&&m==='GET')return publicCatalogImage({db:env.DB,env,r,id:imageRoute[1],revision:url.searchParams.get('rev')});
  if(p==='/api/catalog'&&m==='GET'){const enabled=inventoryEnabled(env),images=catalogImagesEnabled(env),registry=registryEnabled(env);if(registry&&(!env.DB||!await registryReady(env.DB)))return err('Registry produk belum siap.',503);if(images&&(!env.DB||!await catalogImagesReady(env.DB)))return err('Penyimpanan gambar belum siap.',503);if(enabled&&(!env.DB||!await inventoryReady(env.DB)))return err('Inventory belum siap.',503);const response=env.DB?json({services:await memberCatalog(env.DB,false,enabled,images?await catalogImageRevisions(env.DB):new Map(),registry,env.OWNER_CATALOG_RELEASE_ENABLED==='true'),catalog_revision:1}):json({services:services.map(({id,name,category,desc,price})=>({id,name,category,desc,price})),baseline:true});response.headers.set('access-control-allow-origin','*');return response;}
  if(!env.DB||!env.PUBLIC_ORIGIN||url.origin!==env.PUBLIC_ORIGIN)return err('Layanan akun belum dikonfigurasi untuk domain ini.',503);
@@ -297,7 +297,7 @@ async function handle(r,env){
    env.DB.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name').bind(user.id,displayName,t),
    ...sync,
    ...(validSessionToken(previousToken)?[env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(previousToken))]:[]),
-   env.DB.prepare('DELETE FROM sessions WHERE expires_at<=?').bind(t),
+   env.DB.prepare('DELETE FROM sessions WHERE token_hash IN (SELECT token_hash FROM sessions WHERE expires_at<=? ORDER BY token_hash LIMIT 200)').bind(t),
    env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(sessionHash,user.id,t+age),
    env.DB.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').bind(sessionHash,crypto.randomUUID(),(persistent?'Persisten: ':'')+deviceLabel(r.headers.get('user-agent')||''),t)
   ]);}catch(e){

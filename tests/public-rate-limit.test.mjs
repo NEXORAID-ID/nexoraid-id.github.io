@@ -12,7 +12,7 @@ test('public edge limit denies excessive catalog and OAuth before DB or upstream
  for(const path of ['/api/catalog','/api/auth/login','/api/auth/callback?code=fixture']){
   const r=await worker.fetch(request(path),env);assert.equal(r.status,429);assert.equal(r.headers.get('retry-after'),'60');
  }
- assert.equal(db,0);assert.equal(upstream,0);assert.equal(new Set(keys).size,1);assert.match(keys[0],/^[a-f0-9]{64}$/);assert.ok(!keys[0].includes('192.0.2.10'));
+ assert.equal(db,0);assert.equal(upstream,0);assert.equal(new Set(keys).size,3);assert.match(keys[0],/^[a-f0-9]{64}$/);assert.ok(!keys[0].includes('192.0.2.10'));
 });
 test('successful limit permits catalog and distinguishes addresses without sending raw IP',async()=>{
  const keys=[];const env={PUBLIC_RATE_LIMIT_REQUIRED:'true',PUBLIC_CATALOG_LIMIT:{async limit({key}){keys.push(key);return {success:true};}}};
@@ -32,3 +32,5 @@ test('configuration is idempotent, unique and separates catalog and OAuth limits
  configurePublicLimits(c);const snapshot=JSON.stringify(c);configurePublicLimits(c);assert.equal(JSON.stringify(c),snapshot);assert.equal(c.vars.OTHER,'keep');assert.equal(c.vars.PUBLIC_RATE_LIMIT_REQUIRED,'true');assert.equal(c.ratelimits.length,3);assert.equal(new Set(c.ratelimits.map(x=>x.namespace_id)).size,3);
  assert.equal(c.ratelimits.find(x=>x.name==='PUBLIC_OAUTH_LIMIT').simple.limit,20);
 });
+
+test('catalog images and OAuth callback have independent edge keys without a new binding',async()=>{const keys=[];const limit={async limit({key}){keys.push(key);return {success:true};}};const env={PUBLIC_CATALOG_LIMIT:limit,PUBLIC_OAUTH_LIMIT:limit};for(const path of ['/api/catalog','/api/catalog/images','/api/auth/login','/api/auth/callback','/api/catalog/images'])assert.equal(await publicRateLimit(request(path),env,path,'GET'),null);assert.equal(new Set(keys).size,4);assert.equal(keys[1],keys[4]);});

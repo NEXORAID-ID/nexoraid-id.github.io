@@ -31,3 +31,5 @@ test('Cloudflare fetch compatibility accepts verified membership without redirec
  assert.equal((await guildMembership(env,id,request)).status,200);
  assert.equal((await oauthGuildMember(id,'oauth-fixture',request)).status,200);
 });
+
+test('malformed membership roles are unavailable rather than verified empty or partially privileged',async()=>{for(const roles of [null,{},['invalid'],['1511392414516903966',null]]){const request=async()=>Response.json({user:{id},roles});for(const lookup of [guildMembership(env,id,request),oauthGuildMember(id,'fixture',request)]){const x=await lookup;assert.equal(x.status,503);assert.equal(x.reason,'INVALID_RESPONSE');assert.equal(x.roles,undefined);}}});

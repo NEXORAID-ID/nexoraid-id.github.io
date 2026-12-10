@@ -120,23 +120,32 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
  }
  const committed=await replay(false);if(!committed)throw Error('checkout_commit_missing');return committed;
 }
+export function historyExportPeriod(params){
+ const year=params.get('year'),month=params.get('month');
+ if([...params.keys()].some(k=>!['year','month'].includes(k))||params.getAll('year').length>1||params.getAll('month').length>1||year!==null&&month!==null)return null;
+ if(year===null&&month===null)return {start:null,end:null,label:''};
+ const value=month??year,pattern=month!==null?/^\d{4}-(0[1-9]|1[0-2])$/:/^\d{4}$/;
+ if(!pattern.test(value)||value.slice(0,4)<'2000'||value.slice(0,4)>'2100')return null;
+ const y=Number(value.slice(0,4)),m=month!==null?Number(month.slice(5))-1:0;
+ return {start:Date.UTC(y,m,1)/1000-25200,end:Date.UTC(y,m+(month!==null?1:12),1)/1000-25200,label:value};
+}
 export function deviceLabel(ua=''){return (/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'Perangkat lain')+' · '+(/Edg\//i.test(ua)?'Edge':/Firefox|FxiOS/i.test(ua)?'Firefox':/Chrome|CriOS/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':'Browser');}
 export async function customer({p,m,user,env,r,readBody,sessionHash}){
  const db=env.DB,t=Math.floor(Date.now()/1000);
  if(p==='/api/customer/history.csv'&&m==='GET'){
   // This export always represents the authenticated customer's own purchases,
   // regardless of staff privileges. Do not export staff, receipts or private notes.
-  const params=new URL(r.url).searchParams,year=params.get('year');
-  if([...params.keys()].some(k=>k!=='year')||params.getAll('year').length>1||year!==null&&(!/^\d{4}$/.test(year)||year<'2000'||year>'2100'))return err('Periode ekspor tidak valid.');
+  const params=new URL(r.url).searchParams,period=historyExportPeriod(params);
+  if(!period)return err('Periode ekspor tidak valid.');
   const bind=[user.id];let where='o.customer_id=?';
-  if(year!==null){where+=' AND o.created_at>=? AND o.created_at<?';bind.push(Date.UTC(Number(year),0,1)/1000-25200,Date.UTC(Number(year)+1,0,1)/1000-25200);}
+  if(period.start!==null){where+=' AND o.created_at>=? AND o.created_at<?';bind.push(period.start,period.end);}
   const rows=(await db.prepare('SELECT o.id,o.service_id,o.quantity,o.catalog_price,o.status,o.created_at,f.amount AS invoice_amount,f.state AS payment_state FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE '+where+' ORDER BY o.created_at DESC,o.id DESC LIMIT 5001').bind(...bind).all()).results;
-  if(rows.length>5000)return err('Riwayat melebihi 5000 transaksi. Gunakan parameter tahun (?year=YYYY).',413);
+  if(rows.length>5000)return err('Riwayat melebihi 5000 transaksi. Gunakan parameter tahun (?year=YYYY) atau bulan (?month=YYYY-MM).',413);
   const status={requested:'Menunggu',claimed:'Ditugaskan',confirmed:'Dikonfirmasi',processing:'Dikerjakan',completed:'Selesai',cancelled:'Dibatalkan'};
   const payments={quoted:'Belum lunas',paid:'Lunas',refunded:'Dikembalikan'};
   const wib=t=>new Date(t*1000+25200000).toISOString().slice(0,19).replace('T',' ');
   const data=[['ID pesanan','Layanan','Jumlah','Harga katalog','Tagihan (Rp)','Status pembayaran','Status pesanan','Waktu WIB'],...rows.map(o=>[o.id,o.service_id,o.quantity,o.catalog_price,o.invoice_amount,payments[o.payment_state]||o.payment_state||'Belum ada tagihan',status[o.status]||o.status,wib(o.created_at)])];
-  return new Response(csvText(data),{headers:{'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="NEXORAID-riwayat'+(year?'-'+year:'')+'.csv"','cache-control':'no-store, private','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
+  return new Response(csvText(data),{headers:{'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="NEXORAID-riwayat'+(period.label?'-'+period.label:'')+'.csv"','cache-control':'no-store, private','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
  }
  if(p==='/api/customer/cart'){
   if(!sharedCartEnabled(env))return err('Keranjang akun belum tersedia.',503);

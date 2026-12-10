@@ -100,7 +100,7 @@ export async function rateLimit(db,id,t=now()){
  const bucket=Math.floor(t/60);
  const x=await db.prepare('INSERT INTO api_rate_limits VALUES(?,?,1) ON CONFLICT(user_id,bucket) DO UPDATE SET hits=hits+1 WHERE hits<120').bind(id,bucket).run();
  // Opportunistic bounded cleanup; no logs of credentials or IPs.
- if(t%60<3)await db.prepare('DELETE FROM api_rate_limits WHERE bucket<?').bind(bucket-120).run();
+ await db.prepare('DELETE FROM api_rate_limits WHERE user_id=? AND bucket IN (SELECT bucket FROM api_rate_limits WHERE user_id=? AND bucket<? ORDER BY bucket LIMIT 120)').bind(id,id,bucket-120).run();
  return Boolean(x.meta.changes);
 }
 // Notification allowlist: audit events remain complete in the Owner audit view.
