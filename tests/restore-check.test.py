@@ -39,6 +39,20 @@ class RestoreTests(unittest.TestCase):
         self.dump = "\n".join(self.db.iterdump())
     def tearDown(self):
         self.db.close()
+    def test_same_count_durable_record_metadata_change_detected(self):
+        before=restore.snapshot(self.db)
+        self.db.execute("UPDATE users SET display_name='changed fixture'")
+        after=restore.snapshot(self.db)
+        self.assertEqual(before["counts"],after["counts"])
+        self.assertNotEqual(before["remaining_record_digests"]["users"],after["remaining_record_digests"]["users"])
+        self.db.execute("CREATE TABLE extra_fixture(a TEXT PRIMARY KEY,b INTEGER)")
+        self.db.execute("INSERT INTO extra_fixture VALUES('a',1)")
+        one=restore.snapshot(self.db)
+        self.db.execute("UPDATE extra_fixture SET b=2")
+        two=restore.snapshot(self.db)
+        self.assertEqual(one["counts"],two["counts"])
+        self.assertNotEqual(one["remaining_record_digests"]["extra_fixture"],two["remaining_record_digests"]["extra_fixture"])
+
     def test_nonempty_finance_snapshot_and_session_cleanup(self):
         self.assertEqual(self.expected["totals"]["settlement_gross"], 100000)
         self.assertEqual(self.expected["totals"]["worker_share"], 60000)

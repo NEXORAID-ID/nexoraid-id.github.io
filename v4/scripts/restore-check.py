@@ -9,6 +9,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import sqlite3
 import sys
 import tempfile
@@ -143,8 +144,51 @@ def core_record_digests(query, existing, counts):
         result[table] = digest.hexdigest()
     return result
 
+# Exclude only ephemeral authentication/rate data and provider internals.
+TRANSIENT_TABLES = {"sessions", "session_metadata", "api_rate_limits", "d1_migrations", "_cf_KV", "_cf_METADATA"}
+def durable_tables(existing):
+    tables = sorted(n for n in existing if n not in TRANSIENT_TABLES and not n.lower().startswith("sqlite_"))
+    if any(not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", n) for n in tables):
+        raise ValueError("Unexpected application table identifier")
+    return tables
+
+def remaining_record_digests(query, existing, counts):
+    """Every otherwise-uncovered durable row; binary bytes have their own digests."""
+    covered = set(CORE_KEYS) | set(SELLER_KEYS) | set(CATALOG_KEYS) | {"catalog_product_images", "catalog_inventory"}
+    result = {}
+    for table in durable_tables(existing):
+        if table in covered:
+            continue
+        count = counts[table]
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid durable record count")
+        info = query(f'PRAGMA table_info("{table}")')
+        columns = [r["name"] for r in info]
+        keys = [r["name"] for r in sorted((r for r in info if r["pk"]), key=lambda r:r["pk"])]
+        if not columns or any(not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", c) for c in columns):
+            raise ValueError("Unexpected durable column identifier")
+        if table == "order_attachments":
+            if "bytes" not in columns:
+                raise ValueError("Attachment body unavailable")
+            columns.remove("bytes")
+        # All columns as a deterministic fallback for tables without a declared PK.
+        order = ",".join(f'"{c}"' for c in (keys or columns))
+        projection = ",".join(f'"{c}"' for c in columns)
+        digest = hashlib.sha256()
+        for offset in range(0, count, 50):
+            rows = query(f'SELECT {projection} FROM "{table}" ORDER BY {order} LIMIT 50 OFFSET {offset}')
+            if len(rows) != min(50, count-offset):
+                raise ValueError("Durable record inventory changed")
+            for row in rows:
+                if not isinstance(row, dict) or set(row) != set(columns) or any(v is not None and type(v) not in (int, str) for v in row.values()):
+                    raise ValueError("Invalid durable record")
+                digest.update(json.dumps(row, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode("ascii")+b"\n")
+        result[table] = digest.hexdigest()
+    return result
+
 def snapshot_plan(existing):
-    return NAMES + tuple(n for n in (*OPTIONAL_NAMES, *SELLER_KEYS) if n in existing), {
+    known = NAMES + tuple(n for n in (*OPTIONAL_NAMES, *SELLER_KEYS) if n in existing)
+    return known + tuple(n for n in durable_tables(existing) if n not in known), {
         **TOTALS, **{label: query for table, (label, query) in {**OPTIONAL_TOTALS, **SELLER_TOTALS}.items() if table in existing}
     }
 def snapshot(db):
@@ -172,7 +216,7 @@ def snapshot(db):
             for service_id,on_hand,reference,actor_id,updated_at in db.execute(
                 "SELECT service_id,on_hand,reference,actor_id,updated_at FROM catalog_inventory ORDER BY service_id")
         }
-    if existing.intersection(SELLER_KEYS) or existing.intersection(CATALOG_KEYS) or existing.intersection(CORE_KEYS):
+    if durable_tables(existing):
         def local_query(sql):
             cursor = db.cursor()
             cursor.row_factory = sqlite3.Row
@@ -180,6 +224,7 @@ def snapshot(db):
                 return [dict(row) for row in cursor.execute(sql)]
             finally:
                 cursor.close()
+        result["remaining_record_digests"] = remaining_record_digests(local_query, existing, result["counts"])
         if existing.intersection(CORE_KEYS):
             result["core_record_digests"] = core_record_digests(local_query, existing, result["counts"])
         if existing.intersection(SELLER_KEYS):
@@ -266,6 +311,9 @@ def verify(sql, expected=None, migrations=None, baseline_migrations=None):
                 if any(upgraded.get("core_record_digests", {}).get(k)!=v
                        for k,v in summary.get("core_record_digests", {}).items()):
                     raise ValueError("Upgrade changed core transaction records")
+                if any(upgraded.get("remaining_record_digests", {}).get(k)!=v
+                       for k,v in summary.get("remaining_record_digests", {}).items()):
+                    raise ValueError("Upgrade changed durable records")
                 for section in ("counts", "totals"):
                     before, after = summary[section], upgraded[section]
                     if any(k not in after or after[k] != value for k, value in before.items()):

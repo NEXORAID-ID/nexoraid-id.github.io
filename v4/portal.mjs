@@ -25,7 +25,7 @@ const api=createPortalApi({isExpired:()=>sessionInvalid,expiredError,hasUser:()=
 const publishToast=createToast($('toastRegion'));function toast(message,error=false){if(!sessionInvalid&&document.body.classList.contains('dashboard-mode'))publishToast(message,error);}
 const status=(s,error=false)=>{if(sessionInvalid||s==='Data sedang dimuat.')return;$('status').textContent=s;if(s!=='Terhubung.')toast(s,error);};
 let roleCheckBusy=false,renewAt=0;
-async function refreshRole(){if(!user||sessionInvalid||roleCheckBusy||document.hidden||navigator.onLine===false)return;roleCheckBusy=true;try{const {user:next}=await api('me');if(!sessionInvalid&&accessChanged(user,next)){expireSession();location.reload();return;}if((user.worker_access||user.role==='worker')&&Date.now()>=renewAt){renewAt=Date.now()+120000;await api('auth/refresh',{});}}catch{}finally{roleCheckBusy=false;}}
+async function refreshRole(){if(!user||sessionInvalid||roleCheckBusy||document.hidden||navigator.onLine===false)return;roleCheckBusy=true;try{const {user:next}=await api('me');if(!sessionInvalid&&accessChanged(user,next)){expireSession();location.reload();return;}if((user.worker_access||user.role==='worker')&&Date.now()>=renewAt){await api('auth/refresh',{});renewAt=Date.now()+120000;}}catch{renewAt=Date.now()+15000;if(!sessionInvalid)status('Akses belum dapat diperbarui.');}finally{roleCheckBusy=false;}}
 let presenceBusy=false,presenceFingerprint=null;
 async function refreshWorkerAvailability(){
 const panel=$('workerAvailability');if(!(user?.worker_access||user?.role==='worker')||sessionInvalid||presenceBusy||navigator.onLine===false)return;

@@ -41,7 +41,7 @@ async function pollCustomerTicket(){
 let listPollBusy=false,lastListPoll=0;
 async function pollBuyerOrders(){
  const {sessionInvalid,customerMode,staffMode,orders,serial}=state();const query=()=>{const q=new URLSearchParams();if($('filter').value)q.set('status',$('filter').value);if($('orderSearch').value.trim())q.set('q',$('orderSearch').value.trim());return q.toString();};const selected=query();
- if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||(!staffMode&&selected)||orders.length>50||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<120000)return;
+ if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||orders.length>50||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<60000)return;
  listPollBusy=true;lastListPoll=Date.now();const captured=serial;
  try{const result=await api('orders'+(selected?'?'+selected:''));if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||query()!==selected||state().orders.length>50||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
  const snapshot=rows=>JSON.stringify(rows.map(o=>[o.id,fingerprint(o),o.updated_at]));
