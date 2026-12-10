@@ -158,12 +158,11 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   if(!owner(user))return deny();const reason=str(b?.reason,10,300);if(!reason)return err('Alasan 10–300 karakter wajib.');
   const claim=await db.prepare('SELECT reference,submitted_at,amount FROM payment_claims WHERE order_id=?').bind(id).first();
   if(!claim)return err('Tidak ada laporan pembayaran yang dapat ditolak.',409);
-  const revision=b.claim_revision;
+  let revision=b.claim_revision;
   if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1))return err('Versi bukti pembayaran tidak valid.',400);
-  if(revision!==undefined){
-   const current=await db.prepare("SELECT MAX(id) AS revision FROM audit_events WHERE target_id=? AND action='payment:claim'").bind(id).first();
-   if(current?.revision!==revision)return err('Bukti pembayaran berubah. Muat ulang sebelum menolak.',409);
-  }
+  const current=await db.prepare("SELECT MAX(id) AS revision FROM audit_events WHERE target_id=? AND action='payment:claim'").bind(id).first();
+  if(revision!==undefined&&current?.revision!==revision)return err('Bukti pembayaran berubah. Muat ulang sebelum menolak.',409);
+  if(revision===undefined&&Number.isSafeInteger(current?.revision)&&current.revision>0)revision=current.revision;
   const claimId=crypto.randomUUID();
   const results=await db.batch([db.prepare("INSERT INTO rejected_payment_claims SELECT ?,c.order_id,c.amount,c.reference,c.submitted_at,?,?,? FROM payment_claims c JOIN order_finance f ON f.order_id=c.order_id WHERE c.order_id=? AND f.state='quoted' AND c.reference=? AND c.submitted_at=? AND c.amount=?"+(revision!==undefined?" AND (SELECT MAX(a.id) FROM audit_events a WHERE a.target_id=c.order_id AND a.action='payment:claim')=?":'')).bind(claimId,reason,user.id,t,id,claim.reference,claim.submitted_at,claim.amount,...(revision!==undefined?[revision]:[])),db.prepare("DELETE FROM payment_claims WHERE order_id=? AND EXISTS(SELECT 1 FROM rejected_payment_claims WHERE id=?)").bind(id,claimId),db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'payment:claim_rejected',?,? WHERE changes()=1").bind(user.id,id,t)]);
   return results[0].meta.changes?json({ok:true}):err('Tidak ada laporan pembayaran yang dapat ditolak.',409);

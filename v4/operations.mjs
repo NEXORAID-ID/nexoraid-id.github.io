@@ -219,11 +219,12 @@ export async function operations({p,m,url,user,env,readBody,r}){
   const ref=typeof b.reference==='string'?b.reference.trim():'';
   if(ref.length<4||ref.length>80||!Number.isSafeInteger(b.amount)||b.amount<1||b.amount>999999999)return err('Nominal positif dan referensi transaksi wajib.',400);
   let claim=null;
-  const revision=b.claim_revision;
+  let revision=b.claim_revision;
   if(revision!==undefined&&(!Number.isSafeInteger(revision)||revision<1))return err('Versi bukti pembayaran tidak valid.',400);
-  if(revision!==undefined){
+  if(order.payment_claimed||revision!==undefined){
    const current=await db.prepare("SELECT MAX(id) AS revision FROM audit_events WHERE target_id=? AND action='payment:claim'").bind(id).first();
-   if(!order.payment_claimed||current?.revision!==revision)return err('Bukti pembayaran berubah. Muat ulang sebelum verifikasi.',409);
+   if(revision!==undefined&&(!order.payment_claimed||current?.revision!==revision))return err('Bukti pembayaran berubah. Muat ulang sebelum verifikasi.',409);
+   if(revision===undefined&&Number.isSafeInteger(current?.revision)&&current.revision>0)revision=current.revision;
   }
   if(order.direct_checkout){
    if(order.payment_state!=='quoted'||!order.payment_claimed)return err('Bukti pembayaran harus menunggu verifikasi Owner.',409);
