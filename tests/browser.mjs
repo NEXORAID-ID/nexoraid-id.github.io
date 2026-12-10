@@ -58,11 +58,32 @@ try{
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('nexoraid-favorites'))),['custom-offline-test','optiwindows']);
    await page.locator('#compareTable [data-remove-compare="custom-offline-test"]').click();
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('nexoraid-compare'))),['optiwindows']);
+   // WEB-295: the 51st favorite is explicitly rejected rather than silently evicting one.
+   const full=Array.from({length:50},(_,i)=>'custom-test-'+i);
+   await otherTab.evaluate(ids=>localStorage.setItem('nexoraid-favorites',JSON.stringify(ids)),full);
+   await page.locator('#serviceGrid [data-favorite="optiwindows"][aria-pressed="false"]').waitFor();
+   await page.locator('#serviceGrid [data-favorite="optiwindows"]').click();
+   await page.locator('#toast.visible').filter({hasText:'Batas 50 favorit'}).waitFor();
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('nexoraid-favorites'))),full);
+   await otherTab.evaluate(()=>localStorage.setItem('nexoraid-favorites',JSON.stringify(['custom-offline-test','optiwindows'])));
+   await page.locator('#serviceGrid [data-favorite="optiwindows"][aria-pressed="true"]').waitFor();
   }finally{await otherTab.close();}
   await page.locator('#savedOnly').check();await page.locator('#serviceGrid [data-basket="optiwindows"]').waitFor();assert.equal(await page.locator('#serviceGrid article').count(),1);
   await page.locator('#serviceGrid [data-basket="optiwindows"]').click();await page.goto(url+'keranjang.html');await page.locator('[data-quantity="optiwindows"]').waitFor();
   await page.locator('[data-quantity="optiwindows"]').fill('2');await page.locator('[data-quantity="optiwindows"]').press('Tab');
   assert.match(await page.locator('#basketTotal').innerText(),/300\.000/);assert.match(await page.locator('#basketTotal').innerText(),/300\.500/);assert.equal(await page.locator('#basketCheckoutReason').isVisible(),true);
+  // WEB-300: actual basket quantity changes in a second tab update totals in the first.
+  const basketTab=await context.newPage();
+  try{
+   await basketTab.goto(url+'keranjang.html');
+   await basketTab.locator('[data-quantity="optiwindows"]').waitFor();
+   await basketTab.locator('[data-quantity="optiwindows"]').fill('3');await basketTab.locator('[data-quantity="optiwindows"]').press('Tab');
+   await page.waitForFunction(()=>document.querySelector('[data-quantity="optiwindows"]')?.value==='3');
+   assert.match(await page.locator('#basketTotal').innerText(),/450\.000/);assert.match(await page.locator('#basketNav').innerText(),/\(3\)/);
+   await basketTab.locator('[data-quantity="optiwindows"]').fill('2');await basketTab.locator('[data-quantity="optiwindows"]').press('Tab');
+   await page.waitForFunction(()=>document.querySelector('[data-quantity="optiwindows"]')?.value==='2');
+   assert.match(await page.locator('#basketTotal').innerText(),/300\.000/);
+  }finally{await basketTab.close();}
   // Mobile product detail must stay expanded across the static-to-interactive transition.
   let releaseSparkApp;
   const sparkAppGate=new Promise(resolve=>{releaseSparkApp=resolve;});

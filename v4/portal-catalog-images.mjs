@@ -10,7 +10,9 @@ export function renderCatalogImages({host,root=host,services,node,api,refresh}){
  const feedback=node('p','');feedback.setAttribute('role','status');
  const selected=()=>services.find(s=>s.id===select.value);
  function update(){const s=selected();preview.hidden=true;preview.removeAttribute('src');state.textContent=s?.image_revision?(s.enabled?'Gambar aktif tersedia.':'Gambar tersimpan; produk nonaktif.'):'Belum ada gambar dinamis; gunakan gambar sumber atau ikon kategori.';if(s?.image_revision&&s.enabled){preview.alt=s.name;preview.src='/api/catalog/images/'+s.id+'?rev='+s.image_revision;preview.hidden=false;}remove.disabled=!s?.image_revision;file.value='';approve.checked=false;}
+ const current=()=>form.isConnected&&!form.closest('[hidden]');
  async function mutate(removing){
+  if(!current()||form.getAttribute('aria-busy')==='true'||(removing?remove.disabled:save.disabled))return;
   const s=selected(),image=file.files?.[0];if(!s)return;
   if(removing){if(!s.image_revision||!confirm('Hapus gambar dinamis produk ini?'))return;}
   else if(!approve.checked||!image||!['image/png','image/jpeg'].includes(image.type)||image.size>524288){feedback.textContent='Pilih PNG/JPEG maksimal 512 KiB dan konfirmasi hak publikasi.';return;}
@@ -19,11 +21,13 @@ export function renderCatalogImages({host,root=host,services,node,api,refresh}){
    const response=await fetch('/api/business/catalog-images/'+s.id+(removing?'/remove':''),{method:'POST',cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(20000),headers:{'x-catalog-image-revision':s.image_revision||'none','x-catalog-image-approved':'yes',...(removing?{}:{'content-type':image.type})},...(removing?{}:{body:image})});
    if(response.status===401){await api('me');throw Error('Sesi berakhir.');}
    const result=await response.json().catch(()=>null);if(!response.ok||result?.ok!==true)throw Error(result?.error||'Hasil belum terverifikasi. Muat ulang sebelum mengulang.');
+   if(!current())return;
    await refresh();
+   if(!root.isConnected||root.closest('[hidden]'))return;
    const next=root.querySelector('select[aria-label="Produk gambar"]');
    if(next&&Array.from(next.options).some(o=>o.value===s.id)){next.value=s.id;next.dispatchEvent(new Event('change'));}
   }catch(e){feedback.textContent=e.message;feedback.setAttribute('role','alert');}
-  finally{form.removeAttribute('aria-busy');select.disabled=save.disabled=false;remove.disabled=!selected()?.image_revision;}
+  finally{form.removeAttribute('aria-busy');if(form.isConnected){select.disabled=save.disabled=false;remove.disabled=!selected()?.image_revision;}}
  }
  select.onchange=update;form.onsubmit=e=>{e.preventDefault();void mutate(false);};remove.onclick=()=>{void mutate(true);};form.append(label,state,preview,fileLabel,approveLabel,save,remove,feedback);section.append(title,note,form);host.append(section);update();
 }

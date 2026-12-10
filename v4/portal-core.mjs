@@ -102,7 +102,7 @@ return 'Menunggu pembayaran';
 export function customerOrderStep(o){
 if(o.status==='cancelled')return {step:0,label:'Pesanan dibatalkan',hint:(o.refunded_amount>0||o.partial_refunded_amount>0)?'Pengembalian dana tercatat.':'Tidak perlu membayar.'};
 if(o.status==='completed')return {step:4,label:'Pesanan selesai',hint:'Lihat hasil atau beri ulasan.'};
-if(o.status==='processing')return {step:3,label:'Sedang dikerjakan',hint:'Pantau perkembangan melalui tiket atau pesan.'};
+if(o.status==='processing')return o.payment_state==='paid'?{step:3,label:'Sedang dikerjakan',hint:'Pantau perkembangan melalui tiket atau pesan.'}:{step:2,label:'Status perlu diperiksa',hint:'Pembayaran belum terverifikasi. Hubungi tim; jangan transfer ulang.'};
 if(o.payment_state==='paid')return {step:3,label:'Pembayaran terverifikasi',hint:o.direct_checkout&&o.status==='requested'?'Menunggu penjoki ON yang sedang tidak sibuk.':'Tim akan melanjutkan pengerjaan.'};
 if(o.payment_claimed)return {step:2,label:'Menunggu verifikasi pembayaran',hint:'Laporan diterima. Jangan transfer lagi sebelum diperiksa.'};
 if(o.payment_state==='quoted'&&Number.isSafeInteger(o.invoice_amount)&&o.invoice_amount>0&&(o.outstanding_amount??o.invoice_amount)>0&&(['claimed','confirmed'].includes(o.status)||o.direct_checkout&&o.status==='requested'))return {step:2,label:'Bayar tagihan',hint:o.received_amount>0?'Dana belum lunas. Bayar hanya kekurangan yang tercatat, bukan ulang total tagihan.':'Scan QRIS dan laporkan pembayaran penuh.'};
