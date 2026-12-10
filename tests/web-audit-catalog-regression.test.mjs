@@ -38,3 +38,11 @@ test('WEB-292: static build preserves the live price list mount',async()=>{
  const source=await readFile(new URL('../scripts/build.mjs',import.meta.url),'utf8');
  assert.ok(source.includes("()=>'<div id=\"priceListStatic\">'+priceTable+'</div>'"));
 });
+
+test('WEB-012: one malformed custom record cannot hide healthy baseline or other custom products',()=>{
+ const valid={id:'custom-good-product',enabled:true,registry_product:true,category:'software',name:'Fixture',desc:'Fixture',price:'Rp1.000',unit_amount:1000};
+ const bad={...valid,id:'custom-bad-product',unit_amount:-1};
+ const diagnostics={};const merged=mergeLiveCatalog(services,response([...rows,valid,bad]),diagnostics);
+ assert.equal(diagnostics.quarantined,1);assert.ok(merged.some(x=>x.id===valid.id));assert.ok(merged.some(x=>x.id==='optiwindows'));assert.ok(!merged.some(x=>x.id===bad.id));
+ assert.throws(()=>mergeLiveCatalog([],response([bad])),/No valid/);
+});

@@ -154,7 +154,8 @@ test('schema 34 partial refund cancels all Seller commission before or after pay
    const e=f.s.prepare('SELECT net_commission,payable_amount,refund_reduction FROM seller_payout_balance').get();
    assert.deepEqual({...e},{net_commission:0,payable_amount:0,refund_reduction:5000});
    assert.equal(f.s.prepare('SELECT SUM(reduction) n FROM seller_refund_adjustments').get().n,5000);
-   assert.equal((await f.call()).status,409);
+   const replay=await f.call();assert.equal(replay.status,paid?200:409);if(paid)assert.equal((await replay.json()).replayed,true);
+   assert.equal((await f.call({...body,amount:body.amount+1})).status,409);
    if(paid)assert.equal(f.s.prepare('SELECT overpaid_amount FROM seller_manual_payout_history').get().overpaid_amount,5000);
    else assert.equal(f.s.prepare('SELECT COUNT(*) n FROM seller_payout_receipts').get().n,0);
    assert.equal(f.s.prepare('SELECT amount FROM seller_earning_entries').get().amount,5000);

@@ -42,3 +42,17 @@ test('registry pagination covers more than 100 products and image lookup is scop
  assert.equal(await registryProductExists(db,'custom-fixture-002',['archived']),true);
  }finally{sql.close();}
 });
+
+test('publication cannot put the active registry over the supported capacity',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE catalog_product_registry(service_id TEXT PRIMARY KEY,name TEXT,category TEXT,description TEXT,kind TEXT,unit_amount INTEGER,state TEXT,revision INTEGER,actor_id TEXT,created_at INTEGER,updated_at INTEGER);CREATE TABLE audit_events(actor_id TEXT,action TEXT,target_id TEXT,created_at INTEGER)");
+ const ins=sql.prepare("INSERT INTO catalog_product_registry VALUES(?,'Fixture','software','Fixture','other',10000,?,1,'owner',1,1)");
+ for(let i=0;i<1000;i++)ins.run('custom-bound-'+String(i).padStart(4,'0'),'active');ins.run('custom-bound-draft','draft');
+ const db={prepare(q){return{bind(...args){return{async run(){return {meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ assert.equal((await mutateProduct(db,owner,'publish',{service_id:'custom-bound-draft',expected_revision:1},2)).status,409);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events").get().n,0);
+ assert.equal((await mutateProduct(db,owner,'archive',{service_id:'custom-bound-0000',expected_revision:1},2)).status,200);
+ assert.equal((await mutateProduct(db,owner,'publish',{service_id:'custom-bound-draft',expected_revision:1},3)).status,200);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM catalog_product_registry WHERE state='active'").get().n,1000);
+ }finally{sql.close();}
+});

@@ -6,6 +6,7 @@ const idPattern=/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const validId=id=>typeof id==='string'&&id.length>=8&&id.length<=100&&idPattern.test(id)&&!services.some(s=>s.id===id);
 const txt=(x,min,max)=>typeof x==='string'&&x.trim().length>=min&&x.trim().length<=max?x.trim():null;
 const res=(status,body)=>({status,body});
+export const MAX_ACTIVE_REGISTRY_PRODUCTS=1000;
 export function validateProduct(input){
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['service_id','name','category','description','kind','unit_amount'].includes(k)))return null;
  const name=txt(input.name,2,120),description=txt(input.description,2,2000);
@@ -29,11 +30,11 @@ export async function mutateProduct(db,user,action,input,stamp){
   }else{
    if(Object.keys(input).some(k=>!['service_id','expected_revision'].includes(k)))return res(400,{error:'Permintaan produk tidak valid.'});
    const [from,to]=action==='publish'?['draft','active']:action==='restore'?['archived','draft']:[null,'archived'];
-   statement=db.prepare("UPDATE catalog_product_registry SET state=?,revision=revision+1,actor_id=?,updated_at=? WHERE service_id=? AND revision=? AND (? IS NULL AND state<>'archived' OR state=?)").bind(to,user.id,stamp,id,rev,from,from);
+   statement=db.prepare("UPDATE catalog_product_registry SET state=?,revision=revision+1,actor_id=?,updated_at=? WHERE service_id=? AND revision=? AND (? IS NULL AND state<>'archived' OR state=?)"+(action==='publish'?" AND (SELECT COUNT(*) FROM catalog_product_registry WHERE state='active')<"+MAX_ACTIVE_REGISTRY_PRODUCTS:'')).bind(to,user.id,stamp,id,rev,from,from);
   }
  }
  const [result]=await db.batch([statement,db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,'catalog:product:'+action,id,stamp)]);
- return result.meta.changes===1?res(200,{ok:true,service_id:id,revision:action==='create'?1:input.expected_revision+1}):res(409,{error:'SKU sudah digunakan, status atau revisi telah berubah.'});
+ return result.meta.changes===1?res(200,{ok:true,service_id:id,revision:action==='create'?1:input.expected_revision+1}):res(409,{error:action==='publish'?'Status atau revisi berubah, atau batas 1.000 produk aktif tercapai. Arsipkan produk lama sebelum menerbitkan lagi.':'SKU sudah digunakan, status atau revisi telah berubah.'});
 }
 export async function ownerProducts(db,user,after=''){
  if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
@@ -52,8 +53,8 @@ export async function registryReady(db){
  try{return (await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE (type='table' AND name='catalog_product_registry') OR (type='trigger' AND name IN ('catalog_product_registry_insert_guard','catalog_product_registry_update_guard','catalog_product_registry_no_delete'))").first())?.n===4;}catch{return false;}
 }
 export async function registryServices(db){
- const rows=(await db.prepare("SELECT service_id,name,category,description,unit_amount,revision FROM catalog_product_registry WHERE state='active' ORDER BY service_id LIMIT 1001").all()).results;
- if(rows.length>1000)throw Error('catalog_registry_limit');
+ const rows=(await db.prepare("SELECT service_id,name,category,description,unit_amount,revision FROM catalog_product_registry WHERE state='active' ORDER BY service_id LIMIT "+(MAX_ACTIVE_REGISTRY_PRODUCTS+1)).all()).results;
+ if(rows.length>MAX_ACTIVE_REGISTRY_PRODUCTS)throw Error('catalog_registry_limit');
  return rows.filter(r=>validId(r.service_id)).map(r=>({id:r.service_id,name:r.name,category:r.category,desc:r.description,price:r.unit_amount===null?'Sesuai Request':'Rp'+r.unit_amount.toLocaleString('id-ID'),unit_amount:r.unit_amount,base_unit_amount:r.unit_amount,enabled:true,registry_product:true,revision:r.revision}));
 }
 export async function registryProductApi({db,user,m,readBody,r,stamp}){

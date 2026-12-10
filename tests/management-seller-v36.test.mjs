@@ -74,7 +74,7 @@ test('schema 36 management seller grant, attribution, revocation and isolation w
  const receipt={intent_id:intent.id,amount:5000,reference:'fixture-external-payout',transferred_at:time,confirmed_external_transfer:true};
  assert.equal((await call(sellerManualPayout,management,'/api/team/seller-payout-receipts',receipt)).status,403);
  assert.equal((await call(sellerManualPayout,owner,'/api/team/seller-payout-receipts',receipt)).status,200);
- assert.equal((await call(sellerManualPayout,owner,'/api/team/seller-payout-receipts',receipt)).status,409);
+ const replay=await call(sellerManualPayout,owner,'/api/team/seller-payout-receipts',receipt);assert.equal(replay.status,200);assert.equal((await replay.json()).replayed,true);assert.equal((await call(sellerManualPayout,owner,'/api/team/seller-payout-receipts',{...receipt,amount:receipt.amount+1})).status,409);
  assert.equal((await(await call(sellerManualPayout,management,'/api/seller/payout-receipts')).json()).summary.recorded_paid,5000);
  sql.prepare("INSERT INTO completed_refunds VALUES(?,?,?,?,?,?,?)").run('fixture-refund',order,1000,'fixture-refund-reference','Synthetic refund',owner,1005);
  assert.equal(sql.prepare('SELECT SUM(reduction) amount FROM seller_refund_adjustments WHERE order_id=?').get(order).amount,5000);

@@ -147,12 +147,12 @@ const baselineParents=new Set(baselineServices.map(s=>s.parent_id).filter(Boolea
 const stockLabel=s=>s.fulfillment_mode==='on_demand'?'Tersedia untuk dipesan':s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
 // Normal pricing is explained in the relevant purchase content. Only show
 // a degraded-catalog warning on shopping pages, never on policy/help pages.
-if(catalogue.production&&!catalogue.live){
+if(catalogue.production&&(!catalogue.live||catalogue.quarantined)){
  const home=$('.home-price-note'),section=$('main .page-section'),page=location.pathname.split('/').pop();
  const shopping=Boolean($('#serviceGrid')||$('#detailContent')||$('#basketItems'))||['harga.html','promo.html','seller.html'].includes(page);
  if(home||(shopping&&section)){
   const notice=document.createElement('p');notice.className='catalog-source-notice';notice.setAttribute('role','status');
-  notice.textContent='Katalog sementara belum tersinkron. Checkout memerlukan katalog aktif. ';
+  notice.textContent=catalogue.live?'Sebagian produk belum tersedia karena data katalog perlu diperiksa. ':'Katalog sementara belum tersinkron. Harga acuan dapat berubah; checkout memerlukan katalog aktif. ';
   const retry=document.createElement('button');retry.type='button';retry.className='text-link';retry.textContent='Coba lagi';retry.addEventListener('click',()=>location.reload());notice.append(retry);
   const heading=section?.querySelector('.page-heading');
   if(home)home.before(notice);else if(heading)heading.after(notice);else section.prepend(notice);
@@ -344,7 +344,7 @@ if (grid) {
   const compareSummary = $('#compareSummary');
   function renderComparison() {
     const selected = [...compareSelection.values()];
-    if(!catalogue.production||catalogue.live)saveStore('nexoraid-compare',selected.map(s=>s.id));
+    if(!catalogue.production||catalogue.live&&!catalogue.quarantined)saveStore('nexoraid-compare',selected.map(s=>s.id));
     comparePanel.hidden = !compareMode.checked || selected.length === 0;
     grid.querySelectorAll('[data-compare]').forEach(button => {
       const active = compareSelection.has(button.dataset.compare);
