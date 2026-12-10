@@ -6,7 +6,7 @@ const id='00000000-0000-4000-8000-000000000001', group='00000000-0000-4000-8000-
 const row={id,service_id:'a',quantity:1}, items=[{service_id:'a',quantity:1}];
 test('WEB-006/007: Seller capability changes invalidate effective access',()=>{
  const before={id,role:'management'};
- for(const field of ['seller_access','seller_program_enabled']){assert.equal(accessChanged(before,{...before,[field]:true}),true);assert.equal(accessChanged({...before,[field]:true},before),true);assert.equal(accessChanged(before,{...before,[field]:false}),false);}
+ for(const field of ['seller_access','seller_program_enabled','seller_attribution_enabled','seller_commission_review_enabled','seller_ledger_enabled','seller_transfer_simulation_enabled','seller_manual_payout_enabled']){assert.equal(accessChanged(before,{...before,[field]:true}),true);assert.equal(accessChanged({...before,[field]:true},before),true);assert.equal(accessChanged(before,{...before,[field]:false}),false);}
 });
 test('WEB-296/297: malformed checkout identifiers and duplicate cart lines cannot clear drafts',()=>{
  const receipt={checkout_id:group,orders:[row]};

@@ -41,11 +41,11 @@ async function pollCustomerTicket(){
 let listPollBusy=false,lastListPoll=0;
 async function pollBuyerOrders(){
  const {sessionInvalid,customerMode,staffMode,orders,serial}=state();const query=()=>{const q=new URLSearchParams();if($('filter').value)q.set('status',$('filter').value);if($('orderSearch').value.trim())q.set('q',$('orderSearch').value.trim());return q.toString();};const selected=query();
- if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||orders.length>50||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<60000)return;
+ if(listPollBusy||sessionInvalid||!customerMode||document.hidden||navigator.onLine===false||$('orderLayout').hidden||$('orderDialog').open||$('orders').contains(document.activeElement)||Date.now()-lastListPoll<60000)return;
  listPollBusy=true;lastListPoll=Date.now();const captured=serial;
- try{const result=await api('orders'+(selected?'?'+selected:''));if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||query()!==selected||state().orders.length>50||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
+ try{const result=await api('orders'+(selected?'?'+selected:''));if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||query()!==selected||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
  const snapshot=rows=>JSON.stringify(rows.map(o=>[o.id,fingerprint(o),o.updated_at]));
- const changed=snapshot(result.orders)!==snapshot(orders);if(changed)applyOrders(result);else $('loadedCount').textContent=orders.length+' dimuat'+(result.next?' · masih ada halaman berikutnya':'');if(changed){const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden)applySummary(stats);}
+ const first=orders.slice(0,50),changed=snapshot(result.orders)!==snapshot(first);if(changed&&orders.length>50){$('loadedCount').textContent=orders.length+' dimuat · daftar berubah, muat ulang untuk menyegarkan semua halaman';}else if(changed)applyOrders(result);else $('loadedCount').textContent=orders.length+' dimuat'+(orders.length>50?' · halaman awal diperiksa':result.next?' · masih ada halaman berikutnya':'');if(changed){const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden)applySummary(stats);}
  }catch{if(!state().sessionInvalid&&captured===state().serial&&!$('orderLayout').hidden)$('loadedCount').textContent='Status terakhir · muat ulang untuk mencoba lagi';}finally{listPollBusy=false;}
 }
 

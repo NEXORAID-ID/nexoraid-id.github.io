@@ -103,3 +103,10 @@ jobs:
       - name: Run source and authorization regression tests
         if: ${{ !cancelled() }}
         run: npm test
+      - name: Validate isolated database restore, reconciliation and migration rehearsals
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tests/restore-check.test.py
+          python3 tests/verified-backup-rehearsal.test.py
+          python3 -m unittest discover -s tests -p 'test_*rehearsal.py'
+          python3 -m unittest discover -s tests -p 'test_core_record_digests.py'
