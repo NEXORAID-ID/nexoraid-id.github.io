@@ -6,6 +6,7 @@ import {registryEnabled,registryReady,registryServices,registryProductApi} from 
 import {business,memberCatalog} from '../v4/business.mjs';
 import {createCheckout,customer as customerApi} from '../v4/customer.mjs';
 import {mergeLiveCatalog} from '../live-catalog.js';
+import {effectiveCatalogUnit} from '../catalog.js';
 const owner={id:'111111111111111111',role:'owner'},buyer={id:'222222222222222222',role:'customer'},product={service_id:'custom-integration-test',name:'Produk integrasi',category:'software',description:'Fixture lokal',kind:'other',unit_amount:15000};
 test('registry integration remains local, Owner only and checkout is atomic with current price and archive replay',async()=>{const sql=new DatabaseSync(':memory:');try{
  const dir=new URL('../v4/migrations/',import.meta.url);sql.exec('PRAGMA foreign_keys=ON');for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29).sort())sql.exec(readFileSync(new URL(n,dir),'utf8'));
@@ -31,12 +32,30 @@ test('registry integration remains local, Owner only and checkout is atomic with
  race=()=>sql.prepare('UPDATE catalog_product_registry SET unit_amount=16000,revision=revision+1 WHERE service_id=?').run(product.service_id);
  assert.equal((await checkout(key,15000)).status,409);assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,0);assert.equal(sql.prepare('SELECT COUNT(*) n FROM checkout_groups').get().n,0);
  const paid=await checkout(key,16000);assert.equal(paid.status,201);const receipt=await paid.json();assert.equal(receipt.orders[0].invoice_amount,16500);assert.equal(receipt.checkout_pricing.service_fee,500);
+ const now=Math.floor(Date.now()/1000),policy={service_id:product.service_id,unit_cost:7000,warranty_days:7,warranty_terms:'Fixture warranty',promo_percent:10,promo_start:now-60,promo_end:now+3600,promo_min_quantity:2,promo_terms:'Fixture promotion',eligibility_confirmed:true};
+ const policyCall=(payload,user=owner)=>business({p:'/api/business/policies',m:'POST',url:new URL(env.PUBLIC_ORIGIN),user,env,readBody:async()=>payload,r:new Request(env.PUBLIC_ORIGIN)});
+ assert.equal((await policyCall(policy,buyer)).status,403);
+ assert.equal((await policyCall(policy)).status,200);
+ const promoted=(await memberCatalog(DB,false,false,new Map(),true)).find(s=>s.id===product.service_id);
+ assert.equal(promoted.base_unit_amount,16000);assert.equal(promoted.unit_amount,16000);assert.equal(promoted.policy.warranty_days,7);assert.equal(promoted.unit_cost,undefined);
+ const merged=mergeLiveCatalog([],{catalog_revision:1,services:[promoted]})[0];
+ assert.equal(effectiveCatalogUnit(merged,2,now),14400);
+ const discounted=(key,unit)=>createCheckout({env,user:buyer,items:[{service_id:product.service_id,quantity:2}],key,expectedPrices:[{service_id:product.service_id,unit_amount:unit}]});
+ // Policy changes are evaluated inside the transaction, not trusted from the pre-read.
+ race=()=>sql.prepare('UPDATE service_policies SET promo_percent=20 WHERE service_id=?').run(product.service_id);
+ assert.equal((await discounted('custom-discount-fixture',14400)).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,1);
+ const discountedReceipt=await discounted('custom-discount-fixture',12800);assert.equal(discountedReceipt.status,201);
+ const discountOrder=(await discountedReceipt.json()).orders[0];assert.equal(discountOrder.invoice_amount,26100);
+ const snapshot=sql.prepare('SELECT unit_cost,warranty_days,promo_percent FROM order_policy_snapshots WHERE order_id=?').get(discountOrder.id);
+ assert.deepEqual({...snapshot},{unit_cost:7000,warranty_days:7,promo_percent:20});
+ const historical=sql.prepare('SELECT promo_percent FROM order_policy_snapshots WHERE order_id=?').get(receipt.orders[0].id);assert.equal(historical.promo_percent,0);
  const api=(p,b)=>customerApi({p,m:'POST',user:buyer,env,readBody:async()=>b});
  assert.equal((await api('/api/customer/saved',{service_id:product.service_id,saved:true})).status,200);
  assert.equal((await api('/api/customer/cart',{action:'save',revision:null,items})).status,200);
  assert.equal((await mutate('archive',{service_id:product.service_id,expected_revision:3})).status,200);
- assert.equal((await registryServices(DB)).length,0);assert.equal((await checkout('product-fixture-002',16000)).status,400);
- const replay=await checkout(key,16000);assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].invoice_amount,16500);assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,1);
+ assert.equal((await registryServices(DB)).length,0);assert.equal((await checkout('product-fixture-002',16000)).status,400);assert.equal((await policyCall(policy)).status,400);
+ const replay=await checkout(key,16000);assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].invoice_amount,16500);assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,2);
  assert.equal((await api('/api/customer/saved',{service_id:product.service_id,saved:false})).status,200);
  const low={...product,service_id:'custom-low-price',unit_amount:5000};assert.equal((await mutate('create',low)).status,200);assert.equal((await mutate('publish',{service_id:low.service_id,expected_revision:1})).status,409);
  assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);
