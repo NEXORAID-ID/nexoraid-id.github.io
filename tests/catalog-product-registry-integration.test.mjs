@@ -35,6 +35,10 @@ test('registry integration remains local, Owner only and checkout is atomic with
  const now=Math.floor(Date.now()/1000),policy={service_id:product.service_id,unit_cost:7000,warranty_days:7,warranty_terms:'Fixture warranty',promo_percent:10,promo_start:now-60,promo_end:now+3600,promo_min_quantity:2,promo_terms:'Fixture promotion',eligibility_confirmed:true};
  const policyCall=(payload,user=owner)=>business({p:'/api/business/policies',m:'POST',url:new URL(env.PUBLIC_ORIGIN),user,env,readBody:async()=>payload,r:new Request(env.PUBLIC_ORIGIN)});
  assert.equal((await policyCall(policy,buyer)).status,403);
+ // Concurrent product revision change must reject rather than save a stale policy.
+ race=()=>sql.prepare('UPDATE catalog_product_registry SET revision=revision+1 WHERE service_id=?').run(product.service_id);
+ assert.equal((await policyCall(policy)).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM service_policies WHERE service_id=?').get(product.service_id).n,0);
  assert.equal((await policyCall(policy)).status,200);
  const promoted=(await memberCatalog(DB,false,false,new Map(),true)).find(s=>s.id===product.service_id);
  assert.equal(promoted.base_unit_amount,16000);assert.equal(promoted.unit_amount,16000);assert.equal(promoted.policy.warranty_days,7);assert.equal(promoted.unit_cost,undefined);
@@ -50,10 +54,17 @@ test('registry integration remains local, Owner only and checkout is atomic with
  const snapshot=sql.prepare('SELECT unit_cost,warranty_days,promo_percent FROM order_policy_snapshots WHERE order_id=?').get(discountOrder.id);
  assert.deepEqual({...snapshot},{unit_cost:7000,warranty_days:7,promo_percent:20});
  const historical=sql.prepare('SELECT promo_percent FROM order_policy_snapshots WHERE order_id=?').get(receipt.orders[0].id);assert.equal(historical.promo_percent,0);
+ // Expiry is evaluated by the server and does not retroactively modify invoices.
+ sql.prepare('UPDATE service_policies SET promo_end=? WHERE service_id=?').run(now-1,product.service_id);
+ assert.equal((await discounted('custom-expired-fixture',12800)).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,2);
+ assert.equal(sql.prepare('SELECT amount FROM order_finance WHERE order_id=?').get(discountOrder.id).amount,26100);
+ const expired=(await memberCatalog(DB,false,false,new Map(),true)).find(s=>s.id===product.service_id);
+ assert.equal(effectiveCatalogUnit(expired,2,now),16000);
  const api=(p,b)=>customerApi({p,m:'POST',user:buyer,env,readBody:async()=>b});
  assert.equal((await api('/api/customer/saved',{service_id:product.service_id,saved:true})).status,200);
  assert.equal((await api('/api/customer/cart',{action:'save',revision:null,items})).status,200);
- assert.equal((await mutate('archive',{service_id:product.service_id,expected_revision:3})).status,200);
+ assert.equal((await mutate('archive',{service_id:product.service_id,expected_revision:4})).status,200);
  assert.equal((await registryServices(DB)).length,0);assert.equal((await checkout('product-fixture-002',16000)).status,400);assert.equal((await policyCall(policy)).status,400);
  const replay=await checkout(key,16000);assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].invoice_amount,16500);assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,2);
  assert.equal((await api('/api/customer/saved',{service_id:product.service_id,saved:false})).status,200);
