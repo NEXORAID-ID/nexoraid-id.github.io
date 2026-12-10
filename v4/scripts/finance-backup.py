@@ -334,6 +334,8 @@ def main():
         phase = "Check live maintenance and capture source snapshot"
         progress(phase)
         verify_live_freeze()
+        baseline_sql=[run(["git","show",candidate+":v4/migrations/"+name]).decode("utf-8") for name in applied]
+        restore.verify_schema_query(query,baseline_sql)
         before=source_snapshot()
         with tempfile.TemporaryDirectory(prefix="nexoraid-finance-") as work:
             work=pathlib.Path(work)
@@ -379,7 +381,7 @@ def main():
             phase = "Decrypt downloaded backup and rehearse isolated migration"
             progress(phase)
             recovered=run(["age","-d","-i",str(identity),str(target)])
-            restore.verify(recovered.decode("utf-8"),before,migrations=None if args.backup_only else migration_sql)
+            restore.verify(recovered.decode("utf-8"),before,migrations=None if args.backup_only else migration_sql,baseline_migrations=baseline_sql)
             phase = "Reconcile source after restore"
             progress(phase)
             if source_snapshot()!=before:
@@ -397,7 +399,7 @@ def main():
                       "verified_at":datetime.now(timezone.utc).isoformat(),
                       "external_encrypted_copy":True,"isolated_restore_verified":True,
                       "independent_totals_matched":True,"attachment_checksums_matched":True,
-                      "isolated_upgrade_rehearsed":True,"rehearsal_candidate_sha":candidate}
+                      "isolated_upgrade_rehearsed":True,"schema_contract_verified":True,"rehearsal_candidate_sha":candidate}
             if args.backup_only:
                 evidence.pop("migration_digest")
                 evidence.pop("rehearsal_candidate_sha")

@@ -5,6 +5,7 @@ import { CONFIG, services } from '../services-data.js';
 import { HOME_FEATURED_IDS, escapeHTML, priceCSV, productImageHTML } from '../catalog.js';
 import {validateProductImages} from './product-images.mjs';
 import {responsiveHero} from './responsive-hero.mjs';
+import {htmlReferences,cssReferences} from './asset-references.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist');
@@ -66,7 +67,8 @@ for (const page of pages) {
   }
   // Place the static fallback CSP before any scripts/styles it is intended to govern.
   const metaCsp=content.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/i)?.[0];
-  if(metaCsp)content=content.replace(metaCsp,'').replace(/<meta charset="utf-8">/i,m=>m+metaCsp);
+  if(metaCsp)content=content.replace(metaCsp,metaCsp.replace("img-src 'self' data:;","img-src 'self' data: https://nexoraid-v4.nexoraid.workers.dev/api/catalog/images/;"));
+  if(metaCsp){const updated=content.match(/<meta http-equiv="Content-Security-Policy"[^>]*>/i)[0];content=content.replace(updated,'').replace(/<meta charset="utf-8">/i,m=>m+updated);}
   if(page !== '404.html') content = content.replace('</head>', '<meta name="nexoraid-build" content="static"></head>');
   const monitorTag='<script src="'+(page==='404.html'?escapeHTML(basePath):'')+'frontend-monitor.js"></script>';
   content=/<script\b/i.test(content)?content.replace(/<script\b/i,m=>monitorTag+m):content.replace('</head>',monitorTag+'</head>');
@@ -102,9 +104,9 @@ if (siteURL) {
 
 // Verify references against the artifact, including GitHub Pages subpath-safe links.
 let references = 0;
-for (const page of [...pages.filter(p => p !== '404.html'),'login.html',...servicePages]) {
+for (const page of [...pages.filter(p => p !== '404.html'),'login.html',...servicePages,'styles.css','premium.css','portal.css','login-status.css']) {
   const content = await readFile(path.join(output, page), 'utf8');
-  for (const [, value] of content.matchAll(/(?:href|src)="([^"]+)"/g)) {
+  for (const value of page.endsWith('.css')?cssReferences(content):htmlReferences(content)) {
     if (/^(?:https?:|#|data:)/.test(value)) continue;
     // A phone URI is an external device action, not a local asset.
     if (/^tel:/.test(value)) {

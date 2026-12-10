@@ -23,7 +23,7 @@ export function pendingFinancialMigrations(files,applied){
 // Only fixed, non-secret diagnostics may be emitted by the CLI.
 class EvidenceGateError extends Error {}
 const evidenceFailure=message=>{throw new EvidenceGateError(message);};
-export function verifyEvidence(evidence,{databaseId,pending,digest,now=Date.now()}){
+export function verifyEvidence(evidence,{databaseId,pending,digest,candidateSha,now=Date.now()}){
  if(!pending.length)return;
  if(!evidence||typeof evidence!=='object'||Array.isArray(evidence))evidenceFailure('Owner-approved encrypted backup and restore evidence required: missing or invalid JSON.');
  if(evidence.database_id!==databaseId)evidenceFailure('Backup evidence is for a different database binding.');
@@ -36,6 +36,7 @@ export function verifyEvidence(evidence,{databaseId,pending,digest,now=Date.now(
  if(evidence.attachment_checksums_matched!==true)evidenceFailure('Attachment checksum reconciliation is not attested.');
  if(evidence.isolated_upgrade_rehearsed!==true)evidenceFailure('Isolated schema upgrade rehearsal is not attested.');
  if(!(/^[a-f0-9]{40}$/).test(evidence.rehearsal_candidate_sha||''))evidenceFailure('Rehearsal candidate commit is missing or invalid.');
+ if(candidateSha!==undefined&&(!/^[a-f0-9]{40}$/.test(candidateSha)||evidence.rehearsal_candidate_sha!==candidateSha||evidence.schema_contract_verified!==true))evidenceFailure('Exact rehearsal commit and schema contract verification required.');
  const time=Date.parse(evidence.verified_at);
  if(!Number.isFinite(time)||time>now||now-time>24*60*60*1000)
   evidenceFailure('Backup restore evidence must be recent (24 hours)');
@@ -77,7 +78,8 @@ async function main(){
  console.log('Pending financial migrations: '+pending.join(', '));
  console.log('Migration digest: '+digest);
  let evidence=null;try{evidence=JSON.parse(process.env.NEXORAID_FINANCE_BACKUP_EVIDENCE||'null');}catch{}
- verifyEvidence(evidence,{databaseId,pending,digest});
+ const candidateSha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+ verifyEvidence(evidence,{databaseId,pending,digest,candidateSha});
  await requireMigrationFreeze(config);
  console.log('Owner backup/restore attestation accepted for exact pending migrations. Independent restore remains owner responsibility.');
 }

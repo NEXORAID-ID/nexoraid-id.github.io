@@ -66,3 +66,5 @@ test('backup diagnostics distinguish mismatches without echoing supplied private
  assert.throws(()=>check(null),/missing or invalid JSON/);
  assert.throws(()=>check([]),/missing or invalid JSON/);
 });
+
+test('production migration evidence must bind exact reviewed SHA and independently verified schema',()=>{const options={databaseId,pending,digest,now,candidateSha:evidence.rehearsal_candidate_sha};assert.throws(()=>verifyEvidence(evidence,options),/schema contract/);assert.throws(()=>verifyEvidence({...evidence,schema_contract_verified:true,rehearsal_candidate_sha:'e'.repeat(40)},options),/Exact rehearsal commit/);assert.doesNotThrow(()=>verifyEvidence({...evidence,schema_contract_verified:true},options));});

@@ -6,6 +6,7 @@ Usage: age -d -i /secure/identity backup.sql.age | python3 v4/scripts/restore-ch
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import pathlib
 import sqlite3
@@ -187,7 +188,33 @@ def snapshot(db):
             result["catalog_record_digests"] = catalog_record_digests(local_query, existing, result["counts"])
     return result
 
-def verify(sql, expected=None, migrations=None):
+def verify_schema_query(query, migration_sql):
+    """Compare live/restored application objects against an independent exact SQL replay."""
+    if not isinstance(migration_sql, list) or not migration_sql:
+        raise ValueError("Exact schema replay SQL required")
+    spec = importlib.util.spec_from_file_location("schema_guard", pathlib.Path(__file__).with_name("schema-guard.py"))
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        for migration in migration_sql:
+            db.executescript(migration)
+        guard.verify_expected(query, db)
+    finally:
+        db.close()
+
+def verify_schema_db(db, migration_sql):
+    def query(sql):
+        cursor=db.cursor()
+        cursor.row_factory=sqlite3.Row
+        try:
+            return [dict(row) for row in cursor.execute(sql)]
+        finally:
+            cursor.close()
+    verify_schema_query(query, migration_sql)
+
+def verify(sql, expected=None, migrations=None, baseline_migrations=None):
     with tempfile.TemporaryDirectory(prefix="nexoraid-restore-") as tmp:
         db = sqlite3.connect(pathlib.Path(tmp) / "restore.sqlite")
         try:
@@ -200,6 +227,8 @@ def verify(sql, expected=None, migrations=None):
                 raise ValueError("Integrity check failed")
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("Foreign-key check failed")
+            if baseline_migrations is not None:
+                verify_schema_db(db, baseline_migrations)
             summary = snapshot(db)
             if expected is not None and summary != expected:
                 raise ValueError("Source snapshot mismatch")
@@ -221,6 +250,8 @@ def verify(sql, expected=None, migrations=None):
                     raise ValueError("Upgraded integrity check failed")
                 if db.execute("PRAGMA foreign_key_check").fetchone():
                     raise ValueError("Upgraded foreign-key check failed")
+                if baseline_migrations is not None:
+                    verify_schema_db(db, baseline_migrations + migrations)
                 upgraded = snapshot(db)
                 if upgraded["attachments"] != summary["attachments"]:
                     raise ValueError("Upgrade changed attachments")
