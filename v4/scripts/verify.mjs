@@ -8,7 +8,7 @@ const origin=requireProductionOrigin(process.env.PUBLIC_ORIGIN);
 const config=JSON.parse(await readFile('v4/.generated/wrangler.json','utf8'));
 const expectedMaintenance=requireExplicitMaintenance(config.vars?.MAINTENANCE_MODE);
 requirePublicLaunchPolicies(config.vars);
-const report={http_status:200,match:false,public_ready:false,expected_schema:null,health:null,catalog:null,oauth_entry:null};
+const report={http_status:200,match:false,public_ready:false,expected_schema:null,migration_inventory_verified:false,health:null,catalog:null,oauth_entry:null};
 async function check(path,validate,expected=200,headers={}){
  let last;
  for(let i=0;i<6;i++){
@@ -24,6 +24,7 @@ const expected=process.env.RELEASE_SHA||process.env.GITHUB_SHA;
 execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py','--verify-live'],{stdio:'inherit',timeout:120000});
 const appliedCount=await verifyProductionMigrations();
 report.expected_schema=appliedCount;
+report.migration_inventory_verified=true;
 console.log('Exact production migration inventory verified: '+appliedCount+' migrations');
 await check('/api/health',async r=>{
  const health=await r.json();
@@ -81,4 +82,4 @@ console.log('Current bridge credential isolation: '+JSON.stringify(bridgeIsolati
 // authenticated bridge checks have passed. This is not live transaction UAT.
 const verified=expectedMaintenance?diagnosticProbeReady(report):publicLaunchReady(report);
 if(!verified)throw Error('Final deployment readiness contract failed');
-console.log('Final deployment verification: '+JSON.stringify({maintenance:expectedMaintenance,public_launch_verified:!expectedMaintenance,maintenance_diagnostic_verified:expectedMaintenance,actual_transaction_uat_verified:false,catalog_contract_verified:report.catalog.contract_ok,oauth_entry_verified:report.oauth_entry.ok}));
+console.log('Final deployment verification: '+JSON.stringify({maintenance:expectedMaintenance,public_launch_verified:!expectedMaintenance,maintenance_diagnostic_verified:expectedMaintenance,actual_transaction_uat_verified:false,migration_inventory_verified:report.migration_inventory_verified,catalog_contract_verified:report.catalog.contract_ok,oauth_entry_verified:report.oauth_entry.ok}));

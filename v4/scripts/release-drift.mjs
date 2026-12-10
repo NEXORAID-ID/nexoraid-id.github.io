@@ -33,6 +33,8 @@ try{
 }catch{report.oauth_entry={error:'PUBLIC_OAUTH_PROBE_FAILED'};}
 const diagnosticOnly=process.env.PR_DIAGNOSTIC_ONLY==='true'&&process.env.GITHUB_EVENT_NAME==='pull_request';
 report.mode=diagnosticOnly?'pr_observation_only':'strict_public_release';
+// Public probes do not have D1 credentials and cannot certify the applied migration inventory.
+report.migration_inventory_reason='INDEPENDENT_D1_VERIFICATION_REQUIRED';
 report.public_launch_verified=publicLaunchReady(report)&&!diagnosticOnly;
 report.diagnostic_probe_ok=diagnosticProbeReady(report);
 console.log(JSON.stringify(report,null,2));
