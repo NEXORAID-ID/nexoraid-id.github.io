@@ -35,9 +35,16 @@ export async function mutateProduct(db,user,action,input,stamp){
  const [result]=await db.batch([statement,db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,'catalog:product:'+action,id,stamp)]);
  return result.meta.changes===1?res(200,{ok:true,service_id:id,revision:action==='create'?1:input.expected_revision+1}):res(409,{error:'SKU sudah digunakan, status atau revisi telah berubah.'});
 }
-export async function ownerProducts(db,user){
+export async function ownerProducts(db,user,after=''){
  if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
- return res(200,{items:(await db.prepare('SELECT service_id,name,category,description,kind,unit_amount,state,revision,created_at,updated_at FROM catalog_product_registry ORDER BY updated_at DESC,service_id LIMIT 100').all()).results});
+ if(after!==''&&!validId(after))return res(400,{error:'Cursor produk tidak valid.'});
+ const rows=(await db.prepare('SELECT service_id,name,category,description,kind,unit_amount,state,revision,created_at,updated_at FROM catalog_product_registry WHERE service_id>? ORDER BY service_id LIMIT 101').bind(after).all()).results;
+ return res(200,{items:rows.slice(0,100),next:rows.length>100?rows[99].service_id:null});
+}
+export async function registryProductExists(db,id,states=['active']){
+ if(!validId(id)||!Array.isArray(states)||!states.length||states.some(s=>!['active','draft','archived'].includes(s)))return false;
+ const row=await db.prepare('SELECT state FROM catalog_product_registry WHERE service_id=?').bind(id).first();
+ return states.includes(row?.state);
 }
 
 export const registryEnabled=env=>(env?.PUBLIC_ORIGIN==='https://staging.invalid'&&env?.CATALOG_PRODUCT_REGISTRY_CANDIDATE_ENABLED==='true')||(env?.PUBLIC_ORIGIN==='https://nexoraid-v4.nexoraid.workers.dev'&&env?.OWNER_CATALOG_RELEASE_ENABLED==='true');
@@ -52,7 +59,7 @@ export async function registryServices(db){
 export async function registryProductApi({db,user,m,readBody,r,stamp}){
  if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
  if(!await registryReady(db))return res(503,{error:'Registry produk belum siap.'});
- if(m==='GET')return ownerProducts(db,user);
+ if(m==='GET')return ownerProducts(db,user,r?.url?new URL(r.url).searchParams.get('after')??'':'');
  if(m!=='POST')return res(405,{error:'Metode tidak diizinkan.'});
  const b=await readBody(r);if(!b||Object.keys(b).some(k=>!['action','product'].includes(k)))return res(400,{error:'Permintaan tidak valid.'});
  if(b.action==='publish'||b.action==='edit'){

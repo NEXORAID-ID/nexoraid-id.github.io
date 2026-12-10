@@ -236,7 +236,7 @@ async function handle(r,env){
   if(!((p==='/api/workspace/presence'&&['GET','POST'].includes(m))||(m==='GET'&&p==='/api/workspace/payouts')||(p==='/api/orders'&&['GET','POST'].includes(m))||(m==='GET'&&/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p))||(m==='POST'&&/^\/api\/orders\/[a-f0-9-]{36}\/(claim|status|evidence|done)$/.test(p))||botOwnerOrderAction||botPaymentProof||(['GET','POST'].includes(m)&&/^\/api\/orders\/[a-f0-9-]{36}\/ticket$/.test(p))))return err('Endpoint bot tidak diizinkan.',404);
   // In maintenance, authenticated bot mutations must stop before any actor provisioning.
   // Existing actors can still read orders; unknown actors cannot create a row via GET.
-  if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
+  if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)){const response=err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);response.headers.set('x-nexo-maintenance-fence','1');return response;}
   // Finance status is strictly read-only: even an unknown actor must not create a user.
   const financeRead=m==='GET'&&(p==='/api/workspace/payouts'||/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p));
   if(env.MAINTENANCE_MODE!=='true'&&!financeRead)await env.DB.prepare("INSERT INTO users(id,display_name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=?) ON CONFLICT(id) DO NOTHING").bind(actor,'Discord '+actor,now(),actor).run();
@@ -310,7 +310,7 @@ async function handle(r,env){
   }
   return redirect('/',[cookie('nexo_state','',0),cookie('nexo_pkce','',0),cookie('nexo_session',s,age)]);
  }
- if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)&&!['/api/auth/logout','/api/auth/logout-all'].includes(p))return err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);
+ if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)&&!['/api/auth/logout','/api/auth/logout-all'].includes(p)){const response=err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);response.headers.set('x-nexo-maintenance-fence','1');return response;}
  // Logout remains possible after expiration or revocation, with the origin check above.
  if(!bot&&p==='/api/auth/logout'&&m==='POST'){
   const token=getCookie(r,'nexo_session');

@@ -1,5 +1,5 @@
 import {services} from '../services-data.js';
-import {registryEnabled,registryServices} from './candidates/catalog-product-registry.mjs';
+import {registryEnabled,registryProductExists} from './candidates/catalog-product-registry.mjs';
 import {catalogParentId} from '../catalog.js';
 import {boundedImage,imageMime} from './collaboration.mjs';
 const idRe=/^[a-z0-9-]{1,100}$/;
@@ -17,7 +17,7 @@ export async function catalogImageRevisions(db){
 export async function publicCatalogImage({db,env,r,id,revision}){
  if(!catalogImagesEnabled(env))return err('Gambar tidak tersedia.',404);
  if(!db||!await catalogImagesReady(db))return err('Penyimpanan gambar belum siap.',503);
- const service=idRe.test(id)&&(services.find(s=>s.id===id)||(registryEnabled(env)?(await registryServices(db)).find(s=>s.id===id):null));
+ const service=idRe.test(id)&&(services.find(s=>s.id===id)||(registryEnabled(env)?(await registryProductExists(db,id)?{id,registry_product:true}:null):null));
  if(!service||!revisionRe.test(revision||''))return err('Gambar tidak tersedia.',404);
  const parent=catalogParentId(service);
  const registryGuard=service.registry_product?" AND EXISTS(SELECT 1 FROM catalog_product_registry p WHERE p.service_id=i.service_id AND p.state='active')":"";
@@ -29,7 +29,7 @@ export async function publicCatalogImage({db,env,r,id,revision}){
 export async function ownerCatalogImage({db,env,user,r,id,remove=false,time=Math.floor(Date.now()/1000)}){
  if(user?.role!=='owner')return err('Khusus Owner.',403);
  if(!catalogImagesEnabled(env)||!await catalogImagesReady(db))return err('Pengelolaan gambar belum diaktifkan.',503);
- if(!idRe.test(id)||!services.some(s=>s.id===id)&&!(registryEnabled(env)&&(await registryServices(db)).some(s=>s.id===id)))return err('Layanan tidak valid.',404);
+ if(!idRe.test(id)||!services.some(s=>s.id===id)&&!(registryEnabled(env)&&await registryProductExists(db,id,remove?['active','draft','archived']:['active','draft'])))return err('Layanan tidak valid.',404);
  const expected=r.headers.get('x-catalog-image-revision');
  if(expected!=='none'&&!revisionRe.test(expected||''))return err('Revisi gambar tidak valid.',400);
  if(r.headers.get('x-catalog-image-approved')!=='yes')return err('Konfirmasi publikasi atau penghapusan wajib.',400);

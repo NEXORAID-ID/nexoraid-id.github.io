@@ -1,6 +1,6 @@
 // Optional, best-effort Discord alerts. Never forward raw log or request data.
 function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}={}){
- const seen=new Map(); let windowStart=0,count=0,blockedUntil=0;
+ const seen=new Map(),inFlight=new Set(); let windowStart=0,count=0,blockedUntil=0;
  const allowed=new Set(['website','api','oauth','checkout','payments','dashboard','tickets','finance','sync','database','security','catalog','bot','discord','music','ai','startup','shutdown','assignment','interaction','frontend_js','frontend_promise','frontend_script','general']);
  return async function report(url,{source,level='ERROR',category='general',status,method,requestId}={}){
   if(typeof url!=='string'||!/^https:\/\/discord\.com\/api\/(?:v\d+\/)?webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/.test(url))return false;
@@ -10,9 +10,8 @@ function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}
   if(now-windowStart>=60000){windowStart=now;count=0;}
   const safeStatus=Number.isInteger(status)&&status>=500&&status<=599?status:0;
  const key=[source,level,category,safeStatus].join(':');
-  if(count>=8||(seen.has(key)&&now-seen.get(key)<60000))return false;
-  if(seen.size>=128)seen.delete(seen.keys().next().value);
-  seen.set(key,now);count++;
+  if(count>=8||inFlight.has(key)||(seen.has(key)&&now-seen.get(key)<60000))return false;
+  inFlight.add(key);count++;
   const fields=[{name:'Source',value:source,inline:true},{name:'Category',value:category,inline:true},{name:'Severity',value:level,inline:true}];
   if(Number.isInteger(status)&&status>=500&&status<=599)fields.push({name:'HTTP',value:String(status),inline:true});
   if(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(method))fields.push({name:'Method',value:method,inline:true});
@@ -20,8 +19,8 @@ function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}
   try{
    const response=await fetcher(url,{method:'POST',redirect:'error',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(2500),body:JSON.stringify({username:'NEXORAID '+source+' Monitor',allowed_mentions:{parse:[]},embeds:[{title:'NEXORAID '+source+' | '+level,color:level==='WARN'?0xf59e0b:0xdc2626,fields,timestamp:new Date(now).toISOString(),footer:{text:'See private runtime logs for details'}}]})});
    if(response.status===429){const delay=Number(response.headers?.get('retry-after'));blockedUntil=now+Math.max(60000,Number.isFinite(delay)?delay*1000:0);}
-   return response.ok===true;
-  }catch{return false;}
+   if(response.ok===true){if(seen.size>=128)seen.delete(seen.keys().next().value);seen.set(key,clock());return true;}return false;
+  }catch{return false;}finally{inFlight.delete(key);}
  };
 }
 
@@ -42,7 +41,7 @@ const providerFailures=new Set(['invalid_client','provider_error','token_transpo
 export function classifyWebError(request,response,maintenance=false){
  const path=new URL(request.url).pathname;
  if(response.status>=500){
-  if(maintenance&&response.status===503&&(/^\/api\/auth\/(?:login|callback)$/.test(path)||(!['GET','HEAD'].includes(request.method)&&path.startsWith('/api/'))))return null;
+  if(maintenance&&response.status===503&&(/^\/api\/auth\/(?:login|callback)$/.test(path)||response.headers.get('x-nexo-maintenance-fence')==='1'))return null;
   return {source:'WEB',category:categoryFor(path),status:response.status,method:request.method,requestId:response.headers.get('x-request-id')};
  }
  if(path==='/api/auth/callback'&&response.status===303){

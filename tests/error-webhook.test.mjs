@@ -70,3 +70,15 @@ test('browser telemetry is once per category, no error message, URL, body or cre
  assert.equal(calls.length,3);assert.deepEqual(calls.map(x=>x[0]),['/api/diagnostics/frontend-js','/api/diagnostics/frontend-promise','/api/diagnostics/frontend-script']);assert.ok(calls.every(x=>!Object.hasOwn(x[1],'body')&&x[1].credentials==='omit'&&x[1].referrerPolicy==='no-referrer'));
  assert.ok(!JSON.stringify(calls).includes('private'));assert.ok(!JSON.stringify(calls).includes('secret'));
 });
+
+
+test('failed webhook attempt releases deduplication reservation without removing rate limit',async()=>{
+ let calls=0;const send=createReporter({clock:()=>100000,fetcher:async()=>({ok:++calls>1,status:calls===1?500:204})});
+ const url='https://discord.com/api/webhooks/123456789012345678/fixture',data={source:'WEB',category:'api'};
+ assert.equal(await send(url,data),false);assert.equal(await send(url,data),true);assert.equal(await send(url,data),false);assert.equal(calls,2);
+});
+test('maintenance suppresses only explicit write fences, not unrelated backend 503',()=>{
+ const request=new Request('https://example.test/api/orders',{method:'POST'});
+ assert.equal(classifyWebError(request,new Response(null,{status:503}),true).status,503);
+ assert.equal(classifyWebError(request,new Response(null,{status:503,headers:{'x-nexo-maintenance-fence':'1'}}),true),null);
+});

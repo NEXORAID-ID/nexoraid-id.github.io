@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';import {mutateProduct,ownerProducts,validateProduct} from '../v4/candidates/catalog-product-registry.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';import {mutateProduct,ownerProducts,validateProduct,registryProductExists} from '../v4/candidates/catalog-product-registry.mjs';
 const owner={id:'owner',role:'owner'},customer={id:'customer',role:'customer'},product={service_id:'custom-fixture-sku',name:'Produk fixture',category:'software',description:'Pengujian lokal',kind:'other',unit_amount:15000};
 test('candidate product lifecycle is owner-only, versioned, archive-safe and atomic',async()=>{const sql=new DatabaseSync(':memory:');try{
  sql.exec('PRAGMA foreign_keys=ON');const dir=new URL('../v4/migrations/',import.meta.url);for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29).sort())sql.exec(readFileSync(new URL(n,dir),'utf8'));sql.exec(readFileSync(new URL('../v4/candidates/catalog-product-registry.sql',import.meta.url),'utf8'));
@@ -24,3 +24,21 @@ test('candidate product lifecycle is owner-only, versioned, archive-safe and ato
  assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{sql.close();}});
 test('custom SKU and price validation prevent collisions and changed business type',()=>{for(const bad of [{...product,service_id:'optiwindows'},{...product,kind:'joki'},{...product,unit_amount:0},{...product,unit_amount:Infinity},{...product,category:'seller'},{...product,service_id:'custom-../../bad'}])assert.equal(validateProduct(bad),null);assert.equal(validateProduct({...product,unit_amount:null}).unit_amount,null);assert.ok(validateProduct({...product,service_id:'gta-custom-boost',category:'gaming',kind:'joki'}));});
+
+
+test('registry pagination covers more than 100 products and image lookup is scoped to exact SKU/state',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE catalog_product_registry(service_id TEXT PRIMARY KEY,name TEXT,category TEXT,description TEXT,kind TEXT,unit_amount INTEGER,state TEXT,revision INTEGER,created_at INTEGER,updated_at INTEGER)");
+ const insert=sql.prepare("INSERT INTO catalog_product_registry VALUES(?,'fixture','software','test','other',10000,?,1,1,1)");
+ for(let i=0;i<205;i++)insert.run('custom-fixture-'+String(i).padStart(3,'0'),i===1?'draft':i===2?'archived':'active');
+ const db={prepare(q){return {bind(...args){return {async all(){return {results:sql.prepare(q).all(...args)}},async first(){return sql.prepare(q).get(...args)}}}}}};
+ let after='',ids=[];do{const {body}=await ownerProducts(db,owner,after);ids.push(...body.items.map(x=>x.service_id));after=body.next;}while(after);
+ assert.equal(ids.length,205);assert.equal(new Set(ids).size,205);
+ assert.equal((await ownerProducts(db,owner,'bad cursor')).status,400);
+ assert.equal(await registryProductExists(db,'custom-fixture-000'),true);
+ assert.equal(await registryProductExists(db,'custom-fixture-001'),false);
+ assert.equal(await registryProductExists(db,'custom-fixture-001',['draft']),true);
+ assert.equal(await registryProductExists(db,'custom-fixture-002',['active','draft']),false);
+ assert.equal(await registryProductExists(db,'custom-fixture-002',['archived']),true);
+ }finally{sql.close();}
+});
