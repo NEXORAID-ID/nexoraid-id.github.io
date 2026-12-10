@@ -68,3 +68,6 @@ test('numbered SQLite migration assigns Mabar supplement only to worker, exclude
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{db.close();}
 });
+
+import {mabarPriceValid} from '../v4/business.mjs';
+test('Mabar configuration rejects discounts that consume mandatory bonus',()=>{for(const n of [10,20,30,40,50,80,100,120,150]){const id='gta-heist-mabar-'+n,bonus=n/10*5000;assert.equal(mabarPriceValid(id,bonus,0),false);assert.equal(mabarPriceValid(id,bonus+1,0),true);assert.equal(mabarPriceValid(id,bonus*2,50),false);assert.equal(mabarPriceValid(id,bonus*2+2,50),true);}assert.equal(mabarPriceValid('gta-heist-mabar-5',1,90),true);assert.equal(mabarPriceValid('optiwindows',null,0),true);});

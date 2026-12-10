@@ -5,7 +5,7 @@ import {services} from '../services-data.js';
 import {registryEnabled,registryReady,registryServices,registryProductApi} from './candidates/catalog-product-registry.mjs';
 import {sellerRatesEnabled,sellerRatesReady,ownerSellerRates,validateSellerRate,sellerRateStatement} from './seller-rates.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,ownerCatalogImage} from './catalog-product-images.mjs';
-import {mabarPolicyReady} from './candidates/mabar-worker-bonus.mjs';
+import {mabarPolicyReady,mabarWorkerBonus} from './candidates/mabar-worker-bonus.mjs';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
 import {inventoryEnabled,inventoryReady,inventoryAvailability,ownerInventory,validateInventoryInput,inventoryUpdateStatement,inventorySkuIds} from './catalog-inventory.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -14,6 +14,7 @@ const str=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.trim().lengt
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 const err=(error,status=400)=>json({error},status);
 const now=()=>Math.floor(Date.now()/1000);
+export function mabarPriceValid(id,unit,percent=0){return !/^gta-heist-mabar-(?:1|5|10|20|30|40|50|80|100|120|150)$/.test(id)||Number.isSafeInteger(unit)&&unit>0&&Number.isSafeInteger(percent)&&percent>=0&&percent<=90&&Math.max(1,Math.floor(unit*(100-percent)/100))>mabarWorkerBonus(id,1);}
 // A simulated Seller ledger is never an approved basis for real distributions.
 // Inspect persisted schema as well as flags so disabling a flag cannot bypass it.
 export async function investorPaused(db){try{const x=await db.prepare("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='investor_paused_v33') AS paused").first();return x?.paused!==0;}catch{return true;}}
@@ -196,10 +197,12 @@ export async function business({p,m,url,user,env,readBody,r}){
   const b=validatePolicy(await readBody(r));if(!b)return err('Garansi, periode, minimum jumlah atau ketentuan promo tidak valid.');
   const s=services.find(s=>s.id===b.service_id),override=await db.prepare('SELECT amount FROM catalog_overrides WHERE service_id=?').bind(s.id).first();
   if(b.promo_percent>0&&(override?.amount??fixedPriceValue(s.price))===null)return err('Promo otomatis membutuhkan harga tetap.');
+  if(!mabarPriceValid(s.id,override?.amount??fixedPriceValue(s.price),b.promo_percent))return err('Harga setelah promo harus melebihi bonus wajib Penjoki Mabar.',409);
   return record(db,db.prepare('INSERT INTO service_policies(service_id,warranty_days,warranty_terms,promo_percent,promo_start,promo_end,promo_terms,promo_min_quantity,actor_id,updated_at,unit_cost) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(service_id) DO UPDATE SET warranty_days=excluded.warranty_days,warranty_terms=excluded.warranty_terms,promo_percent=excluded.promo_percent,promo_start=excluded.promo_start,promo_end=excluded.promo_end,promo_terms=excluded.promo_terms,promo_min_quantity=excluded.promo_min_quantity,actor_id=excluded.actor_id,updated_at=excluded.updated_at,unit_cost=CASE WHEN ?=1 THEN excluded.unit_cost ELSE service_policies.unit_cost END').bind(b.service_id,b.warranty_days,b.warranty_terms,b.promo_percent,b.promo_start,b.promo_end,b.promo_terms,b.promo_min_quantity,user.id,t,b.unit_cost??null,Number(Object.hasOwn(b,'unit_cost'))),user,'policy:update',b.service_id,t);
  }
  if(p==='/api/business/catalog'&&post){
   const b=await readBody(r),preserve=b?.preserve_promo===true;if(!b||!services.some(s=>s.id===b.service_id&&s.orderable!==false)||typeof b.enabled!=='boolean'||!(b.amount===null||integer(b.amount))||(preserve?Object.hasOwn(b,'promo_percent'):b.promo_percent!==0))return err('Harga, layanan atau promo tidak valid.');
+  if(/^gta-heist-mabar-(?:1|5|10|20|30|40|50|80|100|120|150)$/.test(b.service_id)){const s=services.find(s=>s.id===b.service_id),policy=await db.prepare('SELECT p.promo_percent AS scheduled_percent,o.promo_percent AS legacy_percent FROM (SELECT ? AS id) x LEFT JOIN service_policies p ON p.service_id=x.id LEFT JOIN catalog_overrides o ON o.service_id=x.id').bind(s.id).first();if(!mabarPriceValid(s.id,b.amount??fixedPriceValue(s.price),policy?.scheduled_percent??(preserve?policy?.legacy_percent??0:0)))return err('Harga setelah promo harus melebihi bonus wajib Penjoki Mabar.',409);}
   return record(db,db.prepare('INSERT INTO catalog_overrides VALUES(?,?,?,?,?,?) ON CONFLICT(service_id) DO UPDATE SET amount=excluded.amount,enabled=excluded.enabled,promo_percent=CASE WHEN ?=1 THEN catalog_overrides.promo_percent ELSE excluded.promo_percent END,actor_id=excluded.actor_id,updated_at=excluded.updated_at').bind(b.service_id,b.amount,Number(b.enabled),0,user.id,t,Number(preserve)),user,'catalog:update',b.service_id,t);
  }
  if(p==='/api/business/suppliers'&&get){
