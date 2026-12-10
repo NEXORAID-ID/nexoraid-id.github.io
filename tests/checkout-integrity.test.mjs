@@ -169,3 +169,28 @@ test('replay fails closed on a same-length mismatched persisted projection',asyn
   for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,1);
  }finally{f.db.close();}
 });
+
+
+test('WEB-246/247 candidate permits exact full refund before assignment only after schema rehearsal',async()=>{
+ const f=await fixture();try{
+ Object.assign(f.env,{DIRECT_CHECKOUT_ENABLED:'true',OWNER_DISCORD_ID:owner});
+ const created=await f.call('paid-requested-refund-fixture',{single:true});assert.equal(created.status,201);
+ const {order}=await created.json(),id=order.id,amount=order.invoice_amount;
+ assert.ok(amount>0);
+ f.db.prepare("INSERT INTO order_attachments VALUES(?,?,?,'payment','image/png',?,1)").run('attachment-fixture',id,customer,Buffer.alloc(16));
+ f.db.prepare("INSERT INTO payment_claims VALUES(?,?,?,?,2)").run(id,customer,'proof:'+'a'.repeat(64),amount);
+ f.db.prepare("INSERT INTO order_receipts VALUES(?,?,?,?,?,3)").run('receipt-fixture',id,amount,'bank-fixture-payment',owner);
+ assert.equal(f.db.prepare('SELECT state FROM order_finance WHERE order_id=?').get(id).state,'paid');
+ assert.equal(f.db.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'requested');
+ const refund=f.db.prepare('INSERT INTO order_refunds VALUES(?,?,?,?,?)');
+ assert.throws(()=>refund.run(id,amount,'bank-fixture-refund',owner,4),/refund_not_allowed/);
+ f.db.exec(await readFile(new URL('../v4/candidates/paid-requested-refund.sql',import.meta.url),'utf8'));
+ assert.throws(()=>refund.run(id,amount-1,'bank-fixture-refund',owner,4),/refund_not_allowed/);
+ refund.run(id,amount,'bank-fixture-refund',owner,4);
+ assert.equal(f.db.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'cancelled');
+ assert.throws(()=>refund.run(id,amount,'bank-fixture-refund-second',owner,5));
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM order_refunds WHERE order_id=?').get(id).n,1);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM all_order_settlements WHERE order_id=?').get(id).n,0);
+ assert.equal(f.db.prepare("SELECT COALESCE(SUM(delta),0) n FROM cash_movements WHERE reference IN ('bank-fixture-payment','bank-fixture-refund')").get().n,0);
+ }finally{f.db.close();}
+});

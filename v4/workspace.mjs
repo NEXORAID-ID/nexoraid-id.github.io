@@ -17,7 +17,7 @@ async function write(db,stmt,user,action,id,t){
   const [result]=await db.batch([stmt,db.prepare('INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1').bind(user.id,action,id,t)]);
   return result.meta.changes?json({ok:true,id}):err('Syarat belum terpenuhi atau data sudah berubah.',409);
  }catch(e){
-  if(/cash_reference_conflict|cash_period_closed|payout_approval_required|payout_not_pending|refund_commission_balance|insufficient_balance/.test(String(e.message)))return err('Referensi sudah digunakan, periode kas ditutup, atau status pencairan berubah. Periksa dan rekonsiliasi dahulu.',409);
+  if(/cash_reference_conflict|cash_period_closed|payout_approval_required|payout_not_pending|refund_commission_balance|insufficient_balance|refund_not_allowed|refund_duplicate_reference/.test(String(e.message)))return err('Referensi sudah digunakan, periode kas ditutup, atau status pencairan berubah. Periksa dan rekonsiliasi dahulu.',409);
   throw e;
  }
 }
@@ -191,7 +191,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  if(action==='refund'){
   if(!owner(user))return deny();const ref=str(b?.reference,4,80);
   if(!ref||!amount(b?.amount)||b.amount!==order.amount)return err('Refund penuh harus sesuai pembayaran dan referensi transfer.');
-  return write(db,db.prepare("INSERT INTO order_refunds(order_id,amount,reference,actor_id,created_at) SELECT o.id,f.amount,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE o.id=? AND o.status IN ('claimed','confirmed','processing') AND f.state='paid' AND f.amount=? AND NOT EXISTS(SELECT 1 FROM order_refunds WHERE order_id=o.id OR reference=?) AND NOT EXISTS(SELECT 1 FROM completed_refunds WHERE reference=?)").bind(ref,user.id,t,id,b.amount,ref,ref),user,'refund:record',id,t);
+  return write(db,db.prepare("INSERT INTO order_refunds(order_id,amount,reference,actor_id,created_at) SELECT o.id,f.amount,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE o.id=? AND (o.status IN ('claimed','confirmed','processing') OR (o.status='requested' AND o.assigned_to IS NULL AND EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='paid_requested_refund_v37') AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.action='invoice:direct_checkout'))) AND f.state='paid' AND f.amount=? AND NOT EXISTS(SELECT 1 FROM order_refunds WHERE order_id=o.id OR reference=?) AND NOT EXISTS(SELECT 1 FROM completed_refunds WHERE reference=?)").bind(ref,user.id,t,id,b.amount,ref,ref),user,'refund:record',id,t);
  }
  return null;
 }
