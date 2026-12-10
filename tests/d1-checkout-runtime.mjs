@@ -266,11 +266,11 @@ export default {async fetch(request,bindings){
   const begin=async()=>{
    const start=await authCall('/api/auth/login');
    if(start.status!==303)throw Error('OAuth entry failed');
-   const url=new URL(start.headers.get('location')),state=cookieValue(start,'nexo_state');
-   verifierExpected=cookieValue(start,'nexo_pkce');
+   const url=new URL(start.headers.get('location')),state=url.searchParams.get('state');
+   verifierExpected=cookieValue(start,'nexo_flow_'+state);
    const challenge=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifierExpected))))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
    if(url.origin!=='https://discord.com'||url.pathname!=='/oauth2/authorize'||url.searchParams.get('state')!==state||url.searchParams.get('code_challenge_method')!=='S256'||url.searchParams.get('code_challenge')!==challenge||url.searchParams.get('redirect_uri')!==origin+'/api/auth/callback'||url.searchParams.get('scope')!=='identify guilds.members.read')throw Error('OAuth PKCE/state/scope mismatch');
-   return {state,cookie:'nexo_state='+state+'; nexo_pkce='+verifierExpected};
+   return {state,cookie:'nexo_flow_'+state+'='+verifierExpected};
   };
   const invalid=await begin(),beforeProvider=providerCalls;
   const invalidResponse=await authCall('/api/auth/callback?code=fixture&state=wrong',invalid.cookie);

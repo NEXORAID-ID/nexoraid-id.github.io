@@ -153,7 +153,13 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
   return {user};
  }catch(e){return fail(stage.startsWith('token')?'token_transport':stage==='guild_member'?'membership_unavailable':'identity_transport',{exception:kind(e)});}
 }
-const loginFailure=(code)=>redirect('/portal.html?login_error='+encodeURIComponent(code),[cookie('nexo_state','',0),cookie('nexo_pkce','',0)]);
+const validOAuthState=x=>typeof x==='string'&&/^[a-f0-9-]{72}$/.test(x);
+const validVerifier=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{43}$/.test(x);
+const flowCookie=state=>'nexo_flow_'+state;
+const legacyOAuthCookies=['nexo_state','nexo_pkce'];
+function flowNames(r){return [...new Set((r.headers.get('Cookie')||'').split(';').map(s=>s.trim().split('=')[0]).filter(n=>/^nexo_flow_[a-f0-9-]{72}$/.test(n)))].slice(0,32);}
+function oauthCookies(r){return [...legacyOAuthCookies,...flowNames(r)];}
+const loginFailure=(code,names=legacyOAuthCookies)=>redirect('/portal.html?login_error='+encodeURIComponent(code),names.map(n=>cookie(n,'',0)));
 function oauthReady(env){return Boolean(env.PUBLIC_ORIGIN&&env.DISCORD_CLIENT_ID&&env.DISCORD_CLIENT_SECRET&&env.DB);}
 async function handle(r,env){
  const url=new URL(r.url),m=r.method;let p=url.pathname;
@@ -253,26 +259,31 @@ async function handle(r,env){
  // callback during maintenance; existing authenticated read sessions remain usable.
  if(env.MAINTENANCE_MODE==='true'&&m==='GET'&&(p==='/api/auth/login'||p==='/api/auth/callback')){
   const response=(r.headers.get('accept')||'').includes('text/html')?redirect('/login.html'):err('Sistem sedang dalam pemeliharaan. Login baru sementara dinonaktifkan.',503);
-  response.headers.append('set-cookie',cookie('nexo_state','',0));
-  response.headers.append('set-cookie',cookie('nexo_pkce','',0));
+  for(const name of oauthCookies(r))response.headers.append('set-cookie',cookie(name,'',0));
   return response;
  }
  if(p==='/api/auth/login'&&m==='GET'){
   if(!oauthReady(env))return err('Login belum dikonfigurasi.',503);
+  if(flowNames(r).length>=4){const response=err('Masih ada percobaan login aktif. Selesaikan salah satu atau coba lagi setelah 10 menit.',429);response.headers.set('retry-after','600');return response;}
   const state=random(),verifier=pkceVerifier(),challenge=await pkceChallenge(verifier);const q=new URLSearchParams({client_id:env.DISCORD_CLIENT_ID.trim(),response_type:'code',redirect_uri:env.PUBLIC_ORIGIN+'/api/auth/callback',scope:'identify guilds.members.read',state,prompt:'consent',code_challenge:challenge,code_challenge_method:'S256'});
-  return redirect('https://discord.com/oauth2/authorize?'+q,[cookie('nexo_state',state,600),cookie('nexo_pkce',verifier,600)]);
+  return redirect('https://discord.com/oauth2/authorize?'+q,[cookie(flowCookie(state),verifier,600)]);
  }
  if(p==='/api/auth/callback'&&m==='GET'){
   if(!oauthReady(env))return err('Login belum dikonfigurasi.',503);
   const code=url.searchParams.get('code'),state=url.searchParams.get('state');
-  if(!state||state!==getCookie(r,'nexo_state')||!/^[a-f0-9-]{72}$/.test(state))return loginFailure('invalid_state');
-  if(url.searchParams.get('error')==='access_denied')return loginFailure('access_denied');
-  if(!code||code.length>2048)return loginFailure('invalid_grant');
-  const verifier=getCookie(r,'nexo_pkce');if(!/^[a-zA-Z0-9_-]{43}$/.test(verifier))return loginFailure('invalid_state');
+  if(!validOAuthState(state)||url.searchParams.getAll('state').length!==1)return loginFailure('invalid_state');
+  const scoped=flowCookie(state),scopedValue=getCookie(r,scoped),legacy=state===getCookie(r,'nexo_state');
+  const names=scopedValue?[scoped]:legacy?legacyOAuthCookies:[scoped];
+  const fail=reason=>loginFailure(reason,names);
+  const verifier=scopedValue||(legacy?getCookie(r,'nexo_pkce'):'');
+  if(!validVerifier(verifier))return fail('invalid_state');
+  if(url.searchParams.getAll('code').length>1||url.searchParams.getAll('error').length>1||code&&url.searchParams.has('error'))return fail('invalid_grant');
+  if(url.searchParams.get('error')==='access_denied')return fail('access_denied');
+  if(!code||code.length>2048)return fail('invalid_grant');
   const result=await discordIdentity(env,code,env.DISCORD_OAUTH_FETCH||fetch,undefined,verifier,true);
-  if(result.error)return loginFailure(result.error);
+  if(result.error)return fail(result.error);
   const user=result.user;
-  if(await env.DB.prepare('SELECT 1 AS suspended FROM account_suspensions WHERE user_id=?').bind(user.id).first())return loginFailure('account_suspended');
+  if(await env.DB.prepare('SELECT 1 AS suspended FROM account_suspensions WHERE user_id=?').bind(user.id).first())return fail('account_suspended');
   const t=now();
   const isOwner=roleFor({...user,role:'customer'},env,result.membership)==='owner';
   const displayName=String(user.global_name||user.username||'Pelanggan').slice(0,100);
@@ -283,7 +294,7 @@ async function handle(r,env){
    const previous=await env.DB.prepare('SELECT '+teamRoleSql+' FROM users u WHERE u.id=?').bind(user.id).first();
    // Existing privileged grants must not become accessible on unverifiable membership.
    // A confirmed departure retains the existing worker downgrade transaction.
-   if(previous&&roleFor({...previous,id:user.id},env)!=='customer'&&!(previous.role==='worker'&&result.membership?.reason==='NOT_MEMBER'))return loginFailure('membership_unavailable');
+   if(previous&&roleFor({...previous,id:user.id},env)!=='customer'&&!(previous.role==='worker'&&result.membership?.reason==='NOT_MEMBER'))return fail('membership_unavailable');
   }
   // Long-lived worker cookies require both OAuth and the live bot lookup.
   // The hashed p1 token remains valid across browser restarts, but every
@@ -301,14 +312,14 @@ async function handle(r,env){
    env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(sessionHash,user.id,t+age),
    env.DB.prepare('INSERT INTO session_metadata VALUES(?,?,?,?)').bind(sessionHash,crypto.randomUUID(),(persistent?'Persisten: ':'')+deviceLabel(r.headers.get('user-agent')||''),t)
   ]);}catch(e){
-   if(String(e?.message).includes('account_suspended'))return loginFailure('account_suspended');
+   if(String(e?.message).includes('account_suspended'))return fail('account_suspended');
    if(!isOwner&&String(e?.message).includes('worker_has_active_orders')){
     await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();
-    return loginFailure('worker_role_review');
+    return fail('worker_role_review');
    }
    throw e;
   }
-  return redirect('/',[cookie('nexo_state','',0),cookie('nexo_pkce','',0),cookie('nexo_session',s,age)]);
+  return redirect('/',[...names.map(n=>cookie(n,'',0)),cookie('nexo_session',s,age)]);
  }
  if(env.MAINTENANCE_MODE==='true'&&!['GET','HEAD'].includes(m)&&!['/api/auth/logout','/api/auth/logout-all'].includes(p)){const response=err('Sistem sedang dalam pemeliharaan. Tidak ada perubahan yang disimpan.',503);response.headers.set('x-nexo-maintenance-fence','1');return response;}
  // Logout remains possible after expiration or revocation, with the origin check above.
@@ -316,7 +327,7 @@ async function handle(r,env){
   const token=getCookie(r,'nexo_session');
   if(validSessionToken(token))await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();
   const response=json({ok:true});
-  for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));
+  for(const name of ['nexo_session',...oauthCookies(r)])response.headers.append('set-cookie',cookie(name,'',0));
   return response;
  }
  const user=bot?botUser:await session(r,env);
@@ -336,7 +347,7 @@ async function handle(r,env){
   return json({membership:check.status===200?'joined':check.reason==='NOT_MEMBER'?'not_joined':'unavailable'});
  }
  if(p==='/api/me'&&m==='GET'){const sellerAccess=user.role==='management'&&sellerProgramEnabled(env)?Boolean(await sellerProgramStatus(env.DB,user,env,id=>guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch))):false;const earned=user.role==='owner'||user.worker_access?null:await env.DB.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first();return json({user:{...user,seller_access:sellerAccess,finance_access:user.role==='owner'||user.worker_access||Boolean(earned),...(sellerProgramEnabled(env)?{seller_program_enabled:true}:{}),...(sellerAttributionEnabled(env)?{seller_attribution_enabled:true}:{}),...(sellerCommissionReviewEnabled(env)?{seller_commission_review_enabled:true}:{}),...(sellerLedgerEnabled(env)?{seller_ledger_enabled:true}:{}),...(sellerTransferEnabled(env)?{seller_transfer_simulation_enabled:true}:{}),...(sellerManualPayoutEnabled(env)?{seller_manual_payout_enabled:true}:{})}});}
- if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session','nexo_state','nexo_pkce'])response.headers.append('set-cookie',cookie(name,'',0));return response;}
+ if(p==='/api/auth/logout-all'&&m==='POST'&&!bot){await env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(user.id).run();const response=json({ok:true});for(const name of ['nexo_session',...oauthCookies(r)])response.headers.append('set-cookie',cookie(name,'',0));return response;}
  if(m==='POST'&&!(p==='/api/team/role'&&user.role!=='owner')&&!await rateLimit(env.DB,user.id))return err('Terlalu banyak permintaan.',429);
  if(!bot&&p==='/api/team/seller-financial-reconciliation')return sellerReconciliation({p,m,url,user,env});
  if(!bot&&(p==='/api/seller/payout-receipts'||p==='/api/team/seller-payout-receipts'))return sellerManualPayout({p,m,url,user,env,readBody:body,r});
