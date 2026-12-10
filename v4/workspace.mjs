@@ -135,16 +135,22 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  const owns=order.customer_id===user.id,assigned=user.role==='worker'&&order.assigned_to===user.id;
  if(!owns&&!staff(user)&&!assigned)return err('Order tidak ditemukan.',404);
  if(action==='timeline'&&get){
-  const [events,receipt,review,refund,verified_receipts,receipt_refunds]=await Promise.all([
-   (async()=>(await db.prepare("SELECT action,created_at FROM audit_events WHERE target_id=? AND (action LIKE 'status:%' OR action IN ('order:create','claim','order:assign','order:auto_assign','order:handoff','invoice:quote','invoice:auto_quote','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','invoice:direct_checkout','payment:verified','work:evidence','order:customer_cancel','payment:claim','payment:claim_rejected','refund:record','refund:completed','refund:partial_cancel','refund:overpayment','ticket:link') OR action LIKE 'order:completed_by_ticket_delete:%' OR action LIKE 'order:done:discord:%') ORDER BY id DESC LIMIT 100").bind(id).all()).results)(),
+  const raw=url.searchParams.get('events_before'),before=raw===null?null:Number(raw);
+  if(url.searchParams.getAll('events_before').length>1||raw!==null&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(before)||before<1))return err('Cursor riwayat tidak valid.');
+  const readEvents=async()=>(await db.prepare("SELECT id,action,created_at FROM audit_events WHERE target_id=? AND (action LIKE 'status:%' OR action IN ('order:create','claim','order:assign','order:auto_assign','order:handoff','invoice:quote','invoice:auto_quote','invoice:quote_supplier_confirmed','invoice:quote_owner_confirmed','invoice:direct_checkout','payment:verified','work:evidence','order:customer_cancel','payment:claim','payment:claim_rejected','refund:record','refund:completed','refund:partial_cancel','refund:overpayment','ticket:link') OR action LIKE 'order:completed_by_ticket_delete:%' OR action LIKE 'order:done:discord:%') "+(before===null?'':' AND id<?')+" ORDER BY id DESC LIMIT 101").bind(id,...(before===null?[]:[before])).all()).results;
+  const page=rows=>({events:rows.slice(0,100),events_next:rows.length>100?rows[99].id:null});
+  if(before!==null)return json(page(await readEvents()));
+  const [events,receipt,review,refund,verified_receipts,receipt_refunds,rejected_receipts,proof_reused]=await Promise.all([
+   readEvents(),
    (async()=>owns||owner(user)?await db.prepare('SELECT amount,reference,submitted_at FROM payment_claims WHERE order_id=?').bind(id).first():null)(),
    (async()=>owns||staff(user)||assigned?await db.prepare('SELECT rating,note,created_at FROM order_reviews WHERE order_id=?').bind(id).first():null)(),
    (async()=>!owns&&!owner(user)?null:await db.prepare('SELECT SUM(amount) AS amount,MAX(created_at) AS created_at FROM (SELECT amount,created_at FROM order_refunds WHERE order_id=? UNION ALL SELECT amount,created_at FROM completed_refunds WHERE order_id=?) HAVING COUNT(*)>0').bind(id,id).first())(),
    (async()=>owns||owner(user)?(await db.prepare('SELECT amount,reference,created_at FROM order_receipts WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[])(),
-   (async()=>owns||owner(user)?(await db.prepare('SELECT kind,amount,reference,created_at FROM receipt_refunds WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[])()
+   (async()=>owns||owner(user)?(await db.prepare('SELECT kind,amount,reference,created_at FROM receipt_refunds WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[])(),
+   (async()=>owns||owner(user)?(await db.prepare('SELECT reason,created_at FROM rejected_payment_claims WHERE order_id=? ORDER BY created_at DESC,id DESC LIMIT 20').bind(id).all()).results:[])(),
+   (async()=>owner(user)?Boolean((await db.prepare("SELECT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=? AND c.reference LIKE 'proof:%' AND (EXISTS(SELECT 1 FROM payment_claims x WHERE x.order_id<>c.order_id AND x.reference=c.reference) OR EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id<>c.order_id AND a.action='payment:proof_consumed:'||c.reference))) AS reused").bind(id).first())?.reused):false)()
   ]);
-  const rejected_receipts=owns||owner(user)?(await db.prepare('SELECT reason,created_at FROM rejected_payment_claims WHERE order_id=? ORDER BY created_at DESC,id DESC LIMIT 20').bind(id).all()).results:[];
-  return json({events,receipt,review,refund,verified_receipts,receipt_refunds,rejected_receipts});
+  return json({...page(events),receipt,review,refund,verified_receipts,receipt_refunds,rejected_receipts,...(owner(user)?{proof_reused}: {})});
  }
  if(!post)return err('Metode tidak diizinkan.',405);
  const b=await readBody(r);

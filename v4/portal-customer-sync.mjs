@@ -53,11 +53,20 @@ return {renderCustomerTicket,pollCustomerTicket,pollBuyerOrders};
 }
 
 export const eventLabel=(a,statuses)=>({'order:create':'Pesanan dibuat','order:auto_assign':'Penjoki dipilih otomatis','claim':'Diambil penjoki','order:assign':'Penjoki ditugaskan','order:handoff':'Penugasan penjoki dialihkan','invoice:quote':'Tagihan ditetapkan','invoice:quote_supplier_confirmed':'Tagihan pre-order: pemasok dikonfirmasi Owner','invoice:quote_owner_confirmed':'Tagihan dikonfirmasi Owner','invoice:auto_quote':'Tagihan otomatis dari harga pesanan','payment:claim':'Pelanggan melaporkan pembayaran','payment:claim_rejected':'Laporan pembayaran ditolak','payment:verified':'Pembayaran diverifikasi','work:evidence':'Bukti pengerjaan dikirim','support:escalate':'Kasus bantuan dieskalasikan ke Owner','support:open':'Kasus bantuan dibuka','support:resolve':'Kasus bantuan ditangani','order:customer_cancel':'Dibatalkan pelanggan','refund:record':'Pengembalian dana dicatat','refund:completed':'Pengembalian dana setelah selesai','refund:partial_cancel':'Pengembalian pembayaran sebagian','refund:overpayment':'Pengembalian kelebihan pembayaran'})[a]||(a.startsWith('order:completed_by_ticket_delete:')||a.startsWith('order:done:discord:')?'Pesanan selesai':statuses[a.replace('status:','')]||a);
-export function buyerHistory(history,{node,pn,hn,money,wib,statuses}){
+export function timelineEvents(history,{node,pn,hn,wib,statuses,api,button,id}){
  const timeline=node('section','','timeline');timeline.append(hn('Riwayat pesanan & transaksi'));
+ const list=node('div');timeline.append(list);
+ const render=page=>{for(const e of page.events||[])list.append(pn(eventLabel(e.action,statuses)+' · '+wib(e.created_at*1000)));};
+ render(history);if(!history.events?.length)list.append(pn('Belum ada riwayat yang tercatat.','empty'));
+ const next=cursor=>{if(cursor&&api&&button&&id){const control=button(list,'Riwayat sebelumnya',async()=>{const page=await api('workspace/orders/'+id+'/timeline?events_before='+cursor);if(!list.isConnected)return;control.remove();render(page);next(page.events_next);});}};
+ next(history.events_next);
+ for(const x of history.rejected_receipts||[])timeline.append(pn('Alasan penolakan: '+x.reason+' · '+wib(x.created_at*1000)));
+ if(history.proof_reused)timeline.append(pn('Perhatian Owner: hash bukti sama dengan order lain. Periksa mutasi bank/QRIS sebelum memverifikasi.','overdue'));
+ return timeline;
+}
+export function buyerHistory(history,ui){
+ const {pn,money,wib}=ui,timeline=timelineEvents(history,ui);
  const dated=t=>wib(t*1000);
- for(const e of history.events||[])timeline.append(pn(eventLabel(e.action,statuses)+' · '+dated(e.created_at)));
- if(!(history.events||[]).length)timeline.append(pn('Belum ada riwayat yang tercatat.','empty'));
  if(history.receipt)timeline.append(pn('Laporan pembayaran: '+money(history.receipt.amount)+' · '+dated(history.receipt.submitted_at)+' (belum merupakan verifikasi dana)'));
  for(const x of history.verified_receipts||[])timeline.append(pn('Pembayaran terverifikasi: '+money(x.amount)+' · '+dated(x.created_at)));
  for(const x of history.receipt_refunds||[])timeline.append(pn((x.kind==='overpayment'?'Pengembalian kelebihan bayar: ':'Pengembalian pembayaran sebagian: ')+money(x.amount)+' · '+dated(x.created_at)));
