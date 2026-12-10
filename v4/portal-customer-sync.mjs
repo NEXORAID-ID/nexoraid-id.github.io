@@ -83,3 +83,29 @@ export function renderNotificationPage({host,d,before,node,pn,sn,smn,wib,button,
  for(const x of d.items){const row=node('div','','notification-row'+(x.unread?' unread':''));row.append(sn(x.label||'Pembaruan pesanan'),smn(wib(x.created_at*1000,{dateStyle:'medium',timeStyle:'short'})+(x.unread?' · Baru':'')));if(x.order_id)button(row,'Lihat pesanan',()=>detail(x.order_id));list.append(row);}
  if(d.next)button(host,'Notifikasi sebelumnya',()=>refresh(d.next));
 }
+
+export async function renderCalendar({$,api,pn,hn,sn,an,button,detail,deadlineLabel,statuses,catalogById,loading,finishLoading,showLoadError,current,isExpired,retry}){
+ const host=$('calendarBody');if(!$('calendarMonth').value)$('calendarMonth').value=new Date(Date.now()+25200000).toISOString().slice(0,7);const month=$('calendarMonth').value;
+ const valid=()=>current()&&$('calendarMonth').value===month&&!isExpired();
+ if(!valid())return;
+ loading(host);let lastDay='';
+ const read=async(after='')=>{
+  let d;try{d=await api('collaboration/calendar?month='+encodeURIComponent(month)+(after?'&after='+encodeURIComponent(after):''));}
+  catch(e){if(!valid())return;if(!after)showLoadError(host,retry);throw e;}
+  if(!valid())return;
+  if(!after){finishLoading(host);host.replaceChildren();if(!d.items.length)host.append(pn('Tidak ada tenggat pada bulan ini.'));}
+  host.querySelector('[data-calendar-more]')?.remove();
+  for(const item of d.items){const day=new Date(item.due_at*1000+25200000).toISOString().slice(0,10);if(day!==lastDay){host.append(hn(new Date(item.due_at*1000).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long'}),'calendar-day'));lastDay=day;}const a=an();a.append(sn(catalogById.get(item.service_id)?.name||item.service_id),pn(deadlineLabel(item)+' · '+(statuses[item.status]||'Status tidak diketahui'),deadlineLabel(item).startsWith('Terlambat')?'overdue':'deadline'));button(a,'Detail & tindakan',()=>detail(item.id));host.append(a);}
+  if(d.next){const more=an();more.dataset.calendarMore='true';button(more,'Tenggat berikutnya',()=>read(d.next));host.append(more);}
+ };
+ await read();
+}
+export async function loadOlderMessages({panel,messages,data,path,api,button,an,pn,smn,wib,user,buyerView}){
+ const control=[...panel.querySelectorAll('button')].find(b=>b.textContent==='Pesan sebelumnya');
+ if(!data.messages_next||!panel.isConnected)return;
+ const page=await api(path+'overview?messages_before='+data.messages_next);
+ if(!panel.isConnected)return;
+ const fragment=document.createDocumentFragment();
+ for(const m of page.messages.filter(m=>!buyerView||m.visibility!=='internal')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
+ messages.prepend(fragment);data.messages_next=page.messages_next;if(!data.messages_next)control?.remove();
+}

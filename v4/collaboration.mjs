@@ -98,8 +98,10 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
   const [y,mo]=month.split('-').map(Number),start=Date.UTC(y,mo-1,1)/1000-25200,end=Date.UTC(y,mo,1)/1000-25200;
   const where=staff?'1=1':user.role==='worker'?'(o.customer_id=? OR o.assigned_to=?)':'o.customer_id=?';
   const args=staff?[]:user.role==='worker'?[user.id,user.id]:[user.id];
-  const items=(await db.prepare("SELECT o.id,o.service_id,o.status,p.priority,p.due_at FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at>=? AND p.due_at<? AND "+where+" ORDER BY p.due_at,o.id LIMIT 201").bind(start,end,...args).all()).results;
-  return json({month,items:items.slice(0,200),truncated:items.length>200});
+  const cursor=url.searchParams.get('after'),parts=cursor?.split(':')||[];
+  if(url.searchParams.getAll('after').length>1||cursor!==null&&(parts.length!==2||!/^\d{1,12}$/.test(parts[0])||!idPattern.test(parts[1])||Number(parts[0])<start||Number(parts[0])>=end))return err('Cursor kalender tidak valid.');
+  const items=(await db.prepare("SELECT o.id,o.service_id,o.status,p.priority,p.due_at FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at>=? AND p.due_at<? AND "+where+(cursor===null?'':' AND (p.due_at>? OR (p.due_at=? AND o.id>?))')+" ORDER BY p.due_at,o.id LIMIT 201").bind(start,end,...args,...(cursor===null?[]:[Number(parts[0]),Number(parts[0]),parts[1]])).all()).results;
+  return json({month,items:items.slice(0,200),truncated:items.length>200,next:items.length>200?items[199].due_at+':'+items[199].id:null});
  }
  const match=p.match(/^\/api\/collaboration\/orders\/([a-f0-9-]{36})\/(overview|message|plan|attachment)(?:\/([a-z0-9-]+))?$/);
  if(!match||!idPattern.test(match[1]))return null;
@@ -110,12 +112,17 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
  if(!staff&&!owns&&!assigned)return err('Order tidak ditemukan.',404);
  const canSee=kind=>kind==='payment'?(owns||user.role==='owner'):(staff||assigned);
  if(action==='overview'&&m==='GET'&&!tail){
+  const raw=url.searchParams.get('messages_before'),before=raw===null?null:Number(raw);
+  if(url.searchParams.getAll('messages_before').length>1||raw!==null&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(before)||before<1))return err('Cursor pesan tidak valid.');
+  const read=async()=>(await db.prepare('SELECT id,actor_id,visibility,message,created_at FROM order_messages WHERE order_id=? AND '+(staff?"1=1":"visibility='shared'")+(before===null?'':' AND id<?')+' ORDER BY id DESC LIMIT 101').bind(id,...(before===null?[]:[before])).all()).results;
+  const page=rows=>({messages:rows.slice(0,100).reverse(),messages_next:rows.length>100?rows[99].id:null});
+  if(before!==null)return json(page(await read()));
   const [messages,attachments,plan]=await Promise.all([
-   (async()=>(await db.prepare('SELECT id,actor_id,visibility,message,created_at FROM order_messages WHERE order_id=? AND '+(staff?'1=1':"visibility='shared'")+' ORDER BY id DESC LIMIT 100').bind(id).all()).results)(),
+   read(),
    (async()=>(await db.prepare('SELECT id,kind,mime,length(bytes) AS size,created_at FROM order_attachments WHERE order_id=? ORDER BY created_at DESC').bind(id).all()).results.filter(x=>canSee(x.kind)))(),
    (async()=>await db.prepare('SELECT priority,due_at FROM order_plans WHERE order_id=?').bind(id).first())()
   ]);
-  return json({messages:messages.reverse(),attachments,plan});
+  return json({...page(messages),attachments,plan});
  }
  if(action==='attachment'&&m==='GET'&&idPattern.test(tail||'')){
   const a=await db.prepare('SELECT kind,mime,bytes FROM order_attachments WHERE id=? AND order_id=?').bind(tail,id).first();

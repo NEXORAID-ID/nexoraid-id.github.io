@@ -37,7 +37,7 @@ export async function listOrders(db,user,url,exclusive=false){
  if(status==='archived'&&user.role!=='owner')return err('Khusus owner.',403);
  if(status&&status!=='archived'&&!statuses.includes(status)||q.length>100)return err('Filter tidak valid.',400);
  const conditions=[where],bind=[...args];
- if(user.role==='owner')conditions.push(status==='archived'?archivedSQL:'NOT '+archivedSQL);
+ if(staff(user.role))conditions.push(status==='archived'?archivedSQL:'NOT '+archivedSQL);
  if(status&&status!=='archived'){conditions.push('o.status=?');bind.push(status);}
  if(q){const ownerSearch=user.role==='owner'?" OR instr(o.customer_id,?)>0 OR EXISTS(SELECT 1 FROM users u WHERE u.id=o.customer_id AND instr(lower(u.display_name),lower(?))>0)":"";conditions.push("(instr(lower(o.id),lower(?))>0 OR instr(lower(o.service_id),lower(?))>0"+ownerSearch+")");bind.push(q,q,...(ownerSearch?[q,q]:[]));}
  if(cursor){const [time,id,extra]=cursor.split(':');if(extra||!/^\d{1,12}$/.test(time)||!uuid.test(id||''))return err('Cursor tidak valid.',400);conditions.push('(o.created_at<? OR (o.created_at=? AND o.id<?))');bind.push(Number(time),Number(time),id);}
@@ -52,7 +52,7 @@ export async function ownerAttention(db){
 // Never expose company financial totals in an operational or buyer summary.
 export async function dashboardActivity(db,user,time=Math.floor(Date.now()/1000)){
  if(user.role==='management'){
-  return db.prepare("SELECT COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id").bind(time).first();
+  return db.prepare("SELECT COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id").bind(time).first();
  }
  if(user.role==='worker'){
   return db.prepare("SELECT COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status='completed' THEN 1 END) AS completed_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue,COUNT(CASE WHEN o.customer_id=? THEN 1 END) AS personal_orders FROM orders o LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.assigned_to=? OR o.customer_id=?").bind(user.id,user.id,user.id,time,user.id,user.id,user.id).first();
