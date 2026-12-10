@@ -3,7 +3,7 @@ import { getLiveCatalog,offlineCatalog } from './live-catalog.js';
 import { HOME_FEATURED_IDS, categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, mabarLineTotal, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 // Informational pages do not need a live commerce request to initialize navigation/help.
-const commerce=Boolean(document.querySelector('#featuredServices,#homeSearchInput,#serviceGrid,#detailContent,#basketItems,#priceListStatic,#priceDownload,#livePromotions'))||location.pathname.endsWith('/seller.html');
+const commerce=Boolean(document.querySelector('#featuredServices,#homeSearchInput,#serviceGrid,#detailContent,#basketItems,#priceListStatic,#priceDownload,#livePromotions'))||Boolean(document.querySelector('[data-seller-enrollment-price]'));
 const cataloguePromise=commerce?getLiveCatalog(baselineServices,location):Promise.resolve({services:offlineCatalog(baselineServices),live:false,production:false});
 let toastTimer;
 const $ = selector => document.querySelector(selector);
@@ -143,6 +143,8 @@ function setupMarketplaceAccount(){
 setupMarketplaceAccount();
 const catalogue=await cataloguePromise;
 const services=catalogue.services;
+for(const target of $$('[data-seller-enrollment-price]')){const product=services.find(s=>s.id==='seller'&&s.orderable!==false&&!stockBlocked(s));target.textContent=catalogue.live&&product?product.price:'Konfirmasi harga terbaru';}
+for(const target of $$('[data-seller-enrollment-example]')){const product=services.find(s=>s.id==='seller'&&s.orderable!==false&&!stockBlocked(s));const price=catalogue.live?fixedPriceValue(product?.price):null;target.textContent=Number.isSafeInteger(price)&&price>0?'Untuk menyamai biaya pendaftaran '+money(price)+' dari komisi 5% saja diperlukan penjualan memenuhi syarat '+money(price*20)+', sebelum biaya, refund, dan penyesuaian.':'Biaya pendaftaran dan ilustrasi balik modal mengikuti harga aktif yang dikonfirmasi.';}
 const baselineParents=new Set(baselineServices.map(s=>s.parent_id).filter(Boolean));
 const stockLabel=s=>s.fulfillment_mode==='on_demand'?'Tersedia untuk dipesan':s.availability==='sold_out'?'Stok habis':s.availability==='unconfigured'?'Stok belum dikonfirmasi':s.availability==='available'?'Stok tersedia saat diperiksa':'';
 // Normal pricing is explained in the relevant purchase content. Only show
