@@ -69,7 +69,7 @@ export async function dashboardSummary(db,user,exclusive=false){
  const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
  if(user.role==='seller')result.seller=await sellerOverview(db,user);
  if(user.role==='owner'){[result.attention,result.payments]=await Promise.all([ownerAttention(db),ownerOrderPayments(db)]);}
- else result.activity=await dashboardActivity(db,user);
+ else{result.activity=await dashboardActivity(db,user);if(user.role==='management'&&user.worker_access){const personal=await dashboardActivity(db,{...user,role:'worker'});result.personal_activity=personal;}}
  if(user.role==='owner'||user.role==='worker'||user.worker_access||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
   const worker=user.role!=='owner';
   const source=worker&&await refundPolicyReady(db)?'commission_eligible_settlements':'all_order_settlements';
@@ -130,8 +130,10 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(!over)return err('Akses management diperlukan.',403);
   if(await manualClaimBlocked(db,id,env))return json({workers:[],truncated:false,automatic:true});
   if(!['requested','claimed','confirmed'].includes(order.status))return json({workers:[],truncated:false});
-  const rows=(await db.prepare("SELECT u.id,u.display_name,CASE WHEN w.available=1 AND (w.updated_at>? OR "+persistentPresenceSQL('w')+") AND w.updated_at<=? THEN 1 ELSE 0 END AS available FROM users u LEFT JOIN worker_presence w ON w.worker_id=u.id WHERE u.role='worker' AND u.id<>? AND u.id<>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) ORDER BY available DESC,u.display_name,u.id LIMIT 101").bind(now()-PRESENCE_TTL,now(),order.customer_id,env.OWNER_DISCORD_ID||'').all()).results;
-  return json({workers:rows.slice(0,100),truncated:rows.length>100});
+  const after=url.searchParams.get('after'),parts=after?.split(':')||[];
+  if(url.searchParams.getAll('after').length>1||after!==null&&(parts.length!==2||!['0','1'].includes(parts[0])||!validId(parts[1])))return err('Cursor penjoki tidak valid.',400);
+  const rows=(await db.prepare("WITH candidates AS (SELECT u.id,u.display_name,CASE WHEN w.available=1 AND (w.updated_at>? OR "+persistentPresenceSQL('w')+") AND w.updated_at<=? THEN 1 ELSE 0 END AS available FROM users u LEFT JOIN worker_presence w ON w.worker_id=u.id WHERE u.role='worker' AND u.id<>? AND u.id<>? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)) SELECT * FROM candidates "+(after===null?'':'WHERE available<? OR (available=? AND id>?) ')+"ORDER BY available DESC,id LIMIT 101").bind(now()-PRESENCE_TTL,now(),order.customer_id,env.OWNER_DISCORD_ID||'',...(after===null?[]:[Number(parts[0]),Number(parts[0]),parts[1]])).all()).results;
+  return json({workers:rows.slice(0,100),truncated:rows.length>100,next:rows.length>100?rows[99].available+':'+rows[99].id:null,role_verification:'on_assignment'});
  }
  if(action==='finance'){
   if(m!=='GET')return err('Metode tidak diizinkan.',405);

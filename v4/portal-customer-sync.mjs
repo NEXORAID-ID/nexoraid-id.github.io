@@ -109,3 +109,9 @@ export async function loadOlderMessages({panel,messages,data,path,api,button,an,
  for(const m of page.messages.filter(m=>!buyerView||m.visibility!=='internal')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
  messages.prepend(fragment);data.messages_next=page.messages_next;if(!data.messages_next)control?.remove();
 }
+
+export function extendAssignable({assignment,form,result,id,api,button,pn}){
+ let next=result.next;const select=form.querySelector('select'),seen=new Set([...select.options].map(x=>x.value));
+ const more=button(assignment,'Penjoki berikutnya',async()=>{const page=await api('orders/'+id+'/assignable?after='+encodeURIComponent(next));if(!form.isConnected)return;for(const w of page.workers){if(seen.has(w.id)||!/^\d{17,20}$/.test(w.id))continue;seen.add(w.id);const option=document.createElement('option');option.value=w.id;option.textContent=w.display_name+(w.available===0?' — Tidak tersedia':' — Tersedia');select.append(option);}next=page.next;more.hidden=!next;});
+ assignment.append(pn('Daftar berdasarkan status database; role Discord dan kapasitas diverifikasi saat penugasan.'));
+}
