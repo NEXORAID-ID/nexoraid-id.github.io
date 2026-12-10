@@ -55,10 +55,10 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
  const approve=intent_id=>call(ownerToken,'team/seller-ledger',{intent_id,action:'approved',reference:'Synthetic D1 approval',confirmed:true});
  eq((await approve(first)).status,200,'Seller D1 owner approval');
  eq((await refund(2000,'fixture-seller-d1-refund-2')).status,200,'Seller D1 refund after approval');
- const transfer=async(intent_id,reference)=>{
+ const transfer=async(intent_id,reference,transferredAt=Math.floor(Date.now()/1000))=>{
   if(!manual)return call(ownerToken,'team/seller-transfer-simulation',{intent_id,reference,confirmed:true,simulation_only:true});
   const amount=(await db.prepare('SELECT amount FROM seller_payout_intents WHERE id=?').bind(intent_id).first()).amount;
-  return call(ownerToken,'team/seller-payout-receipts',{intent_id,reference,amount,transferred_at:Math.floor(Date.now()/1000),confirmed_external_transfer:true});
+  return call(ownerToken,'team/seller-payout-receipts',{intent_id,reference,amount,transferred_at:transferredAt,confirmed_external_transfer:true});
  };
  eq((await transfer(first,'fixture-stale-seller-d1-transfer')).status,409,'Seller D1 stale approval blocked');
  eq((await call(sellerToken,'seller/ledger',request)).status,200,'Seller D1 reduced reservation');
@@ -74,8 +74,25 @@ export async function exerciseSeller({db,origin,owner,ownerToken,workerId,hash,e
   eq((await call(ownerToken,'team/seller-transfer-simulation',{intent_id:second.intent_id,reference:'fixture-mixed-mode',confirmed:true,simulation_only:true})).status,503,'Manual D1 simulation disabled');
  }
  const cash=(await db.prepare('SELECT COALESCE(SUM(delta),0) n FROM cash_movements').first()).n;
- const transfers=await Promise.all([transfer(second.intent_id,'fixture-seller-d1-transfer'),transfer(second.intent_id,'fixture-seller-d1-transfer')]);
- eq(transfers.map(x=>x.status).sort().join(','),'200,409','Seller D1 concurrent transfer exactly once');
+ const at=Math.floor(Date.now()/1000),reference='fixture-seller-d1-transfer';
+ const transfers=await Promise.all([transfer(second.intent_id,reference,at),transfer(second.intent_id,reference,at)]);
+ if(manual){
+  // Exact repeat is an acknowledgment, not another external payout. Keep a
+  // single timestamp across simultaneous requests so crossing a second boundary
+  // cannot turn the retry into a conflicting transfer.
+  eq(transfers.map(x=>x.status).sort().join(','),'200,200','Manual D1 concurrent exact receipt replay');
+  const replies=await Promise.all(transfers.map(x=>x.json()));
+  eq(replies.every(x=>x.ok===true&&x.manual_attestation_only===true&&x.bank_transfer_enabled===false),true,'Manual D1 both replies are attestation only');
+  eq(replies.filter(x=>x.replayed===true).length,1,'Manual D1 exactly one read-only replay');
+  eq((await db.prepare('SELECT COUNT(*) n FROM seller_payout_receipts WHERE intent_id=?').bind(second.intent_id).first()).n,1,'Manual D1 exactly one immutable receipt');
+  eq((await transfer(second.intent_id,reference+'-different',at)).status,409,'Manual D1 conflicting reference denied');
+  eq((await call(ownerToken,'team/seller-payout-receipts',{intent_id:second.intent_id,amount:second.intent_amount+1,reference,transferred_at:at,confirmed_external_transfer:true})).status,409,'Manual D1 conflicting amount denied');
+ }else{
+  eq(transfers.map(x=>x.status).sort().join(','),'200,409','Simulation D1 concurrent transfer exactly once');
+  eq((await db.prepare('SELECT COUNT(*) n FROM seller_payout_transfers WHERE intent_id=?').bind(second.intent_id).first()).n,1,'Simulation D1 exactly one synthetic transfer');
+ }
+ const auditAction=manual?'seller:payout_external_recorded':'seller:payout_simulated';
+ eq((await db.prepare('SELECT COUNT(*) n FROM audit_events WHERE target_id=? AND action=?').bind(second.intent_id,auditAction).first()).n,1,'Seller D1 exactly one payout audit');
  eq((await db.prepare('SELECT COALESCE(SUM(delta),0) n FROM cash_movements').first()).n,cash-second.intent_amount,'Seller D1 cash moves once');
  eq((await db.prepare('SELECT amount FROM seller_payout_consumed WHERE order_id=?').bind(id).first()).amount,second.intent_amount,'Seller D1 consumed marker');
  if(manual)eq((await get()).display_state,'manual_paid','Manual D1 reduced approved payout before later refund');
