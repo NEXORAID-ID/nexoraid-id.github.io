@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { services, CONFIG } from '../services-data.js';
-import { categories, queryCatalog, priceValue, fixedPriceValue, comparisonTotals, escapeHTML, orderText } from '../catalog.js';
+import { categories, queryCatalog, priceValue, fixedPriceValue, sellerEnrollmentDisplay, comparisonTotals, escapeHTML, orderText } from '../catalog.js';
 
 test('catalog records have unique stable routes and complete order information', () => {
   assert.equal(services.length, 501);
@@ -90,7 +90,7 @@ test('saved selection validates IDs and deduplicates', async()=>{const {safeSele
 test('basket validates quantities and excludes variable price from subtotal',async()=>{const {safeBasket,basketTotals,basketText}=await import('../catalog.js');const rows=[{id:'optiwindows',quantity:2},{id:'gta-heist',quantity:1},{id:'missing',quantity:1},{id:'windows-license',quantity:0}];assert.equal(safeBasket(rows,services).length,2);assert.deepEqual(basketTotals(rows,services),{total:300000,needsQuote:1});assert.ok(basketText(rows,services).includes('OptiWindows'));});
 test('advanced filters distinguish fixed and quoted pricing',()=>{const fixed=queryCatalog(services,{maxPrice:75000,priceType:'fixed'});assert.ok(fixed.total>0);assert.ok(fixed.rows.every(s=>fixedPriceValue(s.price)<=75000&&fixedPriceValue(s.price)!==null));assert.equal(queryCatalog(services,{savedIds:['optiwindows']}).total,1);assert.equal(queryCatalog(services,{query:'lisensi',category:'software'}).total>0,true);});
 test('featured and related cards do not enable orphan compare controls',async()=>{const {readFile}=await import('node:fs/promises');const js=await readFile(new URL('../app.js',import.meta.url),'utf8');assert.ok(!js.includes('.map(serviceCard)'));});
-test('seller fee is consistent in source HTML',async()=>{const {readFile}=await import('node:fs/promises');for(const p of ['faq.html','seller.html'])assert.ok((await readFile(new URL('../'+p,import.meta.url),'utf8')).includes('Rp1.500.000'));});
+test('seller fee is sourced from the active catalog and offline HTML does not promise stale pricing',async()=>{const {readFile}=await import('node:fs/promises');for(const p of ['faq.html','seller.html']){const html=await readFile(new URL('../'+p,import.meta.url),'utf8');assert.ok(html.includes('data-seller-enrollment-price'));assert.ok(html.includes('Konfirmasi harga terbaru'));assert.ok(!html.includes('Rp1.500.000'));}const active=[{id:'seller',price:'Daftar Rp2.000.000',orderable:true}];assert.equal(sellerEnrollmentDisplay(active,true).price,'Daftar Rp2.000.000');assert.match(sellerEnrollmentDisplay(active,true).example,/Rp40\.000\.000/);assert.equal(sellerEnrollmentDisplay(active,false).price,'Konfirmasi harga terbaru');assert.equal(sellerEnrollmentDisplay([],true).price,'Konfirmasi harga terbaru');assert.equal(sellerEnrollmentDisplay([{...active[0],orderable:false}],true).price,'Konfirmasi harga terbaru');assert.equal(sellerEnrollmentDisplay([{...active[0],enabled:false}],true).price,'Konfirmasi harga terbaru');});
 
 test('pricing type is explicit and range preserves maximum',async()=>{const {pricingInfo,packageOptions}=await import('../catalog.js');assert.deepEqual(pricingInfo('Rp300.000 — Rp550.000'),{type:'range',min:300000,max:550000});assert.deepEqual(pricingInfo('Sesuai Request'),{type:'quote',min:null,max:null});assert.equal(packageOptions(services.find(s=>s.id==='gta-heist'))[0].amount,2500);assert.equal(packageOptions(services.find(s=>s.id==='cherax')).length,0);});
 

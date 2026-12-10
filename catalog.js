@@ -153,3 +153,10 @@ export function activePromotions(services,live,at=Math.floor(Date.now()/1000)){
 export const MARKETPLACE_ORIGIN='https://nexoraid-v4.nexoraid.workers.dev';
 export function marketplaceAccountOrigin(origin){return origin===MARKETPLACE_ORIGIN;}
 export function marketplaceAccountState(payload){const u=payload?.user;if(!u||typeof u.display_name!=='string'||!u.display_name.trim()||!['customer','owner','worker','management','seller'].includes(u.role))return null;return {display_name:u.display_name.slice(0,100),role:u.role};}
+
+// Enrollment price must come from the active catalog, not a stale marketing page.
+export function sellerEnrollmentDisplay(services,live){
+ const product=live?services.find(s=>s.id==='seller'&&s.orderable!==false&&s.enabled!==false&&!rentalStockBlocked(s)):null;
+ const price=product?fixedPriceValue(product.price):null;
+ return {price:product?.price||'Konfirmasi harga terbaru',example:Number.isSafeInteger(price)&&price>0&&Number.isSafeInteger(price*20)?'Untuk menyamai biaya pendaftaran Rp'+price.toLocaleString('id-ID')+' dari komisi 5% saja diperlukan penjualan memenuhi syarat Rp'+(price*20).toLocaleString('id-ID')+', sebelum biaya, refund, dan penyesuaian.':'Biaya pendaftaran dan ilustrasi balik modal mengikuti harga aktif yang dikonfirmasi.'};
+}
