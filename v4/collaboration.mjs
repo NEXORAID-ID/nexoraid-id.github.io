@@ -137,7 +137,7 @@ export async function collaboration({p,m,url,user,env,r,readBody}){
    if(prior)return prior.reference===ref?json({ok:true,replayed:true}):err('Bukti sudah dikirim. Tunggu pemeriksaan Owner.',409);
    try{
     const result=await db.batch([
-     db.prepare("INSERT INTO order_attachments SELECT ?,o.id,?,?,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id) AND (SELECT COUNT(*) FROM order_attachments WHERE order_id=o.id AND kind='payment')<3").bind(aid,user.id,'payment',image.mime,image.bytes,t,id,user.id),
+     db.prepare("INSERT INTO order_attachments SELECT ?,o.id,?,?,?,?,? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id) AND (SELECT COUNT(*) FROM order_attachments WHERE order_id=o.id AND kind='payment')<CASE WHEN EXISTS(SELECT 1 FROM sqlite_master WHERE type='view' AND name='payment_attachment_retry_v37') THEN MIN(20,3+(SELECT COUNT(*) FROM rejected_payment_claims c WHERE c.order_id=o.id)) ELSE 3 END").bind(aid,user.id,'payment',image.mime,image.bytes,t,id,user.id),
      db.prepare("INSERT INTO payment_claims(order_id,customer_id,reference,amount,submitted_at) SELECT o.id,o.customer_id,?,f.amount-COALESCE((SELECT received FROM order_payment_totals WHERE order_id=o.id),0),? FROM orders o JOIN order_finance f ON f.order_id=o.id WHERE "+dbGuard+" AND EXISTS(SELECT 1 FROM order_attachments WHERE id=? AND order_id=o.id) AND NOT EXISTS(SELECT 1 FROM payment_claims WHERE order_id=o.id)").bind(ref,t,id,user.id,aid),
      db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'payment:claim',?,? WHERE changes()=1").bind(user.id,id,t)
     ]);

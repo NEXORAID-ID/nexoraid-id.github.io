@@ -143,7 +143,8 @@ export async function workspace({p,m,url,user,env,readBody,r}){
    (async()=>owns||owner(user)?(await db.prepare('SELECT amount,reference,created_at FROM order_receipts WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[])(),
    (async()=>owns||owner(user)?(await db.prepare('SELECT kind,amount,reference,created_at FROM receipt_refunds WHERE order_id=? ORDER BY created_at,id LIMIT 100').bind(id).all()).results:[])()
   ]);
-  return json({events,receipt,review,refund,verified_receipts,receipt_refunds});
+  const rejected_receipts=owns||owner(user)?(await db.prepare('SELECT reason,created_at FROM rejected_payment_claims WHERE order_id=? ORDER BY created_at DESC,id DESC LIMIT 20').bind(id).all()).results:[];
+  return json({events,receipt,review,refund,verified_receipts,receipt_refunds,rejected_receipts});
  }
  if(!post)return err('Metode tidak diizinkan.',405);
  const b=await readBody(r);

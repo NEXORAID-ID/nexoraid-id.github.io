@@ -21,7 +21,7 @@ export function directInvoiceStatements(db,{id,owner,time}){
   db.prepare(`INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at)
   SELECT o.id,o.estimate+(${serviceFeeSQL}),CASE WHEN substr(o.service_id,1,4)='gta-' THEN 'joki' ELSE 'other' END,?,?
   FROM orders o WHERE o.id=? AND o.status='requested' AND o.assigned_to IS NULL
-  AND ${automaticQuoteEligibleSQL} AND o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999499
+  AND ${automaticQuoteEligibleSQL} AND o.service_id<>'seller' AND typeof(o.estimate)='integer' AND o.estimate BETWEEN 1 AND 999999999-(${serviceFeeSQL})
   AND (substr(o.service_id,1,4)='gta-' OR o.estimate>=10000 OR ${lowInvoiceReadySQL})
   AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))
   ON CONFLICT(order_id) DO NOTHING`).bind(owner,time,id,owner),

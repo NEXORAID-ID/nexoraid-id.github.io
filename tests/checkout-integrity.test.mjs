@@ -194,3 +194,39 @@ test('WEB-246/247 candidate permits exact full refund before assignment only aft
  assert.equal(f.db.prepare("SELECT COALESCE(SUM(delta),0) n FROM cash_movements WHERE reference IN ('bank-fixture-payment','bank-fixture-refund')").get().n,0);
  }finally{f.db.close();}
 });
+
+test('WEB-191/192/193: oversized fixed total or fee overflow rolls back orders, outbox, fees and group',async()=>{
+ const f=await fixture();try{
+ Object.assign(f.env,{DIRECT_CHECKOUT_ENABLED:'true',OWNER_DISCORD_ID:owner});
+ f.db.prepare('INSERT INTO catalog_overrides VALUES(?,?,?,?,?,?)').run('optiwindows',600000000,1,0,owner,1);
+ assert.equal((await f.call('overflow-checkout-0001',{single:true})).status,409);
+ f.db.exec("UPDATE catalog_overrides SET amount=999999999 WHERE service_id='optiwindows'");
+ assert.equal((await f.call('overflow-checkout-0002',{items:[{service_id:'optiwindows',quantity:1}]})).status,409);
+ for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','checkout_fee_charges','order_finance'])assert.equal(f.db.prepare('SELECT COUNT(*) n FROM '+table).get().n,0);
+ // Fee goes to the other payable SKU; a valid high-value non-anchor is payable.
+ const result=await f.call('overflow-checkout-0003',{items:[{service_id:'optiwindows',quantity:1},{service_id:'gta-heist-login-1',quantity:1}]});
+ assert.equal(result.status,201);
+ const {orders}=await result.json();
+ assert.equal(orders.find(o=>o.service_id==='optiwindows').invoice_amount,999999999);
+ assert.equal(orders.reduce((n,o)=>n+o.service_fee,0),500);
+ }finally{f.db.close();}
+});
+
+test('candidate payment correction preserves every rejected attachment and retains a hard bound',async()=>{
+ const f=await fixture();try{
+ Object.assign(f.env,{DIRECT_CHECKOUT_ENABLED:'true',OWNER_DISCORD_ID:owner});
+ const {order}=await(await f.call('proof-retry-fixture-0001',{single:true})).json();
+ const db=f.db,insert=db.prepare("INSERT INTO order_attachments VALUES(?,?,?,'payment','image/png',?,?)");
+ for(let i=0;i<3;i++)insert.run('proof-'+i,order.id,customer,Buffer.alloc(16),i+1);
+ assert.throws(()=>insert.run('proof-four',order.id,customer,Buffer.alloc(16),4),/attachment_quota/);
+ db.exec(await readFile(new URL('../v4/candidates/payment-attachment-retry.sql',import.meta.url),'utf8'));
+ assert.throws(()=>insert.run('proof-four',order.id,customer,Buffer.alloc(16),4),/attachment_quota/);
+ const claim=db.prepare('INSERT INTO payment_claims VALUES(?,?,?,?,?)');
+ claim.run(order.id,customer,'proof:'+'b'.repeat(64),order.invoice_amount,4);
+ db.prepare('INSERT INTO rejected_payment_claims SELECT ?,order_id,amount,reference,submitted_at,?,?,? FROM payment_claims WHERE order_id=?').run('rejected','fixture rejection',owner,5,order.id);
+ db.prepare('DELETE FROM payment_claims WHERE order_id=?').run(order.id);
+ insert.run('proof-four',order.id,customer,Buffer.alloc(16),6);
+ assert.throws(()=>insert.run('proof-five',order.id,customer,Buffer.alloc(16),7),/attachment_quota/);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM order_attachments').get().n,4);
+ }finally{f.db.close();}
+});

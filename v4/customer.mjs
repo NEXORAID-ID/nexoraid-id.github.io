@@ -101,13 +101,17 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
  }
  if(directCheckoutEnabled(env)){
   statements.push(allocateCheckoutFee(db,{checkoutId:id,owner:env.OWNER_DISCORD_ID,time:t}));
-  for(const orderId of orderIds)statements.push(...directInvoiceStatements(db,{id:orderId,owner:env.OWNER_DISCORD_ID,time:t}));
  }
+ // Assert the exact persisted estimate plus its actual fee can fit the invoice.
+ // checkout_items.order_id is NOT NULL: a violating checkout rolls back the whole batch.
+ statements.push(db.prepare("INSERT INTO checkout_items(checkout_id,order_id) SELECT ?,NULL WHERE EXISTS(SELECT 1 FROM checkout_items i JOIN orders o ON o.id=i.order_id WHERE i.checkout_id=? AND o.estimate IS NOT NULL AND (typeof(o.estimate)<>'integer' OR o.estimate<1 OR o.estimate>999999999-("+serviceFeeSQL+")))").bind(id,id));
+ if(directCheckoutEnabled(env))for(const orderId of orderIds)statements.push(...directInvoiceStatements(db,{id:orderId,owner:env.OWNER_DISCORD_ID,time:t}));
  try{await db.batch(statements);}catch(e){
   const existing=await replay();if(existing)return existing;
   const reason=String(e?.message);
   if(cartRevision!==undefined&&reason.includes('NOT NULL constraint failed: checkout_groups.signature'))return err('Keranjang akun berubah. Muat ulang sebelum checkout.',409);
   if(reason.includes('ticket_closure_pending'))return err('Tiket sebelumnya sedang ditutup. Coba kembali setelah proses selesai.',409);
+  if(reason.includes('NOT NULL constraint failed: checkout_items.order_id'))return err('Nominal pesanan melebihi batas invoice. Kurangi jumlah atau hubungi Owner.',409);
   if(reason.includes('checkout_quota'))return err('Maksimal lima permintaan per jam.',429);
   if(reason.includes('rental_stock_unavailable'))return err('Stok sewa tidak tersedia.',409);
   if(reason.includes('catalog_stock_unavailable'))return err('Stok produk tidak tersedia. Muat ulang katalog.',409);
