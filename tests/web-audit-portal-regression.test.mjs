@@ -36,3 +36,9 @@ test('WEB-241: 429 pauses background refresh but does not retry writes',async()=
 test('WEB-298: format controls before spreadsheet formulas are neutralized',()=>{
  for(const c of ['\u200b','\u200e','\u2060','\ufeff'])for(const op of ['=','+','-','@'])assert.ok(csvCell(c+op+'1').startsWith('"\''));
 });
+
+test('detail action completion cannot reopen a closed or switched order, including A-B-A',async()=>{
+ const {detailActionCurrent}=await import('../v4/portal-core.mjs');
+ assert.equal(detailActionCurrent(id,3,id,3,true,false),true);
+ for(const args of [[id,3,id,4,true,false],[id,3,group,3,true,false],[id,3,id,3,false,false],[id,3,id,3,true,true],[id,3,null,4,false,false]])assert.equal(detailActionCurrent(...args),false);
+});

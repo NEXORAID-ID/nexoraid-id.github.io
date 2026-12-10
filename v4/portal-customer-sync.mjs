@@ -117,17 +117,18 @@ export function extendAssignable({assignment,form,result,id,api,button,pn}){
 }
 
 export async function renderSavedServices({favorites,api,fields,catalog,catalogById,sessionInvalid,button,pn,sn,an,rentalLabel,rentalBlocked,add}){
- const list=an(),valid=()=>!sessionInvalid()&&favorites.isConnected;
+ const list=an(),valid=()=>!sessionInvalid()&&favorites.isConnected;let generation=0;
  const read=async(after=null)=>{
+  const stamp=++generation,current=()=>valid()&&stamp===generation;
   try{
    const d=await api('customer/saved'+(after?'?after='+encodeURIComponent(after):''));
-   if(!valid())return;
+   if(!current())return;
    if(!Array.isArray(d.saved)||d.saved.length>50||d.saved.some(id=>typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(id))||d.next!=null&&(typeof d.next!=='string'||d.next!==d.saved.at(-1)||d.next===after))throw Error('Respons favorit tidak valid.');
    list.replaceChildren();if(after)button(list,'Favorit pertama',()=>read());
    if(!d.saved.length)list.append(pn('Belum ada layanan favorit.'));
    for(const id of d.saved){const s=catalogById.get(id),a=an();a.append(s?sn(s.name):pn(id+' · Tidak tersedia'),...(s?[pn(s.price)]:[]));if(s&&rentalLabel(s))a.append(pn(rentalLabel(s)));button(a,'Hapus favorit',async()=>{await api('customer/saved',{service_id:id,saved:false});if(valid())await read(after);});if(s&&s.orderable!==false&&!rentalBlocked(s))button(a,'Masukkan keranjang',()=>add(id));list.append(a);}
    if(d.next)button(list,'Favorit berikutnya',()=>read(d.next));
-  }catch{if(valid()){list.replaceChildren(pn('Favorit sementara tidak tersedia. Checkout tetap dapat digunakan.'));button(list,'Muat ulang favorit',()=>read(after));}}
+  }catch{if(current()){list.replaceChildren(pn('Favorit sementara tidak tersedia. Checkout tetap dapat digunakan.'));button(list,'Muat ulang favorit',()=>read(after));}}
  };
  if(!valid())return;
  fields(favorites,'Simpan favorit',[{key:'service_id',label:'Layanan favorit',options:catalog.map(s=>[s.id,s.name])}],async b=>{await api('customer/saved',{service_id:b.service_id,saved:true});if(valid())await read();});

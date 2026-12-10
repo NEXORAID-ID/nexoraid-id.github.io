@@ -139,3 +139,5 @@ export function mabarCartExtra(s,q){const m=s?.mabar_bonus_enabled===true&&typeo
 function queryValue(q,n,parse){const a=q.getAll(n);return a.length===0?undefined:a.length===1?parse(a[0]):null;}
 export function captureQueryHandoff(s,k,q,n,parse){const v=queryValue(q,n,parse);try{if(v===null)s?.removeItem(k);else if(v)s?.setItem(k,v);}catch{}}
 export function takeQueryHandoff(s,k,q,n,parse){let v=queryValue(q,n,parse);try{if(v===undefined)v=parse(s?.getItem(k));s?.removeItem(k);}catch{}return v??null;}
+
+export const detailActionCurrent=(id,stamp,current,serial,open,expired)=>!expired&&open===true&&id===current&&stamp===serial;
