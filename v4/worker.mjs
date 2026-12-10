@@ -121,8 +121,8 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
  const fail=(reason,details={})=>{report({stage,reason,...details});return {error:reason};};
  const kind=e=>['AbortError','TimeoutError','TypeError','NetworkError'].includes(e?.name)?e.name:'Error';
  const deadline=Date.now()+18000;
- async function send(url,options){
-  return boundedDiscordResponse(request,url,options,Math.max(1,Math.min(stage==='guild_member'?5000:8000,deadline-Date.now())));
+ async function send(url,options,limit=8000){
+  return boundedDiscordResponse(request,url,options,Math.max(1,Math.min(limit,deadline-Date.now())));
  }
  const headers={'accept':'application/json','user-agent':'NEXORAID/4.0 (https://nexoraid-v4.nexoraid.workers.dev)'};
  try{
@@ -137,20 +137,25 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
   const token=await response.json();
   if(typeof token?.access_token!=='string'||!token.access_token)return fail('provider_error');
   stage='identity_request';
-  const identity=await send('https://discord.com/api/v10/users/@me',{headers:{...headers,authorization:'Bearer '+token.access_token}});
+  const identityRequest=send('https://discord.com/api/v10/users/@me',{headers:{...headers,authorization:'Bearer '+token.access_token}});
+  // The same bearer token authenticates both read-only endpoints; validate
+  // membership against the resolved identity before using any returned role.
+  const memberAbort=new AbortController();
+  const memberResponse=checkGuild?send('https://discord.com/api/v10/users/@me/guilds/1487728359482851348/member',{headers:{...headers,authorization:'Bearer '+token.access_token},signal:memberAbort.signal},5000).catch(()=>null):null;
+  let identity;try{identity=await identityRequest;}catch(e){memberAbort.abort();throw e;}
   stage='identity_response';
-  if(!identity.ok)return fail('identity_error',{status:identity.status});
+  if(!identity.ok){memberAbort.abort();return fail('identity_error',{status:identity.status});}
   const user=await identity.json();
-  if(!validId(user?.id))return fail('identity_error');
+  if(!validId(user?.id)){memberAbort.abort();return fail('identity_error');}
   if(checkGuild&&!explicitOwner(user.id,env)){
    stage='guild_member';
-   const membership=await oauthGuildMember(user.id,token.access_token,send);
+   const membership=await oauthGuildMember(user.id,token.access_token,async()=>{const response=await memberResponse;if(!response)throw Error('Membership unavailable');return response;},5000);
    if(membership.status!==200)report({stage,reason:'membership_not_verified',status:membership.upstreamStatus||0,reason_code:membership.reason});
    // Discord identity is independent of guild membership. The callback below
    // may admit an ordinary customer but never grant an unverified staff role.
    return {user,membership};
   }
-  return {user};
+  memberAbort.abort();return {user};
  }catch(e){return fail(stage.startsWith('token')?'token_transport':stage==='guild_member'?'membership_unavailable':'identity_transport',{exception:kind(e)});}
 }
 const validOAuthState=x=>typeof x==='string'&&/^[a-f0-9-]{72}$/.test(x);
@@ -246,13 +251,16 @@ async function handle(r,env){
   // Finance status is strictly read-only: even an unknown actor must not create a user.
   const financeRead=m==='GET'&&(p==='/api/workspace/payouts'||/^\/api\/orders\/[a-f0-9-]{36}\/finance$/.test(p));
   if(env.MAINTENANCE_MODE!=='true'&&!financeRead)await env.DB.prepare("INSERT INTO users(id,display_name,created_at) SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM account_suspensions WHERE user_id=?) ON CONFLICT(id) DO NOTHING").bind(actor,'Discord '+actor,now(),actor).run();
-  const u=await env.DB.prepare('SELECT u.id,u.display_name,u.role AS base_role,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
+  const readActor=()=>env.DB.prepare('SELECT u.id,u.display_name,u.role AS base_role,'+teamRoleSql+',EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id) AS suspended FROM users u WHERE u.id=?').bind(actor).first();
+  const u=await readActor();
   if(u?.suspended)return err('Akun ditangguhkan.',403);
-  botUser=u?{id:u.id,display_name:u.display_name,...await resolveActorRole(u,env)}:null;
-  if(botUser?.worker_access){
-   const verified=await guildMembership(env,actor,env.DISCORD_MEMBERSHIP_FETCH||fetch);
-   if(verified.status!==200)return err(membershipMessage(verified.status),verified.status);
-   if(!discordWorkerRole(verified)||botUser.role==='management'&&!verified.roles.includes(DISCORD_STAFF_ROLES.management))return err('Role Discord tidak lagi terverifikasi.',403);
+  if(u){
+   const capabilities=await resolveActorRole(u,env);
+   // One live membership lookup per request, with a fresh D1 grant check.
+   // Never cache Discord authority between requests.
+   const current=await readActor();
+   if(!current||current.suspended||current.role!==u.role||current.base_role!==u.base_role)return err('Akses aktor berubah. Coba lagi.',403);
+   botUser={id:current.id,display_name:current.display_name,...capabilities};
   }
  }else if(m!=='GET'&&r.headers.get('origin')!==env.PUBLIC_ORIGIN)return err('Origin tidak diizinkan.',403);
  // OAuth GET endpoints also mutate sessions and roles. Block new login and
