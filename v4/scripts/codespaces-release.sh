@@ -17,14 +17,12 @@ unset GITHUB_TOKEN GH_TOKEN
 for cmd in gh node npm python3 age age-keygen jq curl git; do command -v "$cmd" >/dev/null; done
 gh auth status
 release_ref=origin/main
-if [[ "$backup_only" == true ]]; then
-  git fetch origin main release/final-stable-candidate
-  # Backup-only is permitted from reviewed main OR the exact remote candidate.
+git fetch origin main
+if [[ "$backup_only" == true ]] && git ls-remote --exit-code --heads origin refs/heads/release/final-stable-candidate >/dev/null 2>&1; then
+  git fetch origin refs/heads/release/final-stable-candidate:refs/remotes/origin/release/final-stable-candidate
   if [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" ]]; then
     release_ref=origin/release/final-stable-candidate
   fi
-else
-  git fetch origin main
 fi
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse "$release_ref")" ]] || { echo "Check out the reviewed main or backup-only candidate."; exit 1; }
 candidate_sha="$(git rev-parse HEAD)"
@@ -94,11 +92,13 @@ if [[ "$backup_only" == true ]]; then
   echo "Backup-only completed. No deployment or migration authorized."
   exit 0
 fi
-python3 v4/scripts/finance-backup.py --candidate origin/main --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
+python3 v4/scripts/finance-backup.py --candidate "$candidate_sha" --identity "$key" --private-backup-repo "$backup_repo" --evidence-dir "$evidence_dir" --confirm-offline-key --confirm-write-freeze
 echo "Verified backup stored in https://github.com/$backup_repo/releases"
 echo "Evidence: $evidence_dir/NEXORAID-FINANCE-EVIDENCE.json"
 read -rp "Type DEPLOY to approve the verified backup and dispatch the maintenance release: " answer
 [[ "$answer" == DEPLOY ]] || exit 1
+git fetch origin main
+[[ "$(git rev-parse origin/main)" == "$candidate_sha" ]] || { echo 'Main changed since rehearsal; generate fresh evidence.'; exit 1; }
 gh secret set NEXORAID_FINANCE_BACKUP_EVIDENCE --repo "$REPO" --env cloudflare-v4 < "$evidence_dir/NEXORAID-FINANCE-EVIDENCE.json"
 gh workflow run cloudflare-v4.yml --ref main --repo "$REPO"
 echo "Workflow dispatched, not yet deployed. Keep maintenance and writers frozen until verified."

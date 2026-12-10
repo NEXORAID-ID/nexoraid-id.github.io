@@ -42,3 +42,5 @@ test('simultaneous device edits use a single winning revision; loser cannot over
   assert.equal((await (await call('b')).json()).revision,null);
  }finally{sql.close();}
 });
+
+test('identical save detects a concurrent change before returning old revision',async()=>{const old=randomUUID(),fresh=randomUUID(),a={revision:old,items:JSON.stringify(items),updated_at:1},b={revision:fresh,items:JSON.stringify([{service_id:'optiwindows',quantity:2}]),updated_at:2};let reads=0;const db={prepare(){return{bind(){return{async first(){return ++reads===1?a:b;}}}}}};const r=await sharedCart({db,user:{id:'a'},m:'POST',readBody:async()=>({action:'save',revision:old,items}),normalize:normalizeCart});assert.equal(r.status,409);assert.equal(reads,2);});

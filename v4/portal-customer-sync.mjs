@@ -64,3 +64,13 @@ export function buyerHistory(history,{node,pn,hn,money,wib,statuses}){
  if(history.refund)timeline.append(pn('Total refund invoice tercatat: '+money(history.refund.amount)+' · '+dated(history.refund.created_at)));
  return timeline;
 }
+
+export function renderNotificationPage({host,d,before,node,pn,sn,smn,wib,button,detail,api,refresh}){
+ const head=node('div','','notification-head'),list=node('div','','notification-list');
+ head.append(pn(d.unread?d.unread+' belum dibaca':'Semua sudah dibaca'));
+ if(before!==null)button(head,'Notifikasi terbaru',()=>refresh(null));
+ else button(head,'Tandai semua dibaca',async()=>{if(d.unread>d.items.filter(x=>x.unread).length&&!confirm('Tandai seluruh notifikasi, termasuk yang belum ditampilkan, sebagai dibaca?'))return;await api('business/notifications/read',{last_id:d.latest});await refresh(null);}).disabled=!d.unread;
+ host.replaceChildren(head,list);if(d.overdue)list.append(pn(d.overdue+' pesanan lewat tenggat','overdue'));if(!d.items.length)list.append(pn('Belum ada notifikasi.','empty'));
+ for(const x of d.items){const row=node('div','','notification-row'+(x.unread?' unread':''));row.append(sn(x.label||'Pembaruan pesanan'),smn(wib(x.created_at*1000,{dateStyle:'medium',timeStyle:'short'})+(x.unread?' · Baru':'')));if(x.order_id)button(row,'Lihat pesanan',()=>detail(x.order_id));list.append(row);}
+ if(d.next)button(host,'Notifikasi sebelumnya',()=>refresh(d.next));
+}

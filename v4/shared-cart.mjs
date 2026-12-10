@@ -37,7 +37,7 @@ export async function sharedCart({db,user,m,readBody,normalize,clock=()=>Math.fl
  }
  const payload=JSON.stringify(items);
  // Re-saving an identical snapshot must preserve its cross-device checkout key.
- if(current.revision&&payload===JSON.stringify(current.items))return json(current);
+ if(current.revision&&payload===JSON.stringify(current.items)){const latest=decode(await read());return latest.revision===current.revision&&JSON.stringify(latest.items)===payload?json(latest):error('Keranjang berubah di perangkat lain. Muat ulang sebelum menyimpan.',409);}
  const revision=token(),time=clock();if(!uuid(revision))throw Error('Invalid revision');
  const result=current.revision===null?await db.prepare('INSERT INTO customer_cart_drafts(user_id,revision,items,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO NOTHING').bind(user.id,revision,payload,time).run():await db.prepare('UPDATE customer_cart_drafts SET revision=?,items=?,updated_at=? WHERE user_id=? AND revision=?').bind(revision,payload,time,user.id,current.revision).run();
  if(result.meta.changes!==1)return error('Keranjang berubah di perangkat lain. Muat ulang sebelum menyimpan.',409);
