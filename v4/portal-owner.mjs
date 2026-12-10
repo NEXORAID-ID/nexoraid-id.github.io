@@ -43,3 +43,26 @@ export function renderCashHistory({cash,ledger,api,button,node,pn,hn,sn,smn,an,m
   if(next!==null){const more=button(section,'Muat berikutnya',async()=>{const data=await api('workspace/cash-ledger?page='+page+'&offset='+next);if(!section.isConnected)return;for(const x of data.items)list.append(rows[page](x));next=data.next;if(next===null)more.hidden=true;});section.append(pn('Jika kas berubah, muat ulang untuk memeriksa urutan terbaru.'));}
  }
 }
+
+export function renderReportWorkers({host,data,rows,api,pn,hn,button,node,query,valid,exportRows,exportXlsx,printReport}){
+ if(!valid())return;
+ const panel=node('section',''),list=node('div','');panel.append(hn('Kinerja penjoki'),pn('Selesai, auto-assignment dan jam absen sesuai periode; ON/OFF dan pekerjaan aktif saat laporan dibaca.'),list);host.append(panel);
+ rows.push(['Penjoki','Selesai pada periode','ON/OFF saat ini','Auto pada periode','Aktif saat ini','Jam absen pada periode']);
+ const seen=new Set();let next=data.workers_next??null;
+ const render=items=>{for(const w of items){if(seen.has(w.id))continue;seen.add(w.id);const a=[w.display_name,w.completed,w.available?'ON':'OFF',w.auto_assigned??0,w.active??0,((w.attendance_seconds??0)/3600).toFixed(1)];list.append(pn(a.join(' · ')));rows.push(a);}};
+ render(data.workers);if(!seen.size)list.append(pn('Belum ada kinerja penjoki.','empty'));
+ const note=pn('');panel.append(note);
+ const update=()=>{note.textContent=next?'Masih ada penjoki. Muat seluruh halaman sebelum ekspor lengkap.':'Seluruh halaman yang tersedia telah dimuat.';};
+ if(next){const more=button(panel,'Penjoki berikutnya',async()=>{const page=await api('workspace/report?'+query+'&workers_after='+encodeURIComponent(next));if(!valid()||!panel.isConnected)return;render(page.workers);next=page.workers_next;more.hidden=!next;update();});}
+ update();
+ const exportData=()=>next?[...rows,['PERHATIAN','Daftar penjoki parsial, muat halaman berikutnya untuk laporan lengkap']]:rows;
+ button(panel,'Unduh CSV laporan ini',()=>exportRows('NEXORAID-'+data.month+'.csv',exportData()));button(panel,'Unduh Excel (.xlsx)',()=>exportXlsx('NEXORAID-'+data.month+'.xlsx',exportData()));button(panel,'Cetak / simpan PDF',()=>printReport(data.month,exportData()));
+}
+export function renderPerformance({host,d,api,pn,sn,an,button,retry}){
+ if(!host.isConnected)return;
+ const seen=new Set();let next=d.next??null;
+ const render=items=>{for(const x of items){if(seen.has(x.worker_id))continue;seen.add(x.worker_id);const a=an();a.append(sn((d.scope==='team'?seen.size+'. ':'')+x.display_name),pn(x.completed+' selesai · '+x.active+' aktif · '+x.overdue+' terlambat'),pn(x.reviews?'Penilaian '+x.rating+'/5 dari '+x.reviews+' ulasan':'Belum ada ulasan'));host.append(a);}};
+ render(d.items);if(!seen.size)host.append(pn('Belum ada pekerjaan tercatat.'));
+ if(next){const more=button(host,'Kinerja berikutnya',async()=>{const page=await api('performance?after='+encodeURIComponent(next));if(!more.isConnected)return;render(page.items);next=page.next;more.hidden=!next;host.append(more);});}
+ button(host,'Muat ulang kinerja',retry);
+}
