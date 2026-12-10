@@ -46,7 +46,10 @@ test('manual external payout requires Owner attestation, exact amount, approval 
   assert.equal((await f.call(body,{env:{...f.env,SELLER_MANUAL_PAYOUT_ENABLED:'false'}})).status,503);
   const before=f.s.prepare('SELECT SUM(delta) n FROM cash_movements').get().n;
   const response=await f.call();assert.equal(response.status,200);assert.equal((await response.json()).bank_transfer_enabled,false);
-  assert.equal((await f.call()).status,409);
+  const replay=await f.call();assert.equal(replay.status,200);assert.equal((await replay.json()).replayed,true);
+  assert.equal((await f.call({...body,amount:5001})).status,409);
+  assert.equal((await f.call({...body,reference:'other-reference'})).status,409);
+  assert.equal((await f.call({...body,transferred_at:11})).status,409);
   assert.equal(f.s.prepare('SELECT SUM(delta) n FROM cash_movements').get().n,before-5000);
   assert.equal(f.s.prepare('SELECT amount FROM seller_payout_consumed').get().amount,5000);
   assert.equal(f.s.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='seller:payout_external_recorded'").get().n,1);
@@ -157,4 +160,14 @@ test('schema 34 partial refund cancels all Seller commission before or after pay
    assert.equal(f.s.prepare('SELECT amount FROM seller_earning_entries').get().amount,5000);
   }finally{f.s.close()}
  }
+});
+
+test('manual payout history orders by actual transfer date and cursor is seller-scoped',async()=>{
+ const f=fixture();try{
+  assert.equal((await f.call()).status,200);
+  const get=async(after='')=>f.call(undefined,{m:'GET',url:new URL('https://fixture.invalid'+path+'?seller_id='+seller+(after?'&after='+after:''))});
+  const d=await(await get()).json();assert.equal(d.items[0].intent_id,intent);assert.equal(d.next,null);
+  const next=await(await get(intent)).json();assert.deepEqual(next.items,[]);
+  const bad=await(await get('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).json();assert.deepEqual(bad.items,[]);
+ }finally{f.s.close();}
 });

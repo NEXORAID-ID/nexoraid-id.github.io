@@ -93,3 +93,18 @@ test('attribution readiness rejects missing insert guard and future revision',as
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) n FROM seller_sale_attributions').get().n,0);
  }finally{f.sqlite.close()}
 });
+
+test('Seller attribution history uses newest creation time and a scoped cursor',async()=>{
+ const f=saleFixture();try{
+  assert.equal((await f.call('owner',ownerRoute,b)).status,200);
+  const older='ffffffff-ffff-4fff-8fff-ffffffffffff',newer='00000000-0000-4000-8000-000000000001';
+  for(const [key,t] of [[older,900],[newer,1100]]){
+   f.sqlite.prepare("INSERT INTO orders(id,customer_id,service_id,quantity,catalog_price,estimate,created_at,updated_at) VALUES(?,?,'optiwindows',1,'Rp100000',100000,1,1)").run(key,ids.customer);
+   f.sqlite.prepare("INSERT INTO order_finance(order_id,amount,kind,quoted_by,quoted_at) VALUES(?,100000,'other',?,1)").run(key,ids.owner);
+   f.sqlite.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,'invoice:direct_checkout',?,1)").run(ids.owner,key);
+   assert.equal((await f.call('owner',ownerRoute,{...b,order_id:key},{time:t})).status,200);
+  }
+  const all=await(await f.call('seller',selfRoute)).json();assert.deepEqual(all.items.map(x=>x.order_id),[newer,order,older]);
+  const next=await(await f.call('seller',selfRoute,undefined,{url:new URL('https://fixture.invalid'+selfRoute+'?before='+order)})).json();assert.deepEqual(next.items.map(x=>x.order_id),[older]);
+ }finally{f.sqlite.close();}
+});
