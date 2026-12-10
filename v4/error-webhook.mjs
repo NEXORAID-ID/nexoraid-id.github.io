@@ -1,20 +1,24 @@
 // Optional, best-effort Discord alerts. Never forward raw log or request data.
+const methods=new Set(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS']);
+const operations=new Set(['order_detail','order_payment','order_status','order_ticket','order_assign','customer_checkout','customer_cart','customer_saved','catalog_read','catalog_image','health','oauth_login','oauth_callback','oauth_token_transport','oauth_identity_transport','oauth_identity_error','oauth_membership_unavailable','oauth_rate_limited','oauth_invalid_client','oauth_provider_error','oauth_invalid_redirect_uri','oauth_discord_unavailable']);
 function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}={}){
  const seen=new Map(),inFlight=new Set(); let windowStart=0,count=0,blockedUntil=0;
  const allowed=new Set(['website','api','oauth','checkout','payments','dashboard','tickets','finance','sync','database','security','catalog','bot','discord','music','ai','startup','shutdown','assignment','interaction','frontend_js','frontend_promise','frontend_script','general']);
- return async function report(url,{source,level='ERROR',category='general',status,method,requestId}={}){
+ return async function report(url,{source,level='ERROR',category='general',status,method,requestId,operation}={}){
   if(typeof url!=='string'||!/^https:\/\/discord\.com\/api\/(?:v\d+\/)?webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/.test(url))return false;
   if(!['WEB','BOT'].includes(source)||!['ERROR','WARN','CRITICAL'].includes(level))return false;
   category=allowed.has(category)?category:'general';
   const now=clock();if(now<blockedUntil)return false;
   if(now-windowStart>=60000){windowStart=now;count=0;}
   const safeStatus=Number.isInteger(status)&&status>=500&&status<=599?status:0;
- const key=[source,level,category,safeStatus].join(':');
+ const safeMethod=methods.has(method)?method:'',safeOperation=operations.has(operation)?operation:'';
+ const key=[source,level,category,safeStatus,safeMethod,safeOperation].join(':');
   if(count>=8||inFlight.has(key)||(seen.has(key)&&now-seen.get(key)<60000))return false;
   inFlight.add(key);count++;
   const fields=[{name:'Source',value:source,inline:true},{name:'Category',value:category,inline:true},{name:'Severity',value:level,inline:true}];
   if(Number.isInteger(status)&&status>=500&&status<=599)fields.push({name:'HTTP',value:String(status),inline:true});
-  if(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS'].includes(method))fields.push({name:'Method',value:method,inline:true});
+  if(safeMethod)fields.push({name:'Method',value:safeMethod,inline:true});
+  if(safeOperation)fields.push({name:'Operation',value:safeOperation,inline:true});
   if(typeof requestId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))fields.push({name:'Request ID',value:requestId});
   try{
    const response=await fetcher(url,{method:'POST',redirect:'error',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(2500),body:JSON.stringify({username:'NEXORAID '+source+' Monitor',allowed_mentions:{parse:[]},embeds:[{title:'NEXORAID '+source+' | '+level,color:level==='WARN'?0xf59e0b:0xdc2626,fields,timestamp:new Date(now).toISOString(),footer:{text:'See private runtime logs for details'}}]})});
@@ -36,19 +40,27 @@ function categoryFor(path){
  if(/catalog/i.test(path))return 'catalog';
  return path.startsWith('/api/')?'api':'website';
 }
+// Map exact route shapes to finite internal labels; never include IDs, paths, query values or raw errors.
+function operationFor(path){
+ const exact={'/api/customer/checkout':'customer_checkout','/api/customer/cart':'customer_cart','/api/customer/saved':'customer_saved','/api/catalog':'catalog_read','/api/health':'health','/api/auth/login':'oauth_login','/api/auth/callback':'oauth_callback'};
+ if(Object.hasOwn(exact,path))return exact[path];
+ if(/^\/api\/catalog\/images\/[a-z0-9-]{1,100}$/.test(path))return 'catalog_image';
+ const match=path.match(/^\/api\/orders\/[a-f0-9-]{36}(?:\/(payment|status|ticket|assign))?$/i);
+ return match?'order_'+(match[1]?.toLowerCase()||'detail'):undefined;
+}
 // Only a fixed internal redirect code is recognized; no URL/query values are sent.
 const providerFailures=new Set(['invalid_client','provider_error','token_transport','identity_transport','identity_error','membership_unavailable','rate_limited','invalid_redirect_uri','discord_unavailable']);
 export function classifyWebError(request,response,maintenance=false){
  const path=new URL(request.url).pathname;
  if(response.status>=500){
   if(maintenance&&response.status===503&&(/^\/api\/auth\/(?:login|callback)$/.test(path)||response.headers.get('x-nexo-maintenance-fence')==='1'))return null;
-  return {source:'WEB',category:categoryFor(path),status:response.status,method:request.method,requestId:response.headers.get('x-request-id')};
+  return {source:'WEB',category:categoryFor(path),operation:operationFor(path),status:response.status,method:request.method,requestId:response.headers.get('x-request-id')};
  }
  if(path==='/api/auth/callback'&&response.status===303){
   const location=response.headers.get('location')||'';
   if(location.startsWith('/portal.html?')){
    const code=new URL(location,'https://local.invalid').searchParams.get('login_error');
-   if(providerFailures.has(code))return {source:'WEB',category:'oauth',level:'WARN',method:request.method,requestId:response.headers.get('x-request-id')};
+   if(providerFailures.has(code))return {source:'WEB',category:'oauth',level:'WARN',operation:'oauth_'+code,method:request.method,requestId:response.headers.get('x-request-id')};
   }
  }
  return null;

@@ -157,8 +157,21 @@ export async function customer({p,m,user,env,r,readBody,sessionHash}){
   const available=registry&&m==='POST'?[...services,...await registryServices(db)]:services;
   return sharedCart({db,user,m,readBody:()=>readBody(r),normalize:items=>normalizeCart(items,available)});
  }
- if(p==='/api/customer/saved'&&m==='GET'){const rows=(await db.prepare('SELECT service_id FROM saved_services WHERE user_id=? ORDER BY service_id').bind(user.id).all()).results;return json({saved:rows.map(x=>x.service_id)});}
- if(p==='/api/customer/saved'&&m==='POST'){const b=await readBody(r);if(typeof b?.saved!=='boolean')return err('Layanan tidak valid.');const registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);const available=registry?[...services,...await registryServices(db)]:services;if(!available.some(s=>s.id===b.service_id)&&(b.saved||typeof b.service_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(b.service_id)))return err('Layanan tidak valid.');if(b.saved)await db.prepare('INSERT INTO saved_services VALUES(?,?,?) ON CONFLICT(user_id,service_id) DO NOTHING').bind(user.id,b.service_id,t).run();else await db.prepare('DELETE FROM saved_services WHERE user_id=? AND service_id=?').bind(user.id,b.service_id).run();return json({ok:true});}
+ if(p==='/api/customer/saved'&&m==='GET'){
+  const params=new URL(r.url).searchParams,after=params.get('after');
+  if(params.getAll('after').length>1||[...params.keys()].some(k=>k!=='after')||after!==null&&!/^[a-zA-Z0-9_-]{1,128}$/.test(after))return err('Cursor favorit tidak valid.');
+  const rows=(await db.prepare('SELECT service_id FROM saved_services WHERE user_id=? AND service_id>? ORDER BY service_id LIMIT 51').bind(user.id,after??'').all()).results;
+  return json({saved:rows.slice(0,50).map(x=>x.service_id),next:rows.length>50?rows[49].service_id:null});
+ }
+ if(p==='/api/customer/saved'&&m==='POST'){
+  const b=await readBody(r);if(typeof b?.saved!=='boolean'||typeof b.service_id!=='string'||!/^[a-zA-Z0-9_-]{1,128}$/.test(b.service_id))return err('Layanan tidak valid.');
+  // Removing a private saved ID never depends on registry availability or publication.
+  if(!b.saved){await db.prepare('DELETE FROM saved_services WHERE user_id=? AND service_id=?').bind(user.id,b.service_id).run();return json({ok:true});}
+  const registry=registryEnabled(env);if(registry&&!await registryReady(db))return err('Registry produk belum siap.',503);
+  const available=registry?[...services,...await registryServices(db)]:services;
+  if(!available.some(s=>s.id===b.service_id))return err('Layanan tidak valid.');
+  await db.prepare('INSERT INTO saved_services VALUES(?,?,?) ON CONFLICT(user_id,service_id) DO NOTHING').bind(user.id,b.service_id,t).run();return json({ok:true});
+ }
  if(p==='/api/customer/sessions'&&m==='GET'){const params=new URL(r.url).searchParams,before=params.get('before')??'';if(params.getAll('before').length>1||before&&!/^[a-f0-9-]{32,36}$/i.test(before))return err('Cursor sesi tidak valid.');const rows=(await db.prepare("WITH active AS (SELECT m.public_id,m.device,m.created_at,s.expires_at,s.token_hash FROM sessions s JOIN session_metadata m ON m.token_hash=s.token_hash WHERE s.user_id=? AND s.expires_at>?) SELECT * FROM active a WHERE (?='' OR EXISTS(SELECT 1 FROM active b WHERE b.public_id=? AND (a.created_at<b.created_at OR (a.created_at=b.created_at AND a.public_id>b.public_id)))) ORDER BY created_at DESC,public_id LIMIT 101").bind(user.id,t,before,before).all()).results;return json({sessions:rows.slice(0,100).map(({token_hash,...x})=>({...x,current:token_hash===sessionHash})),next:rows.length>100?rows[99].public_id:null});}
  if(p==='/api/customer/sessions/revoke'&&m==='POST'){const b=await readBody(r);if(typeof b?.id!=='string'||!/^[a-f0-9-]{32,36}$/i.test(b.id))return err('Sesi tidak valid.');const row=await db.prepare('SELECT s.token_hash FROM sessions s JOIN session_metadata m ON m.token_hash=s.token_hash WHERE m.public_id=? AND s.user_id=?').bind(b.id,user.id).first();if(!row)return err('Sesi tidak ditemukan.',404);if(row.token_hash===sessionHash)return err('Gunakan tombol keluar untuk sesi aktif.',409);await db.prepare('DELETE FROM sessions WHERE token_hash=? AND user_id=?').bind(row.token_hash,user.id).run();return json({ok:true});}
  if(p!=='/api/customer/checkout'||m!=='POST')return null;

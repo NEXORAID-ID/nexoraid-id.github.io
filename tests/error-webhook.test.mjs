@@ -82,3 +82,15 @@ test('maintenance suppresses only explicit write fences, not unrelated backend 5
  assert.equal(classifyWebError(request,new Response(null,{status:503}),true).status,503);
  assert.equal(classifyWebError(request,new Response(null,{status:503,headers:{'x-nexo-maintenance-fence':'1'}}),true),null);
 });
+
+test('WEB-243: distinct allowlisted operations and methods do not suppress each other or expose IDs',async()=>{
+ const sent=[],report=createReporter({clock:()=>100000,fetcher:async(_u,o)=>{sent.push(JSON.parse(o.body));return {ok:true,status:204};}});
+ const id='11111111-1111-4111-8111-111111111111',response=new Response(null,{status:500});
+ const event=(path,method='POST')=>classifyWebError(new Request('https://example.test'+path+'?secret=hidden',{method}),response);
+ for(const e of [event('/api/orders/'+id+'/payment'),event('/api/orders/'+id+'/ticket'),event('/api/orders/'+id+'/ticket','GET')])assert.equal(await report(url,e),true);
+ assert.equal(await report(url,event('/api/orders/'+id+'/ticket')),false);
+ assert.equal(await report(url,{source:'WEB',operation:'private-raw-error',method:'private-method'}),true);
+ assert.doesNotMatch(JSON.stringify(sent),/11111111|secret|hidden|private-raw-error|private-method/);
+ const cb=new Request('https://example.test/api/auth/callback');
+ for(const code of ['token_transport','identity_transport'])assert.equal(await report(url,classifyWebError(cb,new Response(null,{status:303,headers:{location:'/portal.html?login_error='+code}}))),true);
+});

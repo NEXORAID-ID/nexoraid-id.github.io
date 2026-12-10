@@ -22,3 +22,18 @@ test('customer CSV uses own account only, safe spreadsheet text, exact WIB year 
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,3);
  }finally{sql.close();}
 });
+test('WEB-179/178: saved service pages are bounded, account-scoped and deletable after retirement or registry outage',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec('CREATE TABLE saved_services(user_id TEXT,service_id TEXT,created_at INTEGER,PRIMARY KEY(user_id,service_id))');
+ const a='111111111111111111',b='222222222222222222',insert=sql.prepare('INSERT INTO saved_services VALUES(?,?,1)');
+ for(let i=0;i<123;i++)insert.run(a,'custom-item-'+String(i).padStart(3,'0'));insert.run(b,'custom-foreign');
+ const DB={prepare(q){return{bind(...args){return{all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args),first:async()=>{throw Error('registry unavailable');}}}}}};
+ const call=(id,query='',body)=>customer({p:'/api/customer/saved',m:body?'POST':'GET',user:{id,role:'customer'},env:{DB,OWNER_PRODUCT_REGISTRY_ENABLED:'true'},r:new Request('https://fixture.invalid/api/customer/saved'+query),readBody:async()=>body});
+ let seen=[],cursor=null;do{const response=await call(a,cursor?'?after='+cursor:'');assert.equal(response.status,200);const d=await response.json();assert.ok(d.saved.length<=50);seen.push(...d.saved);cursor=d.next;}while(cursor);
+ assert.equal(seen.length,123);assert.equal(new Set(seen).size,123);assert.ok(!seen.includes('custom-foreign'));
+ for(const q of ['?after=','?after=bad%20cursor','?after=a&after=b','?user_id='+b])assert.equal((await call(a,q)).status,400);
+ assert.equal((await call(a,'',{service_id:'custom-item-000',saved:false})).status,200);
+ assert.equal((await call(a,'',{service_id:'custom-foreign',saved:false})).status,200);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM saved_services WHERE user_id=?').get(a).n,122);assert.equal(sql.prepare('SELECT COUNT(*) n FROM saved_services WHERE user_id=?').get(b).n,1);
+ }finally{sql.close();}
+});
