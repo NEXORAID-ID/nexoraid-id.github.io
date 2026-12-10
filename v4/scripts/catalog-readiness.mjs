@@ -12,6 +12,8 @@ export function inspectCatalog(data,baseline,at=Math.floor(Date.now()/1000)){
   if((s.parent_id==='top-up-game'||s.id.startsWith('top-up-game-'))&&s.orderable!==false&&Number.isSafeInteger(s.unit_amount)&&s.unit_amount>0)result.top_up_orderable++;
   if(base?.orderable===false&&s.orderable!==false)result.errors.push('informational_service_orderable');
   if(s.orderable!==false){
+   const amount=s.unit_amount,label=s.price.match(/^Rp\s*([0-9.]+)$/i);
+   if(amount!==null&&(!Number.isSafeInteger(amount)||amount<=0||amount>999999999)||label&&amount!==Number(label[1].replaceAll('.',''))||amount!==null&&!label)result.errors.push('invalid_price');
    const p=s.policy,w=p?.warranty_days;
    if(Number.isInteger(w)&&w>=0&&w<=3650&&typeof p.warranty_terms==='string'&&p.warranty_terms.trim().length>=4)result.warranty_configured++;else result.warranty_missing++;
    const promo=p?.promo;
@@ -27,6 +29,10 @@ export function inspectCatalog(data,baseline,at=Math.floor(Date.now()/1000)){
  }
  result.missing_known=baseline.filter(s=>!ids.has(s.id)).length;
  for(const id of ['cherax-rental-standard','cherax-rental-premium'])if(!Object.hasOwn(result.rental,id))result.rental[id]='not_listed';
+ if(result.invalid_promos>0)result.errors.push('invalid_promo');
+ // Missing individual SKUs can be intentional Owner overrides; missing the entire
+ // baseline or a majority of it requires explicit reconciliation, not a launch pass.
+ if(baseline.length&&result.missing_known>Math.floor(baseline.length/2))result.errors.push('baseline_coverage_incomplete');
  result.contract_ok=result.errors.length===0;
  return result;
 }
