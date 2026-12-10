@@ -60,7 +60,7 @@ export function mergeLiveCatalog(baseline,response,diagnostics={}){
   const minimum=minimums.get(item.id);
   return minimum===undefined?{...item,orderable:false,badge:'BELUM TERSEDIA',price:'Belum tersedia'}:{...item,price:'Mulai Rp'+minimum.toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')};
  });
- if(!resolved.length&&!custom.length)throw Error('No valid live catalog entries');
+ if(diagnostics.quarantined&&!resolved.length&&!custom.length)throw Error('No valid live catalog entries');
  return resolved.concat(custom.map(s=>({id:s.id,name:s.name,category:s.category,desc:s.desc,price:s.price,base_unit_amount:s.unit_amount,unit_amount:s.unit_amount,details:[],badge:'',registry_product:true,...(s.orderable===false?{orderable:false}:{}),...(s.stock_managed===true?{stock_managed:true,availability:['available','sold_out','unconfigured'].includes(s.availability)?s.availability:'unconfigured'}:{}),...(catalogImageRevision(s.image_revision)?{image_revision:s.image_revision}:{})})));
 }
 export async function getLiveCatalog(baseline,location,fetcher=fetch,timeoutMs=6000){
