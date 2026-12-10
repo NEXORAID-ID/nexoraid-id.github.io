@@ -6,10 +6,11 @@ export function offlineCatalog(baseline){return baseline.map(s=>rentalIds.has(s.
 export function mergeLiveCatalog(baseline,response,diagnostics={}){
  diagnostics.quarantined=0;
  if(response?.catalog_revision!==1||response.baseline===true||!Array.isArray(response.services)||!response.services.length)throw Error('Live catalogue unavailable');
- const byId=new Map(response.services.map(s=>[s.id,s]));
+ const rows=response.services.filter(s=>{if(!s||typeof s!=='object'||Array.isArray(s)||typeof s.id!=='string'||!s.id.trim()){diagnostics.quarantined++;return false;}return true;});
+ const byId=new Map(rows.map(s=>[s.id,s]));
  const known=new Set(baseline.map(s=>s.id)),childrenByParent=new Map();
  for(const item of baseline){if(!item.parent_id)continue;const list=childrenByParent.get(item.parent_id)||[];list.push(item);childrenByParent.set(item.parent_id,list);}
- if(byId.size!==response.services.length)throw Error('Duplicate catalogue service');
+ if(byId.size!==rows.length)throw Error('Duplicate catalogue service');
  const staticItems=baseline.flatMap(s=>{
   const live=byId.get(s.id);
   const parent=catalogParentId(s);
@@ -46,7 +47,7 @@ export function mergeLiveCatalog(baseline,response,diagnostics={}){
   if(live.price===s.price)return [{...s,...policy}];
   return [{...s,...policy,price:live.price,details:[['Harga portal saat ini',live.price],...s.details.filter(([k,v])=>!/Rp\s*[\d.]/i.test(String(k)+' '+String(v)))]}];
  });
- const custom=response.services.filter(s=>s.registry_product===true&&!known.has(s.id)).filter(s=>{if(s.enabled!==true||typeof s.id!=='string'||!/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.id)||s.id.length>100||!['gaming','software','mobile','accounts'].includes(s.category)||typeof s.name!=='string'||s.name.length>120||typeof s.desc!=='string'||s.desc.length>2000||typeof s.price!=='string'||s.price.length>100||!(s.unit_amount===null||Number.isSafeInteger(s.unit_amount)&&s.unit_amount>0)||s.unit_amount!==fixedPriceValue(s.price)){diagnostics.quarantined++;return false;}return true;});
+ const custom=rows.filter(s=>s.registry_product===true&&!known.has(s.id)).filter(s=>{if(s.enabled!==true||typeof s.id!=='string'||!/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.id)||s.id.length>100||!['gaming','software','mobile','accounts'].includes(s.category)||typeof s.name!=='string'||s.name.length>120||typeof s.desc!=='string'||s.desc.length>2000||typeof s.price!=='string'||s.price.length>100||!(s.unit_amount===null||Number.isSafeInteger(s.unit_amount)&&s.unit_amount>0)||s.unit_amount!==fixedPriceValue(s.price)){diagnostics.quarantined++;return false;}return true;});
  // Derive family display and orderability from the same visible, eligible exact SKUs.
  const families=new Set(baseline.map(catalogParentId).filter(Boolean));
  const minimums=new Map();

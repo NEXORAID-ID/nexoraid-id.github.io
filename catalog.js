@@ -25,6 +25,11 @@ const synonyms = { joki:'boost', lisensi:'license', lisence:'license', hp:'mobil
 export function searchTerms(query) { return String(query ?? '').normalize('NFKC').toLocaleLowerCase('id').trim().split(/\s+/).filter(Boolean); }
 export function matchesSearch(text, terms) { const normalized = text.normalize('NFKC').toLocaleLowerCase('id'); return terms.every(t=>normalized.includes(t) || (Object.hasOwn(synonyms,t) && normalized.includes(synonyms[t]))); }
 export function safeSelection(raw, services, limit = 50) { const ids = Array.isArray(raw) ? raw : []; return [...new Set(ids.filter(id=>typeof id==='string' && services.some(s=>s.id===id)))].slice(0,limit); }
+// Stored IDs can survive a partial catalog; never infer orderability from a saved ID.
+export function preservedSelection(raw,services,limit=50){
+ const known=new Set(services.map(s=>s.id));
+ return [...new Set((Array.isArray(raw)?raw:[]).filter(id=>typeof id==='string'&&(known.has(id)||id.length<=100&&/^(?:custom|gta-custom)-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))))].slice(0,limit);
+}
 export function savedBasket(raw, services) { if (!Array.isArray(raw)) return []; const out=[]; for (const row of raw) { if (!row || !services.some(s=>s.id===row.id&&s.orderable!==false) || out.some(s=>s.id===row.id)) continue; const quantity=Number(row.quantity); if (Number.isInteger(quantity) && quantity>=1 && quantity<=99) out.push({id:row.id,quantity}); } return out.slice(0,50); }
 export function rentalStockBlocked(service){return ['sold_out','unconfigured'].includes(service?.availability);}
 export function safeBasket(raw,services){return savedBasket(raw,services).filter(row=>!basketHasUnavailable([row],services));}

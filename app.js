@@ -1,6 +1,6 @@
 import { CONFIG, services as baselineServices } from './services-data.js';
 import { getLiveCatalog,offlineCatalog } from './live-catalog.js';
-import { HOME_FEATURED_IDS, categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, sellerEnrollmentDisplay, comparisonTotals, PAGE_SIZE, safeSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, mabarLineTotal, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
+import { HOME_FEATURED_IDS, categories, subcategories, catalogSubcategory, productImageHTML, escapeHTML as esc, queryCatalog, orderText, fixedPriceValue, sellerEnrollmentDisplay, comparisonTotals, PAGE_SIZE, preservedSelection, savedBasket, basketTotals, basketText, orderPackageOptions, pricingInfo, priceCSV, effectiveCatalogUnit, mabarLineTotal, activePromotions, rentalStockBlocked as stockBlocked, basketHasUnavailable, browseCatalog, compactPages, MARKETPLACE_ORIGIN, marketplaceAccountOrigin, marketplaceAccountState } from './catalog.js';
 
 // Informational pages do not need a live commerce request to initialize navigation/help.
 const commerce=Boolean(document.querySelector('#featuredServices,#homeSearchInput,#serviceGrid,#detailContent,#basketItems,#priceListStatic,#priceDownload,#livePromotions'))||Boolean(document.querySelector('[data-seller-enrollment-price]'));
@@ -161,7 +161,10 @@ if(catalogue.production&&(!catalogue.live||catalogue.quarantined)){
   if(home)home.before(notice);else if(heading)heading.after(notice);else section.prepend(notice);
  }
 }
-let favorites = safeSelection(readStore('nexoraid-favorites',[]), services);
+const selectionServices=[...baselineServices,...services];
+const storedSelection=(key,limit)=>preservedSelection(readStore(key,[]),selectionServices,limit);
+let favorites=storedSelection('nexoraid-favorites',50);
+addEventListener('storage',event=>{if(event.key==='nexoraid-favorites'||event.key===null){favorites=storedSelection('nexoraid-favorites',50);updateFavorites();document.dispatchEvent(new Event('nexoraid-favorites'));}});
 
 if(menu&&marketplaceAccountOrigin(location.origin)){
  const mobileNav=document.createElement('nav');mobileNav.className='marketplace-mobile-nav';mobileNav.setAttribute('aria-label','Navigasi belanja cepat');
@@ -338,7 +341,9 @@ if ($('#featuredServices')) $('#featuredServices').innerHTML = HOME_FEATURED_IDS
 const grid = $('#serviceGrid');
 if (grid) {
   const search = $('#serviceSearch'), sort = $('#serviceSort');
-  const compareSelection = new Map(safeSelection(readStore('nexoraid-compare',[]),services,3).map(id=>[id,services.find(s=>s.id===id)]));
+  const compareSelection=new Map();
+  function restoreComparison(){compareSelection.clear();for(const id of storedSelection('nexoraid-compare',3))compareSelection.set(id,services.find(s=>s.id===id)||null);}
+  restoreComparison();
   const maxPrice=$('#maxPrice'), priceType=$('#priceType'), savedOnly=$('#savedOnly');
   $('#advancedFilters').hidden=false;
   const compareMode=$('#compareMode');compareMode.checked=false;
@@ -346,25 +351,29 @@ if (grid) {
   const compareTable = $('#compareTable');
   const compareSummary = $('#compareSummary');
   function renderComparison() {
-    const selected = [...compareSelection.values()];
-    if(!catalogue.production||catalogue.live&&!catalogue.quarantined)saveStore('nexoraid-compare',selected.map(s=>s.id));
-    comparePanel.hidden = !compareMode.checked || selected.length === 0;
+    const selected = [...compareSelection.values()].filter(Boolean);
+    const missing=[...compareSelection].filter(([,item])=>!item).map(([id])=>id);
+    comparePanel.hidden = !compareMode.checked || compareSelection.size === 0;
+    $('#copyCompare').disabled=!selected.length;
     grid.querySelectorAll('[data-compare]').forEach(button => {
       const active = compareSelection.has(button.dataset.compare);
       button.setAttribute('aria-pressed', String(active));
       button.textContent = active ? '✓ Ditambahkan' : '+ Bandingkan';
     });
-    if (!selected.length) return;
+    const unavailable=missing.length?'<tbody><tr><th scope="row">Pilihan belum tersedia</th><td>'+missing.map(id=>'<button type="button" class="text-link" data-remove-compare="'+esc(id)+'">Hapus '+esc(id)+'</button>').join(' · ')+'</td></tr></tbody>':'';
+    if (!selected.length){compareTable.innerHTML=unavailable;compareSummary.textContent=missing.length?'Pilihan disimpan, tetapi belum tersedia di katalog ini.':'';return;}
     compareTable.innerHTML = `<caption class="sr-only">Perbandingan layanan yang dipilih</caption>
       <thead><tr><th scope="col">RINGKASAN</th>${selected.map(service => `<th scope="col"><a href="${serviceHref(service.id)}">${esc(service.name)} ↗</a><button type="button" class="compare-remove" data-remove-compare="${esc(service.id)}" aria-label="Hapus ${esc(service.name)} dari perbandingan">×</button></th>`).join('')}</tr></thead>
       <tbody><tr><th scope="row">Kategori</th>${selected.map(service => `<td>${esc(categories[service.category])}</td>`).join('')}</tr>
       <tr><th scope="row">Harga katalog</th>${selected.map(service => `<td class="compare-price">${esc(service.price)}</td>`).join('')}</tr>
-      <tr><th scope="row">Ringkasan</th>${selected.map(service => `<td>${esc(service.desc)}</td>`).join('')}</tr><tr><th scope="row">Rincian paket</th>${selected.map(service=>`<td><ul class="compare-details">${service.details.slice(0,4).map(([k,v])=>`<li><strong>${esc(k)}</strong><br>${esc(v)}</li>`).join('')}</ul></td>`).join('')}</tr></tbody>`;
+      <tr><th scope="row">Ringkasan</th>${selected.map(service => `<td>${esc(service.desc)}</td>`).join('')}</tr><tr><th scope="row">Rincian paket</th>${selected.map(service=>`<td><ul class="compare-details">${service.details.slice(0,4).map(([k,v])=>`<li><strong>${esc(k)}</strong><br>${esc(v)}</li>`).join('')}</ul></td>`).join('')}</tr></tbody>`+unavailable;
     const {knownTotal, needsQuote} = comparisonTotals(selected);
     const formattedTotal = new Intl.NumberFormat('id-ID', {style: 'currency', currency: 'IDR', maximumFractionDigits: 0}).format(knownTotal);
     const totalLabel = knownTotal ? `Subtotal indikatif harga pasti: ${formattedTotal}` : 'Belum ada harga pasti untuk dijumlahkan';
     compareSummary.innerHTML = `<strong>${totalLabel}</strong><span>${needsQuote ? `${needsQuote} pilihan perlu harga dari admin. ` : ''}Jumlah ini hanya menjumlahkan harga katalog yang pasti; stok, kecocokan layanan, dan harga final tetap dikonfirmasi melalui tiket.</span>`;
   }
+  function persistComparison(){if(!saveStore('nexoraid-compare',[...compareSelection.keys()]))showToast('Perbandingan hanya tersimpan pada halaman ini.');renderComparison();}
+  addEventListener('storage',event=>{if(event.key==='nexoraid-compare'||event.key===null){restoreComparison();renderComparison();}});
   grid.addEventListener('click', event => {
     const button = event.target.closest('[data-compare]');
     if (!button) return;
@@ -375,20 +384,20 @@ if (grid) {
       showToast('Maksimal 3 layanan bisa dibandingkan. Hapus salah satu pilihan dahulu.');
       return;
     } else compareSelection.set(service.id, service);
-    renderComparison();
+    persistComparison();
   });
   compareTable.addEventListener('click', event => {
     const button = event.target.closest('[data-remove-compare]');
     if (!button) return;
     compareSelection.delete(button.dataset.removeCompare);
-    renderComparison();
+    persistComparison();
   });
   $('#clearCompare')?.addEventListener('click', () => {
     compareSelection.clear();
-    renderComparison();
+    persistComparison();
   });
   $('#copyCompare')?.addEventListener('click', () => {
-    const selected = [...compareSelection.values()];
+    const selected = [...compareSelection.values()].filter(Boolean);
     if (!selected.length) return;
     const items = selected.map(service => `- ${service.name}: ${service.price}`).join('\n');
     const {knownTotal: subtotal, needsQuote: variableCount} = comparisonTotals(selected);
@@ -554,7 +563,7 @@ function renderBasket(){
  }).join(''):'<div class="empty-state basket-empty"><div class="basket-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></div><h2>Keranjang masih kosong</h2><p>Temukan layanan favoritmu dan mulai belanja.</p><a class="btn btn-primary" href="layanan.html">Mulai belanja</a></div>';
  updateBasketSummary();
 }
-function persistBasket(){saveStore('nexoraid-basket',basket);updateBasketNav();renderBasket();}
+function persistBasket(){const saved=saveStore('nexoraid-basket',basket);updateBasketNav();renderBasket();if(!saved)showToast('Perubahan keranjang hanya tersimpan pada halaman ini.');}
 function setBasketQuantity(id,value,step){
  const row=basket.find(r=>r.id===id);if(!row)return;
  row.quantity=Number.isInteger(value)?Math.max(1,Math.min(99,value)):1;persistBasket();
@@ -563,7 +572,7 @@ function setBasketQuantity(id,value,step){
 }
 document.addEventListener('click',event=>{
  const fav=event.target.closest('[data-favorite]'),add=event.target.closest('[data-basket]'),rem=event.target.closest('[data-remove-basket]'),step=event.target.closest('[data-basket-step]');
- if(fav){const id=fav.dataset.favorite;if(!services.some(s=>s.id===id))return;if(!favorites.includes(id)&&favorites.length>=50){showToast('Batas 50 favorit tercapai. Hapus salah satu favorit terlebih dahulu.');return;}favorites=favorites.includes(id)?favorites.filter(x=>x!==id):safeSelection([...favorites,id],services);const stored=saveStore('nexoraid-favorites',favorites);updateFavorites();if(!stored)showToast('Favorit hanya tersimpan pada halaman ini.');document.dispatchEvent(new Event('nexoraid-favorites'));}
+ if(fav){const id=fav.dataset.favorite;if(!services.some(s=>s.id===id))return;if(!favorites.includes(id)&&favorites.length>=50){showToast('Batas 50 favorit tercapai. Hapus salah satu favorit terlebih dahulu.');return;}favorites=favorites.includes(id)?favorites.filter(x=>x!==id):preservedSelection([...favorites,id],selectionServices);const stored=saveStore('nexoraid-favorites',favorites);updateFavorites();if(!stored)showToast('Favorit hanya tersimpan pada halaman ini.');document.dispatchEvent(new Event('nexoraid-favorites'));}
  if(add)addBasket(add.dataset.basket,Number(add.dataset.quantity||1));
  if(rem){const id=rem.dataset.removeBasket;basket=basket.filter(r=>r.id!==id);basketExcluded.delete(id);persistBasket();}
  if(step){const id=step.dataset.stepId,row=basket.find(r=>r.id===id);if(row)setBasketQuantity(id,row.quantity+Number(step.dataset.basketStep),step.dataset.basketStep);}
@@ -576,7 +585,7 @@ $('#basketItems')?.addEventListener('change',event=>{
 $('#basketSelectAll')?.addEventListener('change',event=>{for(const row of basket){if(basketHasUnavailable([row],services))continue;if(event.target.checked)basketExcluded.delete(row.id);else basketExcluded.add(row.id);}renderBasket();$('#basketSelectAll').focus({preventScroll:true});});
 $('#basketCheckout')?.addEventListener('click',()=>openMarketplaceCheckout(selectedBasket(),{fromBasket:true}));
 $('#basketClear')?.addEventListener('click',()=>{const ids=new Set(selectedBasket().map(r=>r.id));if(!ids.size||!confirm('Hapus '+ids.size+' layanan dari keranjang?'))return;basket=basket.filter(r=>!ids.has(r.id));ids.forEach(id=>basketExcluded.delete(id));persistBasket();});
-$('#favoritesClear')?.addEventListener('click',()=>{favorites=[];saveStore('nexoraid-favorites',favorites);updateFavorites();showToast('Favorit dihapus.');});
+$('#favoritesClear')?.addEventListener('click',()=>{favorites=[];const saved=saveStore('nexoraid-favorites',favorites);updateFavorites();document.dispatchEvent(new Event('nexoraid-favorites'));showToast(saved?'Favorit dihapus.':'Favorit dihapus dari halaman ini saja.');});
 $('#basketForm')?.addEventListener('submit',event=>{event.preventDefault();const rows=selectedBasket();if(rows.length)copyText(basketText(rows,services,$('#basketNote').value),'Ringkasan pilihan disalin.');});
 renderBasket();updateFavorites();
 if($('#basketSummary')&&'ResizeObserver' in window)new ResizeObserver(()=>document.body.style.setProperty('--basket-bar-height',$('#basketSummary').getBoundingClientRect().height+'px')).observe($('#basketSummary'));

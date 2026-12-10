@@ -46,6 +46,19 @@ try{
   assert.equal(await page.locator('#serviceGrid [data-compare]').count(),0);await page.locator('.catalog-options > summary').click();await page.locator('#compareMode').check();await page.locator('#serviceGrid [data-compare="optiwindows"]').click();
   await page.reload();await page.locator('.catalog-options > summary').click();await page.locator('#compareMode').check();await page.locator('#serviceGrid [data-compare="optiwindows"][aria-pressed="true"]').waitFor();
   await page.locator('#serviceGrid [data-favorite="optiwindows"]').click();
+  // Cross-tab changes must not be overwritten by catalog render or discard custom IDs absent from fallback.
+  const otherTab=await context.newPage();
+  try{
+   await otherTab.goto(url+'layanan.html?category=software');
+   await otherTab.locator('#serviceGrid [data-favorite="optiwindows"]').waitFor();
+   await otherTab.evaluate(()=>{localStorage.setItem('nexoraid-compare',JSON.stringify(['optiwindows','custom-offline-test']));localStorage.setItem('nexoraid-favorites',JSON.stringify(['custom-offline-test']));});
+   await page.locator('#compareTable [data-remove-compare="custom-offline-test"]').waitFor();
+   await page.locator('#serviceGrid [data-favorite="optiwindows"][aria-pressed="false"]').waitFor();
+   await page.locator('#serviceGrid [data-favorite="optiwindows"]').click();
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('nexoraid-favorites'))),['custom-offline-test','optiwindows']);
+   await page.locator('#compareTable [data-remove-compare="custom-offline-test"]').click();
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('nexoraid-compare'))),['optiwindows']);
+  }finally{await otherTab.close();}
   await page.locator('#savedOnly').check();await page.locator('#serviceGrid [data-basket="optiwindows"]').waitFor();assert.equal(await page.locator('#serviceGrid article').count(),1);
   await page.locator('#serviceGrid [data-basket="optiwindows"]').click();await page.goto(url+'keranjang.html');await page.locator('[data-quantity="optiwindows"]').waitFor();
   await page.locator('[data-quantity="optiwindows"]').fill('2');await page.locator('[data-quantity="optiwindows"]').press('Tab');

@@ -46,3 +46,17 @@ test('WEB-012: one malformed custom record cannot hide healthy baseline or other
  assert.equal(diagnostics.quarantined,1);assert.ok(merged.some(x=>x.id===valid.id));assert.ok(merged.some(x=>x.id==='optiwindows'));assert.ok(!merged.some(x=>x.id===bad.id));
  assert.throws(()=>mergeLiveCatalog([],response([bad])),/No valid/);
 });
+
+test('malformed rows are quarantined without crashing healthy catalog, duplicates still fail closed',()=>{
+ const good={id:'custom-healthy',registry_product:true,enabled:true,category:'software',name:'Test',desc:'Test',price:'Rp1.000',unit_amount:1000},diagnostics={};
+ assert.deepEqual(mergeLiveCatalog([],response([null,false,{},[],good]),diagnostics).map(x=>x.id),[good.id]);assert.equal(diagnostics.quarantined,4);
+ assert.throws(()=>mergeLiveCatalog([],response([null,{}])),/No valid/);
+ assert.throws(()=>mergeLiveCatalog([],response([good,good])),/Duplicate/);
+});
+test('stored favorites and comparisons preserve valid custom IDs during partial catalog and reject garbage',async()=>{
+ const {preservedSelection}=await import('../catalog.js'),known=[{id:'optiwindows'}];
+ const raw=['custom-existing','optiwindows','custom-existing','gta-custom-extra','../../bad','custom-','unknown'];
+ assert.deepEqual(preservedSelection(raw,known,3),['custom-existing','optiwindows','gta-custom-extra']);
+ assert.deepEqual(preservedSelection(raw,known,2),['custom-existing','optiwindows']);
+ assert.deepEqual(preservedSelection({},known),[]);
+});
