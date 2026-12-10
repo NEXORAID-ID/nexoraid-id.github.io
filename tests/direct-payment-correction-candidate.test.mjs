@@ -6,7 +6,7 @@ import worker from '../v4/worker.mjs';
 import {dispatchAvailableOrder} from '../v4/worker-dispatch.mjs';
 import {ticketLifecycle} from '../v4/ticket-lifecycle.mjs';
 const origin='https://nexoraid.example',owner='111111111111111111',a='222222222222222222',b='333333333333333333',customer='444444444444444444',management='555555555555555555',guild='1487728359482851348';
-const additional='996796760112513127',roleOwner='999999999999999998';
+const additional='996796760112513127',roleOwner='999999999999999998',recoveryBuyer='666666666666666667';
 const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64'));
 test('schema 28 records actual wrong transfers without enabling installment dispatch',async()=>{
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON');
@@ -14,18 +14,18 @@ test('schema 28 records actual wrong transfers without enabling installment disp
  const db={prepare(q){return {sql:q,args:[],bind(...args){this.args=args;return this;},async first(){return sql.prepare(q).get(...this.args)||null;},async all(){return {results:sql.prepare(q).all(...this.args)};},async run(){return {meta:{changes:Number(sql.prepare(q).run(...this.args).changes)}};}};},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const stmt of stmts)out.push(await stmt.run());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
  const time=Math.floor(Date.now()/1000),cookies={};
  try{
-  for(const id of [owner,a,b,customer,management,additional,roleOwner]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
+  for(const id of [owner,a,b,customer,management,additional,roleOwner,recoveryBuyer]){sql.prepare('INSERT INTO users VALUES(?,?,?,?)').run(id,id,[a,b].includes(id)?'worker':'customer',1);const token=crypto.randomUUID()+crypto.randomUUID();cookies[id]='nexo_session='+token;const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('');sql.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest,id,time+3600);}
   sql.prepare('INSERT INTO management_grants VALUES(?,?)').run(management,1);
   for(const id of [a,b])sql.prepare('INSERT INTO worker_presence VALUES(?,?,?)').run(id,1,time);
   let roleGranted=true;
   const env={DB:db,PUBLIC_ORIGIN:origin,OWNER_DISCORD_ID:owner,NEXORAID_BOT_API_KEY:'a'.repeat(64),DIRECT_CHECKOUT_ENABLED:'true',WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async url=>{const id=url.split('/').at(-1);return Response.json({user:{id},roles:id===roleOwner&&roleGranted?['1488312583546212382','1511392414516903966']:[a,b].includes(id)?['1511392414516903966']:id===management?['1503411734885568653']:[]});}};
   const call=(actor,path,data,raw=false)=>worker.fetch(new Request(origin+'/api/'+path,{headers:{cookie:cookies[actor],origin,'content-type':raw?'image/png':'application/json'},...(data===undefined?{}:{method:'POST',body:raw?data:JSON.stringify(data)})}),env);
-  const create=async key=>{const r=await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
+  const create=async(key,actor=customer)=>{const r=await call(actor,'orders',{service_id:'optiwindows',quantity:1,request_id:key});assert.equal(r.status,201);const {order}=await r.json();assert.equal(order.invoice_amount,150500);assert.equal(order.status,'requested');assert.equal(order.direct_checkout,1);assert.equal(order.service_fee,500);return order.id;};
   const id=await create('direct-correction-candidate-001');
   const ch='666666666666666666';
   sql.prepare('INSERT INTO order_ticket_links(order_id,customer_id,guild_id,channel_id,ticket_id,linked_at) VALUES(?,?,?,?,?,?)').run(id,customer,guild,ch,'0001',time);
   sql.prepare('UPDATE web_ticket_outbox SET channel_id=?,message_id=?,delivered_at=? WHERE order_id=?').run(ch,'777777777777777771',time,id);
-  const proof=(oid,bytes)=>call(customer,'collaboration/orders/'+oid+'/attachment/payment',bytes,true);
+  const proof=(oid,bytes,actor=customer)=>call(actor,'collaboration/orders/'+oid+'/attachment/payment',bytes,true);
   const verify=(oid,amount,reference,actor=owner)=>call(actor,'orders/'+oid+'/payment',{amount,reference});
   const totals=oid=>sql.prepare('SELECT * FROM order_payment_totals WHERE order_id=?').get(oid);
   const state=oid=>sql.prepare('SELECT state FROM order_finance WHERE order_id=?').get(oid).state;
@@ -127,22 +127,24 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal(totals(reviewed).received,150500);
   assert.equal((await verifyReviewed(second)).status,409);
   // Schema 37: actual API paths, synthetic accounts and no external transfer.
-  const queued=await create('v37-paid-waiting-refund-001');
-  assert.equal((await proof(queued,png)).status,200);
+  // Original buyer has five checkout groups; use an independent buyer without relaxing quota.
+  assert.equal((await call(customer,'orders',{service_id:'optiwindows',quantity:1,request_id:'v37-fixture-quota-check'})).status,429);
+  const queued=await create('v37-paid-waiting-refund-001',recoveryBuyer);
+  assert.equal((await proof(queued,png,recoveryBuyer)).status,200);
   assert.equal((await verify(queued,150500,'v37-fixture-paid')).status,200);
   assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(queued).status,'requested');
   assert.equal((await (await call(owner,'orders/'+queued)).json()).order.full_refund_ready,1);
   const refundBody={amount:150500,reference:'v37-fixture-refund'};
-  assert.equal((await call(customer,'workspace/orders/'+queued+'/refund',refundBody)).status,403);
+  assert.equal((await call(recoveryBuyer,'workspace/orders/'+queued+'/refund',refundBody)).status,403);
   assert.equal((await call(owner,'workspace/orders/'+queued+'/refund',{...refundBody,amount:150499})).status,400);
   assert.equal((await call(owner,'workspace/orders/'+queued+'/refund',refundBody)).status,200);
   assert.equal((await call(owner,'workspace/orders/'+queued+'/refund',refundBody)).status,409);
   assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(queued).status,'cancelled');
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM all_order_settlements WHERE order_id=?').get(queued).n,0);
   assert.equal(sql.prepare("SELECT COALESCE(SUM(delta),0) n FROM cash_movements WHERE reference IN ('v37-fixture-paid','v37-fixture-refund')").get().n,0);
-  const replacement=await create('v37-proof-replacement-001');
-  for(let i=0;i<3;i++){assert.equal((await proof(replacement,png)).status,200);assert.equal((await call(owner,'workspace/orders/'+replacement+'/reject-receipt',{reason:'Fixture proof rejected'})).status,200);}
-  assert.equal((await proof(replacement,png)).status,200);
+  const replacement=await create('v37-proof-replacement-001',recoveryBuyer);
+  for(let i=0;i<3;i++){assert.equal((await proof(replacement,png,recoveryBuyer)).status,200);assert.equal((await call(owner,'workspace/orders/'+replacement+'/reject-receipt',{reason:'Fixture proof rejected'})).status,200);}
+  assert.equal((await proof(replacement,png,recoveryBuyer)).status,200);
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_attachments WHERE order_id=?').get(replacement).n,4);
   assert.equal(sql.prepare('SELECT COUNT(*) n FROM rejected_payment_claims WHERE order_id=?').get(replacement).n,3);
   assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);

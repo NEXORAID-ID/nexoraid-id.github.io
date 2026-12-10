@@ -23,6 +23,12 @@ export function pendingFinancialMigrations(files,applied){
 // Only fixed, non-secret diagnostics may be emitted by the CLI.
 class EvidenceGateError extends Error {}
 const evidenceFailure=message=>{throw new EvidenceGateError(message);};
+// Owner requires completed web validation before the schema 37 semi-automatic release.
+export function requireSemiAutomaticMigration(pending,env){
+ if(!pending.includes('0037_payment_recovery.sql'))return;
+ if(env.GITHUB_EVENT_NAME!=='workflow_dispatch'||env.NEXORAID_AUTO_BACKUP_APPROVED!=='true'||env.NEXORAID_WRITERS_FROZEN!=='true')
+  evidenceFailure('Schema 37 requires explicit Owner-approved semi-automatic backup dispatch after web validation; push deployments cannot apply it.');
+}
 export function verifyEvidence(evidence,{databaseId,pending,digest,candidateSha,now=Date.now()}){
  if(!pending.length)return;
  if(!evidence||typeof evidence!=='object'||Array.isArray(evidence))evidenceFailure('Owner-approved encrypted backup and restore evidence required: missing or invalid JSON.');
@@ -72,6 +78,7 @@ async function main(){
  console.log('Migration inventory (read-only): '+JSON.stringify(migrationInventory(files,applied)));
  const pending=pendingFinancialMigrations(files,applied);
  if(!pending.length){console.log('No pending financial migrations.');return;}
+ requireSemiAutomaticMigration(pending,process.env);
  const hash=createHash('sha256');
  for(const name of pending){hash.update(name+'\0');hash.update(await readFile(new URL(name,dir)));hash.update('\0');}
  const digest=hash.digest('hex');

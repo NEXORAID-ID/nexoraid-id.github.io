@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {migrationInventory,pendingFinancialMigrations,verifyEvidence,requireMigrationFreeze} from '../v4/scripts/financial-migration-gate.mjs';
+import {migrationInventory,pendingFinancialMigrations,verifyEvidence,requireMigrationFreeze,requireSemiAutomaticMigration} from '../v4/scripts/financial-migration-gate.mjs';
 const files=['0015_rental_investor_guard.sql','0016_installment_ledger.sql','0017_business_controls.sql'];
 const pending=files.slice(1),databaseId='fixture-db',digest='a'.repeat(64),now=Date.parse('2026-11-26T17:00:00Z');
 const evidence={database_id:databaseId,migration_digest:digest,backup_sha256:'b'.repeat(64),pending_migrations:pending,external_encrypted_copy:true,isolated_restore_verified:true,independent_totals_matched:true,attachment_checksums_matched:true,isolated_upgrade_rehearsed:true,rehearsal_candidate_sha:'d'.repeat(40),verified_at:new Date(now-60000).toISOString()};
@@ -68,3 +68,12 @@ test('backup diagnostics distinguish mismatches without echoing supplied private
 });
 
 test('production migration evidence must bind exact reviewed SHA and independently verified schema',()=>{const options={databaseId,pending,digest,now,candidateSha:evidence.rehearsal_candidate_sha};assert.throws(()=>verifyEvidence(evidence,options),/schema contract/);assert.throws(()=>verifyEvidence({...evidence,schema_contract_verified:true,rehearsal_candidate_sha:'e'.repeat(40)},options),/Exact rehearsal commit/);assert.doesNotThrow(()=>verifyEvidence({...evidence,schema_contract_verified:true},options));});
+
+test('schema 37 cannot be applied by ordinary push, stale evidence or incomplete dispatch approval',()=>{
+ const p=['0037_payment_recovery.sql'],approved={GITHUB_EVENT_NAME:'workflow_dispatch',NEXORAID_AUTO_BACKUP_APPROVED:'true',NEXORAID_WRITERS_FROZEN:'true'};
+ assert.doesNotThrow(()=>requireSemiAutomaticMigration([],{}));
+ assert.doesNotThrow(()=>requireSemiAutomaticMigration(['0036_management_seller.sql'],{}));
+ for(const patch of [{GITHUB_EVENT_NAME:'push'},{NEXORAID_AUTO_BACKUP_APPROVED:'false'},{NEXORAID_WRITERS_FROZEN:'false'}])assert.throws(()=>requireSemiAutomaticMigration(p,{...approved,...patch}),/explicit Owner-approved/);
+ assert.throws(()=>requireSemiAutomaticMigration(p,{}),/semi-automatic/);
+ assert.doesNotThrow(()=>requireSemiAutomaticMigration(p,approved));
+});
