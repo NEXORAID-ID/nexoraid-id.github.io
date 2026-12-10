@@ -7,7 +7,7 @@ async function refresh(){
  pending=true;
  const initial=body.dataset.loginState;
  const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),5000);
+ const timeout=setTimeout(()=>controller.abort(),8000);
  try{
   const response=await fetch(origin+'/api/login-status',{cache:'no-store',credentials:'omit',signal:controller.signal});
   if(!response.ok)throw Error('status unavailable');
