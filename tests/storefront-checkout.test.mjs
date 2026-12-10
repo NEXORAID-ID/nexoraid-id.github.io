@@ -9,3 +9,14 @@ test('same cart is recognized without replacing or doubling quantities',()=>{con
 test('only confirmed unchanged source basket is eligible for clearing',()=>{const submitted=[{service_id:'a',quantity:2}];assert.deepEqual(confirmedBasketRemoval('[{"id":"a","quantity":2}]',submitted,true),[]);for(const raw of ['[{"id":"a","quantity":3}]','[{"id":"b","quantity":2}]','[{"id":"a","quantity":2},{"id":"a","quantity":2}]','invalid'])assert.equal(confirmedBasketRemoval(raw,submitted,true),null);assert.equal(confirmedBasketRemoval('[{"id":"a","quantity":2}]',submitted,false),null);});
 
 test('selected checkout removes only matching purchased items and preserves unselected or changed cart',()=>{const rows=[{id:'a',quantity:2},{id:'b',quantity:1},{id:'c',quantity:4}];assert.deepEqual(confirmedBasketRemoval(JSON.stringify(rows),[{service_id:'a',quantity:2},{service_id:'c',quantity:4}],true),[{id:'b',quantity:1}]);assert.equal(confirmedBasketRemoval(JSON.stringify(rows),[{service_id:'a',quantity:3}],true),null);});
+
+test('handoff origin requires a single exact basket parameter and partial writes clear both keys',async()=>{
+ const {basketHandoffSource,clearCartHandoff,storeCartHandoff}=await import('../v4/portal-core.mjs'),k='cart',rows=[{service_id:'a',quantity:1}],m=new Map();
+ const storage={setItem:(key,value)=>m.set(key,value),removeItem:key=>m.delete(key)};
+ for(const q of ['','from=direct','from=basket&from=direct','from=basket&from=basket'])assert.equal(basketHandoffSource(new URLSearchParams(q)),false);
+ assert.equal(storeCartHandoff(storage,k,rows,new URLSearchParams('from=basket')),true);assert.equal(m.get(k+':source'),'basket');
+ const attempted=[];assert.equal(clearCartHandoff({removeItem:key=>{attempted.push(key);if(key===k)throw Error('blocked');m.delete(key);}},k),false);
+ assert.deepEqual(attempted,[k,k+':source']);assert.equal(m.has(k+':source'),false);
+ assert.equal(storeCartHandoff({...storage,setItem:(key,value)=>{if(key.endsWith(':source'))throw Error('quota');m.set(key,value);}},k,rows,new URLSearchParams('from=basket')),false);assert.equal(m.size,0);
+ assert.equal(storeCartHandoff(undefined,k,rows,new URLSearchParams()),false);
+});

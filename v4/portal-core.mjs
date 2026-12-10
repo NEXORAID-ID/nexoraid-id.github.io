@@ -141,3 +141,7 @@ export function captureQueryHandoff(s,k,q,n,parse){const v=queryValue(q,n,parse)
 export function takeQueryHandoff(s,k,q,n,parse){let v=queryValue(q,n,parse);try{if(v===undefined)v=parse(s?.getItem(k));s?.removeItem(k);}catch{}return v??null;}
 
 export const detailActionCurrent=(id,stamp,current,serial,open,expired)=>!expired&&open===true&&id===current&&stamp===serial;
+
+export const basketHandoffSource=q=>q.getAll('from').length===1&&q.get('from')==='basket';
+export function clearCartHandoff(s,k){let ok=true;for(const key of [k,k+':source'])try{s.removeItem(key);}catch{ok=false;}return ok;}
+export function storeCartHandoff(s,k,rows,q){try{s.setItem(k,JSON.stringify(rows));s.setItem(k+':source',basketHandoffSource(q)?'basket':'direct');return true;}catch{clearCartHandoff(s,k);return false;}}

@@ -1,4 +1,4 @@
-import {accessChanged,createNavigator,createPortalApi,latestRequest,shouldClearPendingCheckout,validateCheckoutReceipt,checkoutPricingPreview,parseStorefrontCart,storefrontView,orderHandoff,sameStorefrontCart,sharedCheckoutAction,confirmedBasketRemoval,customerOrderStep,customerInvoiceStatus,checkoutDraftMode,checkoutUnit,mabarCartExtra,captureQueryHandoff,takeQueryHandoff,detailActionCurrent} from './portal-core.mjs';
+import {accessChanged,createNavigator,createPortalApi,latestRequest,shouldClearPendingCheckout,validateCheckoutReceipt,checkoutPricingPreview,parseStorefrontCart,storefrontView,orderHandoff,sameStorefrontCart,sharedCheckoutAction,confirmedBasketRemoval,customerOrderStep,customerInvoiceStatus,checkoutDraftMode,checkoutUnit,mabarCartExtra,captureQueryHandoff,takeQueryHandoff,detailActionCurrent,clearCartHandoff,storeCartHandoff} from './portal-core.mjs';
 import {exportRows,exportXlsx,searchKey,searchCatalog,deadlineLabel,createToast,loading,finishLoading,showLoadError,createViewData,node,createControls,actionBlocked,supportKindLabel,expenseCategoryLabel} from './portal-ui.mjs';
 const $=id=>document.getElementById(id),wib=(ms,opt={})=>new Date(ms).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',...opt})+' WIB';
 const pn=(text,cls)=>node('p',text,cls),sn=(text,cls)=>node('strong',text,cls),hn=(text,cls)=>node('h3',text,cls),smn=(text,cls)=>node('small',text,cls),an=()=>node('article','');
@@ -341,23 +341,24 @@ try{
 const raw=decodeURIComponent(location.hash.slice(6));
 const incoming=parseStorefrontCart(raw);
 if(!incoming)throw Error('Pilihan checkout tidak valid.');
-sessionStorage.setItem(handoffKey,JSON.stringify(incoming));
-sessionStorage.setItem(handoffKey+':source',new URLSearchParams(location.search).get('from')==='basket'?'basket':'direct');
+if(!storeCartHandoff(handoffStorage,handoffKey,incoming,handoffQuery))throw Error('storage');
 history.replaceState(null,'',location.pathname+location.search);
-}catch{try{sessionStorage.removeItem(handoffKey);sessionStorage.removeItem(handoffKey+':source');}catch{}handoffError='Pilihan belanja tidak dapat disimpan. Kembali ke katalog atau gunakan keranjang portal.';}
+}catch{clearCartHandoff(handoffStorage,handoffKey);handoffError='Pilihan belanja tidak dapat disimpan. Kembali ke katalog atau gunakan keranjang portal.';}
 }
 captureStorefrontCart();
 function importStorefrontCart(){
-let raw;try{raw=sessionStorage.getItem(handoffKey);}catch{return false;}
+let raw;try{raw=handoffStorage.getItem(handoffKey);}catch{return false;}
 if(!raw||!catalog.length)return !!raw;
 const incoming=parseStorefrontCart(raw);
-if(!incoming){sessionStorage.removeItem(handoffKey);return false;}
+if(!incoming){clearCartHandoff(handoffStorage,handoffKey);return false;}
 if(cartKey||requestKey){status(pendingMessage,true);return true;}
-if(incoming.some(x=>{const s=catalogById.get(x.service_id);return !s||s.orderable===false||rentalBlocked(s);})){status('Sebagian pilihan katalog tidak lagi tersedia. Kembali ke katalog untuk memilih ulang.',true);sessionStorage.removeItem(handoffKey);return true;}
+if(incoming.some(x=>{const s=catalogById.get(x.service_id);return !s||s.orderable===false||rentalBlocked(s);})){status('Sebagian pilihan katalog tidak lagi tersedia. Kembali ke katalog untuk memilih ulang.',true);clearCartHandoff(handoffStorage,handoffKey);return true;}
 const names=incoming.map(x=>(catalogById.get(x.service_id)?.name||x.service_id)+' × '+x.quantity).join(', ');
-if(cart.length&&!sameStorefrontCart(cart,incoming)&&!confirm('Ganti isi keranjang portal dengan pilihan dari katalog? '+names)){sessionStorage.removeItem(handoffKey);return true;}
-const previous=cart,previousSource=basketSource;cart=incoming;basketSource=sessionStorage.getItem(handoffKey+':source')==='basket';
-try{saveCheckoutDraft();sessionStorage.removeItem(handoffKey);sessionStorage.removeItem(handoffKey+':source');}catch{cart=previous;basketSource=previousSource;status('Keranjang tidak dapat disimpan. Aktifkan penyimpanan browser dan coba lagi.',true);}
+if(cart.length&&!sameStorefrontCart(cart,incoming)&&!confirm('Ganti isi keranjang portal dengan pilihan dari katalog? '+names)){clearCartHandoff(handoffStorage,handoffKey);return true;}
+const previous=cart,previousSource=basketSource;cart=incoming;basketSource=false;
+try{basketSource=handoffStorage.getItem(handoffKey+':source')==='basket';}catch{}
+try{saveCheckoutDraft();}catch{cart=previous;basketSource=previousSource;status('Keranjang tidak dapat disimpan. Aktifkan penyimpanan browser dan coba lagi.',true);return true;}
+if(!clearCartHandoff(handoffStorage,handoffKey))toast('Keranjang tersimpan, tetapi pilihan redirect lama belum dapat dibersihkan.');
 return true;
 }
 const pendingMessage='Hasil pesanan sebelumnya belum pasti. Ulangi pengiriman yang sama sebelum membuat pesanan baru.';
@@ -498,7 +499,7 @@ payload=previous;
 if(!requestKey){const s=catalogById.get(payload.service_id);if(!s||s.orderable===false||rentalBlocked(s))throw Error('Layanan tidak tersedia.');const unit=checkoutUnit(s,payload.quantity);if(!confirm('Konfirmasi '+s.name+' × '+payload.quantity+' · '+(unit===null?'Sesuai request':money(unit)+' / paket')+'?'))return;requestKey={signature,id:crypto.randomUUID(),prices:[{service_id:s.id,unit_amount:unit}]};}
 saveCheckoutDraft();sent=true;const {order,checkout_pricing}=validateCheckoutReceipt(await api('orders',{...payload,request_id:requestKey.id,...checkoutDraftMode(requestKey.id,'local',[payload],null,requestKey.prices)}),[payload],{single:true});
 requestKey=null;persistDraft();updateCustomerRequestPane();await load();checkoutReceipt({orders:[order]});await detail(order.id).catch(()=>status('Pesanan tercatat. Buka detail untuk melanjutkan.',true));status('Permintaan tercatat: '+order.id+checkoutPricingPreview(checkout_pricing));
-}catch(e){if(shouldClearPendingCheckout({sent,retry,error:e})){requestKey=null;persistDraft();updateCustomerRequestPane();}status(e.message+(requestKey?' '+pendingMessage:''),true);}
+}catch(e){if(shouldClearPendingCheckout({sent,retry,error:e})){requestKey=null;persistDraft();updateCustomerRequestPane();if(e.status===409&&String(e.message).includes('Harga atau katalog berubah'))await refreshCatalog().catch(()=>{});}status(e.message+(requestKey?' '+pendingMessage:''),true);}
 finally{checkoutBusy=false;form.removeAttribute('aria-busy');b.disabled=false;}
 };
 $('team').onsubmit=async e=>{e.preventDefault();const form=$('team'),b=form.querySelector('button[type=submit],button:not([type])');if(!b||b.disabled||!form.reportValidity())return;b.disabled=true;form.setAttribute('aria-busy','true');try{await api('team/role',{user_id:$('member').value,role:$('role').value});await team();status('Peran diperbarui.');}catch(e){status(e.message,true);}finally{form.removeAttribute('aria-busy');b.disabled=false;}};

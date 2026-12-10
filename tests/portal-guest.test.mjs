@@ -30,3 +30,12 @@ test('invalid guest deep links and malformed carts discard stale redirect state 
   assert.equal(storage.size,0);assert.equal(login.hidden,false);assert.match(status.textContent,/Pilihan belanja tidak dapat disimpan/);
  }finally{for(const [k,v] of Object.entries(old))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
 });
+
+test('duplicate storefront source parameters never mark a handoff as a source basket',async()=>{
+ const old=Object.fromEntries(['location','document','sessionStorage','history','window','addEventListener'].map(k=>[k,globalThis[k]])),m=new Map(),login={hidden:true};
+ try{
+ globalThis.location={pathname:'/portal.html',search:'?from=basket&from=direct',hash:'#cart='+encodeURIComponent(JSON.stringify([{service_id:'windows-license',quantity:1}]))};
+ globalThis.document={getElementById:id=>id==='login'?login:null};globalThis.sessionStorage={setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};globalThis.history={replaceState(){}};globalThis.window={isSecureContext:false};globalThis.addEventListener=()=>{};
+ await import('../v4/portal-guest.mjs?test=ambiguous-source');assert.equal(m.get('nexo-storefront-handoff-v1:source'),'direct');assert.equal(login.hidden,false);
+ }finally{for(const [k,v] of Object.entries(old))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+});
