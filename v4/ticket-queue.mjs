@@ -145,7 +145,9 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
   const result=await db.prepare("UPDATE web_ticket_outbox SET lease_token=?,lease_until=?,attempts=attempts+1 WHERE order_id=(SELECT q.order_id FROM web_ticket_outbox q JOIN orders o ON o.id=q.order_id WHERE q.delivered_at IS NULL AND q.next_attempt<=? AND (q.lease_until IS NULL OR q.lease_until<=?) AND o.status NOT IN ('completed','cancelled') ORDER BY q.next_attempt,o.created_at,o.id LIMIT 1) RETURNING order_id").bind(lease,t+180,t,t).first();
   if(!result)return json({order:null});
   const o=await db.prepare('SELECT id,customer_id,service_id,quantity,estimate,status,created_at FROM orders WHERE id=?').bind(result.order_id).first();
-  return json({order:{...o,ticket_completion_mode:ticketLifecycleMode,service_name:services.find(s=>s.id===o.service_id)?.name||o.service_id},lease_token:lease,lease_until:t+180,random_assignment_exclusive:exclusive===true});
+  let serviceName=services.find(s=>s.id===o.service_id)?.name;
+  if(!serviceName&&/^(?:gta-)?custom-[a-z0-9-]+$/.test(o.service_id)){const table=await db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name='catalog_product_registry'").first();if(table?.n===1)serviceName=(await db.prepare('SELECT name FROM catalog_product_registry WHERE service_id=?').bind(o.service_id).first())?.name;}
+  return json({order:{...o,ticket_completion_mode:ticketLifecycleMode,service_name:serviceName||o.service_id},lease_token:lease,lease_until:t+180,random_assignment_exclusive:exclusive===true});
  }
  if(!uuid(b?.order_id)||!uuid(b?.lease_token))return err('Order atau lease tidak valid.',400);
  if(b.action==='renew'){

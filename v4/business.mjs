@@ -3,7 +3,7 @@ import {sellerTransferEnabled} from './seller-transfer-simulation.mjs';
 import {sellerManualPayoutEnabled,sellerManualPayoutReady} from './seller-payout-manual.mjs';
 import {services} from '../services-data.js';
 import {registryEnabled,registryReady,registryServices,registryProductApi} from './candidates/catalog-product-registry.mjs';
-import {sellerRatesEnabled,sellerRatesReady,ownerSellerRates,validateSellerRate,sellerRateStatement} from './seller-rates.mjs';
+import {sellerRatesEnabled,sellerRatesReady,ownerSellerRates,validateSellerRate,sellerRateStatement,sellerSkuEligible} from './seller-rates.mjs';
 import {catalogImagesEnabled,catalogImagesReady,catalogImageRevisions,ownerCatalogImage} from './catalog-product-images.mjs';
 import {mabarPolicyReady,mabarWorkerBonus} from './candidates/mabar-worker-bonus.mjs';
 import {fixedPriceValue,catalogParentId,catalogSubcategory} from '../catalog.js';
@@ -179,7 +179,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  if(p==='/api/business/seller-rates'&&(get||post)){
   if(!sellerRatesEnabled(env)||!await sellerRatesReady(db))return err('Pengaturan komisi Seller belum diaktifkan.',503);
   if(get)return json(await ownerSellerRates(db));
-  const b=validateSellerRate(await readBody(r));if(!b)return err('SKU, tarif, revisi, referensi dan konfirmasi wajib.');
+  const b=validateSellerRate(await readBody(r),true);if(!b||!await sellerSkuEligible(db,b.service_id))return err('SKU, tarif, revisi, referensi dan konfirmasi wajib.');
   return record(db,sellerRateStatement(db,b,user.id,t),user,'seller:rate_update',b.service_id,t);
  }
  const imageRoute=p.match(/^\/api\/business\/catalog-images\/([a-z0-9-]{1,100})(\/remove)?$/);

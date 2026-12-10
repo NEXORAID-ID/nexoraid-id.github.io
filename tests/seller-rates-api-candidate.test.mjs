@@ -80,3 +80,19 @@ test('public catalog response does not reveal private rate data or management fl
   const owner=await(await call('owner',undefined,true,'/api/business/catalog')).json();assert.equal(owner.seller_rates_enabled,true);
  }finally{sqlite.close()}
 });
+
+test('active custom non-joki SKU receives default Seller rate and CAS, archived or joki cannot be changed',async()=>{
+ const {sqlite,db,call}=fixture();try{
+ sqlite.exec(schema);
+ sqlite.exec("CREATE TABLE catalog_product_registry(service_id TEXT PRIMARY KEY,kind TEXT,state TEXT);INSERT INTO catalog_product_registry VALUES('custom-fixture','other','active'),('custom-draft','other','draft'),('gta-custom-fixture','joki','active')");
+ assert.deepEqual(await resolveSellerRate(db,'custom-fixture'),{rate_bps:500,revision:0});
+ assert.equal(await resolveSellerRate(db,'custom-draft'),null);
+ assert.equal(await resolveSellerRate(db,'gta-custom-fixture'),null);
+ assert.equal((await call('owner',{...input,service_id:'custom-fixture'})).status,200);
+ assert.equal((await resolveSellerRate(db,'custom-fixture')).rate_bps,725);
+ assert.ok((await(await call('owner')).json()).eligible.includes('custom-fixture'));
+ sqlite.exec("UPDATE catalog_product_registry SET state='archived' WHERE service_id='custom-fixture'");
+ assert.equal((await call('owner',{...input,service_id:'custom-fixture'})).status,400);
+ assert.equal(await resolveSellerRate(db,'custom-fixture'),null);
+ }finally{sqlite.close();}
+});
