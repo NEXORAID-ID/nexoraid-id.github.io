@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readdir,readFile} from 'node:fs/promises';
 import {classifiedInventory} from '../v4/scripts/fresh-start-inventory.mjs';
-test('fresh start recognizes exact schema 24 through 35, rejecting unexpected or missing tables',async()=>{
+test('fresh start recognizes exact schema 24 through 37, rejecting unexpected or missing tables',async()=>{
  const dir=new URL('../v4/migrations/',import.meta.url);
- const extended=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),complete=extended.slice(0,35),all=complete.slice(0,34),final=all.slice(0,33),newest=final.slice(0,32),latest=newest.slice(0,31),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
+ const current=(await readdir(dir)).filter(x=>x.endsWith('.sql')).sort(),extended=current.slice(0,36),complete=extended.slice(0,35),all=complete.slice(0,34),final=all.slice(0,33),newest=final.slice(0,32),latest=newest.slice(0,31),release=latest.slice(0,30),full=release.slice(0,29),local=full.slice(0,28);
  const db=new DatabaseSync(':memory:');
  try{
   db.exec('PRAGMA foreign_keys=ON');
@@ -50,5 +50,6 @@ test('fresh start recognizes exact schema 24 through 35, rejecting unexpected or
   assert.throws(()=>classifiedInventory(complete,complete,names34),/Unclassified/);
   assert.throws(()=>classifiedInventory(complete,all,found()),/Unclassified/);
   const names35=found();assert.deepEqual(classifiedInventory(extended,complete,names35).pending,['0036_management_seller.sql']);db.exec(await readFile(new URL(extended.at(-1),dir),'utf8'));assert.deepEqual(found().sort(),names35.sort());assert.deepEqual(classifiedInventory(extended,extended,found()).pending,[]);
+  const names36=found();assert.deepEqual(classifiedInventory(current,extended,names36).pending,['0037_payment_recovery.sql']);db.exec(await readFile(new URL('0037_payment_recovery.sql',dir),'utf8'));assert.deepEqual(found().sort(),names36.sort());assert.deepEqual(classifiedInventory(current,current,found()).pending,[]);
  }finally{db.close();}
 });

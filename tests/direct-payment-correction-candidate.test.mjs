@@ -126,6 +126,26 @@ test('schema 28 records actual wrong transfers without enabling installment disp
   assert.equal((await verifyReviewed(second)).status,200);
   assert.equal(totals(reviewed).received,150500);
   assert.equal((await verifyReviewed(second)).status,409);
+  // Schema 37: actual API paths, synthetic accounts and no external transfer.
+  const queued=await create('v37-paid-waiting-refund-001');
+  assert.equal((await proof(queued,png)).status,200);
+  assert.equal((await verify(queued,150500,'v37-fixture-paid')).status,200);
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(queued).status,'requested');
+  assert.equal((await (await call(owner,'orders/'+queued)).json()).order.full_refund_ready,1);
+  const refundBody={amount:150500,reference:'v37-fixture-refund'};
+  assert.equal((await call(customer,'workspace/orders/'+queued+'/refund',refundBody)).status,403);
+  assert.equal((await call(owner,'workspace/orders/'+queued+'/refund',{...refundBody,amount:150499})).status,400);
+  assert.equal((await call(owner,'workspace/orders/'+queued+'/refund',refundBody)).status,200);
+  assert.equal((await call(owner,'workspace/orders/'+queued+'/refund',refundBody)).status,409);
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(queued).status,'cancelled');
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM all_order_settlements WHERE order_id=?').get(queued).n,0);
+  assert.equal(sql.prepare("SELECT COALESCE(SUM(delta),0) n FROM cash_movements WHERE reference IN ('v37-fixture-paid','v37-fixture-refund')").get().n,0);
+  const replacement=await create('v37-proof-replacement-001');
+  for(let i=0;i<3;i++){assert.equal((await proof(replacement,png)).status,200);assert.equal((await call(owner,'workspace/orders/'+replacement+'/reject-receipt',{reason:'Fixture proof rejected'})).status,200);}
+  assert.equal((await proof(replacement,png)).status,200);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_attachments WHERE order_id=?').get(replacement).n,4);
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM rejected_payment_claims WHERE order_id=?').get(replacement).n,3);
+  assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);
 
 
  }finally{sql.close();}

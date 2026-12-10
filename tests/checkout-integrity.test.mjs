@@ -4,10 +4,10 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFile,readdir} from 'node:fs/promises';
 import {createCheckout} from '../v4/customer.mjs';
 const customer='444444444444444444',owner='111111111111111111';
-async function fixture(){
+async function fixture(maxSchema=Infinity){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);
- for(const name of (await readdir(dir)).filter(n=>n.endsWith('.sql')).sort())db.exec(await readFile(new URL(name,dir),'utf8'));
+ for(const name of (await readdir(dir)).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=maxSchema).sort())db.exec(await readFile(new URL(name,dir),'utf8'));
  // Migration 0026 already creates customer_cart_drafts; do not apply the historical candidate twice.
  for(const id of [customer,owner])db.prepare('INSERT INTO users(id,display_name,created_at) VALUES(?,?,1)').run(id,id);
  let beforeBatch;
@@ -171,8 +171,8 @@ test('replay fails closed on a same-length mismatched persisted projection',asyn
 });
 
 
-test('WEB-246/247 candidate permits exact full refund before assignment only after schema rehearsal',async()=>{
- const f=await fixture();try{
+test('WEB-246/247 schema 37 upgrade permits exact full refund before assignment',async()=>{
+ const f=await fixture(36);try{
  Object.assign(f.env,{DIRECT_CHECKOUT_ENABLED:'true',OWNER_DISCORD_ID:owner});
  const created=await f.call('paid-requested-refund-fixture',{single:true});assert.equal(created.status,201);
  const {order}=await created.json(),id=order.id,amount=order.invoice_amount;
@@ -184,7 +184,11 @@ test('WEB-246/247 candidate permits exact full refund before assignment only aft
  assert.equal(f.db.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'requested');
  const refund=f.db.prepare('INSERT INTO order_refunds VALUES(?,?,?,?,?)');
  assert.throws(()=>refund.run(id,amount,'bank-fixture-refund',owner,4),/refund_not_allowed/);
- f.db.exec(await readFile(new URL('../v4/candidates/paid-requested-refund.sql',import.meta.url),'utf8'));
+ const tables=['orders','order_finance','order_receipts','order_attachments','payment_claims','audit_events','web_ticket_outbox','checkout_fee_charges','cash_movements'];
+ const before=Object.fromEntries(tables.map(n=>[n,f.db.prepare('SELECT * FROM '+n).all()]));
+ f.db.exec(await readFile(new URL('../v4/migrations/0037_payment_recovery.sql',import.meta.url),'utf8'));
+ for(const n of tables)assert.deepEqual(f.db.prepare('SELECT * FROM '+n).all(),before[n],n);
+ assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(),[]);
  assert.throws(()=>refund.run(id,amount-1,'bank-fixture-refund',owner,4),/refund_not_allowed/);
  refund.run(id,amount,'bank-fixture-refund',owner,4);
  assert.equal(f.db.prepare('SELECT status FROM orders WHERE id=?').get(id).status,'cancelled');
@@ -212,14 +216,16 @@ test('WEB-191/192/193: oversized fixed total or fee overflow rolls back orders, 
  }finally{f.db.close();}
 });
 
-test('candidate payment correction preserves every rejected attachment and retains a hard bound',async()=>{
- const f=await fixture();try{
+test('WEB-115/251 schema 37 payment correction preserves rejected evidence and retains a hard bound',async()=>{
+ const f=await fixture(36);try{
  Object.assign(f.env,{DIRECT_CHECKOUT_ENABLED:'true',OWNER_DISCORD_ID:owner});
  const {order}=await(await f.call('proof-retry-fixture-0001',{single:true})).json();
  const db=f.db,insert=db.prepare("INSERT INTO order_attachments VALUES(?,?,?,'payment','image/png',?,?)");
  for(let i=0;i<3;i++)insert.run('proof-'+i,order.id,customer,Buffer.alloc(16),i+1);
  assert.throws(()=>insert.run('proof-four',order.id,customer,Buffer.alloc(16),4),/attachment_quota/);
- db.exec(await readFile(new URL('../v4/candidates/payment-attachment-retry.sql',import.meta.url),'utf8'));
+ const original=db.prepare('SELECT * FROM order_attachments ORDER BY id').all();
+ db.exec(await readFile(new URL('../v4/migrations/0037_payment_recovery.sql',import.meta.url),'utf8'));
+ assert.deepEqual(db.prepare('SELECT * FROM order_attachments ORDER BY id').all(),original);
  assert.throws(()=>insert.run('proof-four',order.id,customer,Buffer.alloc(16),4),/attachment_quota/);
  const claim=db.prepare('INSERT INTO payment_claims VALUES(?,?,?,?,?)');
  claim.run(order.id,customer,'proof:'+'b'.repeat(64),order.invoice_amount,4);
@@ -228,5 +234,11 @@ test('candidate payment correction preserves every rejected attachment and retai
  insert.run('proof-four',order.id,customer,Buffer.alloc(16),6);
  assert.throws(()=>insert.run('proof-five',order.id,customer,Buffer.alloc(16),7),/attachment_quota/);
  assert.equal(db.prepare('SELECT COUNT(*) n FROM order_attachments').get().n,4);
+ const rejected=db.prepare('INSERT INTO rejected_payment_claims VALUES(?,?,?,?,?,?,?,?)');
+ for(let i=0;i<25;i++)rejected.run('extra-reject-'+i,order.id,order.invoice_amount,'fixture-reference-'+i,10+i,'fixture rejection',owner,11+i);
+ for(let i=4;i<20;i++)insert.run('extra-proof-'+i,order.id,customer,Buffer.alloc(16),100+i);
+ assert.throws(()=>insert.run('proof-21',order.id,customer,Buffer.alloc(16),150),/attachment_quota/);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM order_attachments').get().n,20);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
  }finally{f.db.close();}
 });
