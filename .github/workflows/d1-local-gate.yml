@@ -105,9 +105,10 @@ jobs:
           for mode in simulation manual; do (
           scratch="$(mktemp -d)"
           config=v4/.generated/checkout-fixture-$mode.json
-           # Three additional assertions check stale Discord quote rejection and zero order/outbox writes.
-          port=8791; expected=209; payout=seller-payout-transfer
-          if [ "$mode" = manual ]; then port=8792; expected=215; payout=seller-payout-manual; fi
+          # Keep exact check counts: simulation adds a transfer row and audit count;
+          # manual adds attestation/replay, receipt, conflict checks and audit count.
+          port=8791; expected=211; payout=seller-payout-transfer
+          if [ "$mode" = manual ]; then port=8792; expected=221; payout=seller-payout-manual; fi
           trap 'rm -rf "$scratch" "v4/.generated/schema28-$mode"; rm -f "$config"' EXIT
           node --input-type=module -e 'import fs from "node:fs";const c=JSON.parse(fs.readFileSync("v4/.generated/wrangler.json"));c.name="nexoraid-checkout-fixture";c.main="../../tests/d1-checkout-runtime.mjs";delete c.assets;delete c.secrets;fs.writeFileSync(process.argv[1],JSON.stringify(c));' "$config"
           mkdir -p "v4/.generated/schema28-$mode"
@@ -139,5 +140,5 @@ jobs:
           if [ "$ready" != 1 ]; then cat "$scratch/worker.log"; exit 1; fi
           curl --silent --show-error --max-time 90 http://127.0.0.1:$port/run > "$scratch/result.json"
           cat "$scratch/result.json"
-          node -e 'const r=require(process.argv[1]);if(r.ok!==true||r.checks!==Number(process.argv[2]))process.exit(1)' "$scratch/result.json" "$expected"
+          node -e 'const r=require(process.argv[1]);const n=Number(process.argv[2]);if(r.ok!==true||r.checks!==n){console.error("D1 "+process.argv[3]+" gate: expected ok=true and "+n+" checks, got "+JSON.stringify(r));process.exit(1)}console.log("D1 "+process.argv[3]+" gate: "+n+" checks passed")' "$scratch/result.json" "$expected" "$mode"
           ); done
