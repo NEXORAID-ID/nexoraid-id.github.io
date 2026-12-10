@@ -328,12 +328,11 @@ $('calendarMonth').onchange=()=>calendarView().catch(e=>status(e.message,true));
 let cart=[],cartKey=null,checkoutBusy=false,basketSource=false,checkoutFocus=false,sharedCartEnabled=false,sharedSnapshot=null,cartMode=null,cartPrices=null;
 const handoffKey='nexo-storefront-handoff-v1';
 const viewHandoffKey='nexo-storefront-view-v1';
-const handoffQuery=new URLSearchParams(location.search);
-try{captureQueryHandoff(sessionStorage,viewHandoffKey,handoffQuery,'view',storefrontView);}catch{}
-function takeStorefrontView(){try{return takeQueryHandoff(sessionStorage,viewHandoffKey,handoffQuery,'view',storefrontView);}catch{return takeQueryHandoff(null,viewHandoffKey,handoffQuery,'view',storefrontView);}}
-const orderHandoffKey='nexo-order-handoff-v1';
-try{captureQueryHandoff(sessionStorage,orderHandoffKey,handoffQuery,'order',orderHandoff);}catch{}
-function takeOrderHandoff(){try{return takeQueryHandoff(sessionStorage,orderHandoffKey,handoffQuery,'order',orderHandoff);}catch{return takeQueryHandoff(null,orderHandoffKey,handoffQuery,'order',orderHandoff);}}
+const handoffQuery=new URLSearchParams(location.search),orderHandoffKey='nexo-order-handoff-v1';
+let handoffStorage;try{handoffStorage=sessionStorage;}catch{}
+captureQueryHandoff(handoffStorage,viewHandoffKey,handoffQuery,'view',storefrontView);
+captureQueryHandoff(handoffStorage,orderHandoffKey,handoffQuery,'order',orderHandoff);
+const takeStorefrontView=()=>takeQueryHandoff(handoffStorage,viewHandoffKey,handoffQuery,'view',storefrontView),takeOrderHandoff=()=>takeQueryHandoff(handoffStorage,orderHandoffKey,handoffQuery,'order',orderHandoff);
 let handoffError='';
 function captureStorefrontCart(){
 if(!location.hash.startsWith('#cart='))return;

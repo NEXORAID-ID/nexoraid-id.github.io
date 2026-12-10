@@ -1,9 +1,7 @@
-import {parseStorefrontCart,storefrontView,orderHandoff} from './portal-core.mjs';
+import {parseStorefrontCart,storefrontView,orderHandoff,captureQueryHandoff} from './portal-core.mjs';
 const loginMessages={account_suspended:'Akun ditangguhkan. Hubungi pemilik untuk mengaktifkan kembali.',invalid_client:'Konfigurasi aplikasi Discord tidak cocok. Hubungi pemilik (OAUTH-CLIENT).',invalid_grant:'Kode login tidak valid. Mulai login kembali.',invalid_state:'Sesi login kedaluwarsa. Masuk kembali.',access_denied:'Login dibatalkan.',invalid_request:'Permintaan OAuth tidak valid.',unauthorized_client:'Aplikasi belum mengizinkan login.',rate_limited:'Discord membatasi permintaan. Coba lagi nanti.',identity_error:'Identitas Discord tidak berhasil diverifikasi.',token_transport:'Koneksi pertukaran token Discord gagal.',identity_transport:'Koneksi verifikasi identitas gagal.',membership_unavailable:'Peran Discord belum dapat diverifikasi. Coba masuk kembali; jika berulang, hubungi pemilik.',worker_role_review:'Role berubah dengan order aktif. Hubungi Owner.',provider_error:'Layanan login Discord sementara gagal.'};
 const params=new URLSearchParams(location.search),status=document.getElementById('status');
-const view=storefrontView(params.get('view'));
-const order=orderHandoff(params.get('order'));try{if(order)sessionStorage.setItem('nexo-order-handoff-v1',order);}catch{}
-try{if(view)sessionStorage.setItem('nexo-storefront-view-v1',view);}catch{}
+try{captureQueryHandoff(sessionStorage,'nexo-order-handoff-v1',params,'order',orderHandoff);captureQueryHandoff(sessionStorage,'nexo-storefront-view-v1',params,'view',storefrontView);}catch{}
 let handoffError='';
 if(location.hash.startsWith('#cart=')){
  try{
@@ -12,7 +10,7 @@ if(location.hash.startsWith('#cart=')){
   sessionStorage.setItem('nexo-storefront-handoff-v1',JSON.stringify(incoming));
   sessionStorage.setItem('nexo-storefront-handoff-v1:source',params.get('from')==='basket'?'basket':'direct');
   history.replaceState(null,'',location.pathname+location.search);
- }catch{handoffError='Pilihan belanja tidak dapat disimpan. Kembali ke katalog atau gunakan keranjang portal.';}
+ }catch{try{sessionStorage.removeItem('nexo-storefront-handoff-v1');sessionStorage.removeItem('nexo-storefront-handoff-v1:source');}catch{}handoffError='Pilihan belanja tidak dapat disimpan. Kembali ke katalog atau gunakan keranjang portal.';}
 }
 const error=params.get('login_error');
 if(status){

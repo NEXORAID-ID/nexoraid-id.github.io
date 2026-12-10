@@ -16,3 +16,17 @@ test('guest module preserves checkout handoff before making login clickable, wit
   assert.equal(login.hidden,false);assert.equal(navigation,1);
  }finally{for(const [k,v] of Object.entries(old))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
 });
+
+test('invalid guest deep links and malformed carts discard stale redirect state before OAuth',async()=>{
+ const keys=['nexo-order-handoff-v1','nexo-storefront-view-v1','nexo-storefront-handoff-v1','nexo-storefront-handoff-v1:source'];
+ const old={location:globalThis.location,document:globalThis.document,sessionStorage:globalThis.sessionStorage,history:globalThis.history,window:globalThis.window,addEventListener:globalThis.addEventListener};
+ const storage=new Map(keys.map(k=>[k,'old'])),status={},login={hidden:true};
+ try{
+  globalThis.location={pathname:'/portal.html',search:'?view=shop&view=orders&order=invalid',hash:'#cart=%XX'};
+  globalThis.document={getElementById:id=>id==='status'?status:id==='login'?login:null};
+  globalThis.sessionStorage={setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+  globalThis.history={replaceState(){}};globalThis.window={isSecureContext:false};globalThis.addEventListener=()=>{};
+  await import('../v4/portal-guest.mjs?test=invalid');
+  assert.equal(storage.size,0);assert.equal(login.hidden,false);assert.match(status.textContent,/Pilihan belanja tidak dapat disimpan/);
+ }finally{for(const [k,v] of Object.entries(old))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
+});

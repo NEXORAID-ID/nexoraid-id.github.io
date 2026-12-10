@@ -221,3 +221,5 @@ The new static `v4/TRACEABILITY-SOURCE-INVENTORY.json` ties all 373 current row 
 
 ## Web audit correction — 10 December 2026 WIB
 - WEB-301: prevent invalid/duplicate explicit order or view deep links from reviving stale redirect session storage. Added regression for invalid, duplicate, valid redirect and unavailable storage. CI/deployment of this change pending at commit creation; no acceptance promotion, migration, maintenance or production data change.
+
+- Follow-up WEB-301: CI 48478153787 security passed but Chromium rejected the 157155-byte portal shell (153 KiB budget). Reduced shell to 156324 raw UTF-8 bytes without raising budget; covered guest pre-OAuth invalid/duplicate links and malformed-cart stale state. New CI pending; no production mutations.
