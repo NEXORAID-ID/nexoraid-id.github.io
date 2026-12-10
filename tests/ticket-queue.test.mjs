@@ -39,6 +39,7 @@ test('outbox no backfill; rollback, lease expiry, retry and canonical ack',async
  assert.equal((await(await call({action:'lease'})).json()).order,null);
  time+=3601;const final=await(await call({action:'lease'})).json();ack.lease_token=final.lease_token;
  sql.prepare("UPDATE orders SET status='cancelled' WHERE id=?").run(id);
+ const terminal=await (await call({action:'readiness'})).json();assert.equal(terminal.leased,0);assert.equal(terminal.pending,0);
  assert.equal((await call({action:'check',order_id:id,lease_token:final.lease_token})).status,409);
  assert.equal((await call(ack)).status,409);
  assert.equal(sql.prepare('SELECT count(*) n FROM order_ticket_links WHERE order_id=?').get(id).n,0);

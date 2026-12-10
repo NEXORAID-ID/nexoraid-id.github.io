@@ -158,10 +158,10 @@ export async function business({p,m,url,user,env,readBody,r}){
   const seen=last?.last_id??0;
   const [rows,count,deadline]=await Promise.all([
    summaryOnly?[]:db.prepare('SELECT a.id,a.action,a.target_id,a.created_at FROM audit_events a WHERE '+scope+' ORDER BY a.id DESC LIMIT 20').bind(...args).all().then(x=>x.results),
-   db.prepare('SELECT COUNT(*) AS n FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first(),
+   db.prepare('SELECT COUNT(*) AS n,MAX(a.id) AS latest FROM audit_events a WHERE '+scope+' AND a.id>?').bind(...args,seen).first(),
    (staff||user.role==='worker')?db.prepare("SELECT COUNT(*) AS n FROM order_plans p JOIN orders o ON o.id=p.order_id WHERE p.due_at<? AND o.status IN ('claimed','confirmed','processing')"+(staff?"":" AND o.assigned_to=?")).bind(t,...(staff?[]:[user.id])).first():{n:0}
   ]);
-  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen,...((buyerEvents.includes(x.action)&&!x.action.startsWith('support:')||operationalEvents.includes(x.action)||x.action.startsWith('order:completed_by_ticket_delete:')||x.action.startsWith('order:done:discord:'))&&uuid.test(x.target_id)?{order_id:x.target_id}:{})})),unread:count.n,latest:rows[0]?.id??seen,overdue:deadline.n});
+  return json({items:rows.map(x=>({...x,label:notificationLabel(x.action),unread:x.id>seen,...((buyerEvents.includes(x.action)&&!x.action.startsWith('support:')||operationalEvents.includes(x.action)||x.action.startsWith('order:completed_by_ticket_delete:')||x.action.startsWith('order:done:discord:'))&&uuid.test(x.target_id)?{order_id:x.target_id}:{})})),unread:count.n,latest:summaryOnly?(count.latest??seen):Math.max(seen,rows[0]?.id??0),overdue:deadline.n});
  }
  if(p==='/api/business/notifications/read'&&post){
   const b=await readBody(r);if(!Number.isSafeInteger(b?.last_id)||b.last_id<0)return err('Cursor tidak valid.');

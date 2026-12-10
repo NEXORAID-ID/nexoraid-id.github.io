@@ -67,7 +67,7 @@ test('five roles only receive meaningful events; summary avoids item fetch; read
  const call=(role,id,{summary=false,read}={})=>business({p:'/api/business/notifications'+(read===undefined?'':'/read'),m:read===undefined?'GET':'POST',url:new URL('https://fixture.invalid'+(summary?'?summary=1':'')),user:{role,id},env:{DB,WEB_RANDOM_ASSIGNMENT_EXCLUSIVE:'true'},readBody:async()=>({last_id:read})});
  for(const [role,id,expected] of [['owner','o',[9,8,6,5,4,1]],['management','m',[9,8,5,4,1]],['worker','w',[8,6,5,4,1]],['customer','c',[8,5,1]],['seller','s',[9,7]]]){
   const data=await (await call(role,id)).json();assert.deepEqual(data.items.map(x=>x.id),expected);assert.ok(data.items.every(x=>x.label&&!x.label.includes(':')));
-  const before=lists,brief=await (await call(role,id,{summary:true})).json();assert.equal(lists,before);assert.deepEqual(brief.items,[]);assert.equal(brief.unread,expected.length);
+  const before=lists,brief=await (await call(role,id,{summary:true})).json();assert.equal(lists,before);assert.deepEqual(brief.items,[]);assert.equal(brief.unread,expected.length);assert.equal(brief.latest,Math.max(...expected));
  }
  await call('customer','c',{read:999});assert.equal(sql.prepare("SELECT last_id FROM notification_reads WHERE user_id='c'").get().last_id,8);
  assert.equal((await (await call('customer','c')).json()).unread,0);
