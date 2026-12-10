@@ -76,7 +76,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    (SELECT COUNT(*) FROM orders o LEFT JOIN web_ticket_outbox q ON q.order_id=o.id WHERE o.status NOT IN ('completed','cancelled') AND q.order_id IS NULL) AS historicalUnqueued,
    (SELECT COUNT(*) FROM web_ticket_outbox q JOIN orders o ON o.id=q.order_id WHERE o.status NOT IN ('completed','cancelled') AND q.delivered_at IS NULL) AS pending,
    (SELECT COUNT(*) FROM web_ticket_outbox q JOIN orders o ON o.id=q.order_id WHERE o.status NOT IN ('completed','cancelled') AND q.delivered_at IS NULL AND q.next_attempt<=? AND (q.lease_until IS NULL OR q.lease_until<=?)) AS eligible,
-   (SELECT COUNT(*) FROM web_ticket_outbox q WHERE q.delivered_at IS NULL AND q.lease_until>?) AS leased,
+   (SELECT COUNT(*) FROM web_ticket_outbox q JOIN orders o ON o.id=q.order_id WHERE o.status NOT IN ('completed','cancelled') AND q.delivered_at IS NULL AND q.lease_until>?) AS leased,
    (SELECT COUNT(*) FROM web_ticket_outbox q WHERE q.delivered_at IS NOT NULL) AS delivered,
    (SELECT COUNT(*) FROM web_ticket_outbox q JOIN orders o ON o.id=q.order_id LEFT JOIN order_ticket_links l ON l.order_id=q.order_id WHERE q.delivered_at IS NOT NULL AND (l.order_id IS NULL OR l.guild_id<>? OR l.customer_id<>o.customer_id OR l.channel_id<>q.channel_id)) AS inconsistent,
    (SELECT COUNT(*) FROM (SELECT l.customer_id FROM order_ticket_links l JOIN orders o ON o.id=l.order_id WHERE l.guild_id=? AND o.status NOT IN ('completed','cancelled') GROUP BY l.customer_id HAVING COUNT(DISTINCT l.channel_id)>1 OR COUNT(DISTINCT l.ticket_id)>1)) AS splitActive

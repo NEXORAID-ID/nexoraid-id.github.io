@@ -141,9 +141,11 @@ test('recovery-only returns matching committed receipt but can never create new 
  const key='recovery-only-request-01';const missing=await f.call(key,{recoveryOnly:true});assert.equal(missing.status,404);
  for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,0);
  assert.equal((await f.call(key,{recoveryOnly:'true'})).status,400);
- assert.equal((await f.call(key,{recoveryOnly:true,single:true})).status,400);
+ assert.equal((await f.call(key,{recoveryOnly:true,single:true})).status,404);
+ for(const table of ['orders','checkout_groups','checkout_items','web_ticket_outbox','audit_events'])assert.equal(f.db.prepare('SELECT count(*) n FROM '+table).get().n,0);
  const created=await f.call(key);assert.equal(created.status,201);const a=await created.json();
  const replay=await f.call(key,{recoveryOnly:true});assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].id,a.orders[0].id);
+ const single=await f.call(key,{recoveryOnly:true,single:true});assert.equal(single.status,200);assert.equal((await single.json()).order.id,a.orders[0].id);
  assert.equal((await f.call(key,{recoveryOnly:true,items:[{service_id:'optiwindows',quantity:1}]})).status,409);
  assert.equal(f.db.prepare('SELECT count(*) n FROM orders').get().n,1);
  }finally{f.db.close();}
