@@ -44,3 +44,24 @@ test('private assigned WhatsApp is revoked offline, on hidden page and after an 
   await sync.pollCustomerTicket();assert.equal(reads,2);
  }finally{for(const [k,d] of Object.entries(originals)){if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}}
 });
+
+test('WEB-301: invalid or ambiguous query handoff never revives a previous order or view',async()=>{
+ const {captureQueryHandoff,takeQueryHandoff,orderHandoff,storefrontView}=await import('../v4/portal-core.mjs');
+ const id='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002';
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ for(const [name,validate,oldValue,newValue] of [['order',orderHandoff,id,other],['view',storefrontView,'orders','shop']]){
+  for(const raw of [name+'=',name+'=invalid',name+'='+newValue+'&'+name+'='+oldValue]){
+   const query=new URLSearchParams(raw);data.set(name,oldValue);
+   captureQueryHandoff(storage,name,query,name,validate);
+   assert.equal(data.has(name),false);
+   data.set(name,oldValue);
+   assert.equal(takeQueryHandoff(storage,name,query,name,validate),null);
+   assert.equal(data.has(name),false);
+  }
+  data.set(name,oldValue);const direct=new URLSearchParams(name+'='+newValue);
+  captureQueryHandoff(storage,name,direct,name,validate);
+  assert.equal(takeQueryHandoff(storage,name,new URLSearchParams(),name,validate),newValue);
+  assert.equal(takeQueryHandoff(storage,name,new URLSearchParams(),name,validate),null);
+  assert.equal(takeQueryHandoff(null,name,direct,name,validate),newValue);
+ }
+});

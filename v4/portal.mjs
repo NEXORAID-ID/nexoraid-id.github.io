@@ -1,4 +1,4 @@
-import {accessChanged,createNavigator,createPortalApi,latestRequest,shouldClearPendingCheckout,validateCheckoutReceipt,checkoutPricingPreview,parseStorefrontCart,storefrontView,orderHandoff,sameStorefrontCart,sharedCheckoutAction,confirmedBasketRemoval,customerOrderStep,customerInvoiceStatus,checkoutDraftMode,checkoutUnit,mabarCartExtra} from './portal-core.mjs';
+import {accessChanged,createNavigator,createPortalApi,latestRequest,shouldClearPendingCheckout,validateCheckoutReceipt,checkoutPricingPreview,parseStorefrontCart,storefrontView,orderHandoff,sameStorefrontCart,sharedCheckoutAction,confirmedBasketRemoval,customerOrderStep,customerInvoiceStatus,checkoutDraftMode,checkoutUnit,mabarCartExtra,captureQueryHandoff,takeQueryHandoff} from './portal-core.mjs';
 import {exportRows,exportXlsx,searchKey,searchCatalog,deadlineLabel,createToast,loading,finishLoading,showLoadError,createViewData,node,createControls,actionBlocked,supportKindLabel,expenseCategoryLabel} from './portal-ui.mjs';
 const $=id=>document.getElementById(id),wib=(ms,opt={})=>new Date(ms).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',...opt})+' WIB';
 const pn=(text,cls)=>node('p',text,cls),sn=(text,cls)=>node('strong',text,cls),hn=(text,cls)=>node('h3',text,cls),smn=(text,cls)=>node('small',text,cls),an=()=>node('article','');
@@ -328,19 +328,12 @@ $('calendarMonth').onchange=()=>calendarView().catch(e=>status(e.message,true));
 let cart=[],cartKey=null,checkoutBusy=false,basketSource=false,checkoutFocus=false,sharedCartEnabled=false,sharedSnapshot=null,cartMode=null,cartPrices=null;
 const handoffKey='nexo-storefront-handoff-v1';
 const viewHandoffKey='nexo-storefront-view-v1';
-function captureStorefrontView(){
-const requested=storefrontView(new URLSearchParams(location.search).get('view'));if(!requested)return;
-try{sessionStorage.setItem(viewHandoffKey,requested);}catch{}
-}
-function takeStorefrontView(){
-const direct=storefrontView(new URLSearchParams(location.search).get('view'));
-try{const saved=storefrontView(sessionStorage.getItem(viewHandoffKey));sessionStorage.removeItem(viewHandoffKey);return direct||saved;}catch{return direct;}
-}
-captureStorefrontView();
+const handoffQuery=new URLSearchParams(location.search);
+try{captureQueryHandoff(sessionStorage,viewHandoffKey,handoffQuery,'view',storefrontView);}catch{}
+function takeStorefrontView(){try{return takeQueryHandoff(sessionStorage,viewHandoffKey,handoffQuery,'view',storefrontView);}catch{return takeQueryHandoff(null,viewHandoffKey,handoffQuery,'view',storefrontView);}}
 const orderHandoffKey='nexo-order-handoff-v1';
-const requestedOrder=orderHandoff(new URLSearchParams(location.search).get('order'));
-try{if(requestedOrder)sessionStorage.setItem(orderHandoffKey,requestedOrder);}catch{}
-function takeOrderHandoff(){try{const id=requestedOrder||orderHandoff(sessionStorage.getItem(orderHandoffKey));sessionStorage.removeItem(orderHandoffKey);return id;}catch{return requestedOrder;}}
+try{captureQueryHandoff(sessionStorage,orderHandoffKey,handoffQuery,'order',orderHandoff);}catch{}
+function takeOrderHandoff(){try{return takeQueryHandoff(sessionStorage,orderHandoffKey,handoffQuery,'order',orderHandoff);}catch{return takeQueryHandoff(null,orderHandoffKey,handoffQuery,'order',orderHandoff);}}
 let handoffError='';
 function captureStorefrontCart(){
 if(!location.hash.startsWith('#cart='))return;

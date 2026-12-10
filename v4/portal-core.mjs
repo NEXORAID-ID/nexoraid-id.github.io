@@ -142,3 +142,20 @@ export function orderWhatsAppUrl(id,assigned){
 }
 
 export function mabarCartExtra(s,q){const m=s?.mabar_bonus_enabled===true&&typeof s.id==='string'&&s.id.match(/^gta-heist-mabar-(1|5|10|20|30|40|50|80|100|120|150)$/);if(!m||!Number.isSafeInteger(q)||q<1||q>99)return 0;return (Math.floor(Number(m[1])*q/10)-Math.floor(Number(m[1])/10)*q)*5000;}
+
+// Explicit query parameters override stale redirect storage, even when invalid.
+function queryHandoffValue(query,name,validate){
+ const values=query.getAll(name);
+ return {present:values.length>0,value:values.length===1?validate(values[0]):null};
+}
+export function captureQueryHandoff(storage,key,query,name,validate){
+ const {present,value}=queryHandoffValue(query,name,validate);
+ if(!present)return;
+ try{if(value)storage?.setItem(key,value);else storage?.removeItem(key);}catch{}
+}
+export function takeQueryHandoff(storage,key,query,name,validate){
+ const {present,value}=queryHandoffValue(query,name,validate);
+ let saved=null;
+ try{if(!present)saved=validate(storage?.getItem(key));storage?.removeItem(key);}catch{}
+ return present?value:saved;
+}
