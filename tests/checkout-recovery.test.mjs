@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {shouldClearPendingCheckout,validateCheckoutReceipt,sharedCheckoutAction,checkoutDraftMode} from '../v4/portal-core.mjs';
+import {shouldClearPendingCheckout,validateCheckoutReceipt,sharedCheckoutAction,checkoutDraftMode,checkoutUnit} from '../v4/portal-core.mjs';
 test('uncertain checkout key survives a retry that fails before sending or is rejected',()=>{
  const storage=Error('storage unavailable'),rejected=Object.assign(Error('Gabung server Discord'),{status:403,validError:true});
  for(const error of [storage,rejected])for(const sent of [false,true])assert.equal(shouldClearPendingCheckout({sent,retry:true,error}),false);
@@ -41,4 +41,15 @@ test('stored checkout mode preserves shared revision and original displayed pric
  assert.deepEqual(checkoutDraftMode(key,'shared',cart,snapshot,prices),{cart_revision:key,expected_prices:prices});
  assert.deepEqual(checkoutDraftMode(key,'local',cart,null,prices),{expected_prices:prices});
  for(const [mode,state,p] of [[undefined,snapshot,prices],['shared',null,prices],['shared',{...snapshot,items:other},prices],['shared',snapshot,null],['local',null,[{service_id:'a',unit_amount:-1}]]])assert.deepEqual(checkoutDraftMode(key,mode,cart,state,p),{recovery_only:true});
+});
+
+
+test('single checkout uses the same scheduled and legacy price snapshot as cart',()=>{
+ const s={base_unit_amount:10000,unit_amount:10000,policy:{promo:{start:100,end:200,min_quantity:2,percent:25}}};
+ assert.equal(checkoutUnit(s,1,150),10000);assert.equal(checkoutUnit(s,2,150),7500);assert.equal(checkoutUnit(s,2,200),10000);
+ assert.equal(checkoutUnit({...s,policy:{promo:{legacy:true,percent:10}}},1,150),9000);
+ assert.equal(checkoutUnit({unit_amount:null},1,150),null);
+ const key='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',items=[{service_id:'a',quantity:1}],prices=[{service_id:'a',unit_amount:10000}];
+ assert.deepEqual(checkoutDraftMode(key,'local',items,null,prices),{expected_prices:prices});
+ assert.deepEqual(checkoutDraftMode(key,'local',items,null,undefined),{recovery_only:true});
 });

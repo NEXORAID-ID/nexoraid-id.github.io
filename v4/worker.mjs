@@ -352,8 +352,8 @@ async function handle(r,env){
  if(p==='/api/orders'&&m==='GET')return listOrders(env.DB,user,url,exclusiveDispatch(env));
  if(p==='/api/orders'&&m==='POST'){
   const b=await body(r);
-  if(!b||Object.keys(b).some(k=>!['service_id','quantity','request_id','expected_prices'].includes(k)))return err('Layanan, jumlah atau ID permintaan tidak valid.',400);
-  return createCheckout({env,user,items:[{service_id:b.service_id,quantity:b.quantity}],key:b.request_id,single:true,expectedPrices:b.expected_prices});
+  if(!b||Object.keys(b).some(k=>!['service_id','quantity','request_id','expected_prices','recovery_only'].includes(k)))return err('Layanan, jumlah atau ID permintaan tidak valid.',400);
+  return createCheckout({env,user,items:[{service_id:b.service_id,quantity:b.quantity}],key:b.request_id,single:true,expectedPrices:b.expected_prices,recoveryOnly:b.recovery_only??false});
  }
  const match=p.match(/^\/api\/orders\/([a-f0-9-]{36})\/(claim|status)$/);
  if(match&&m==='POST'){

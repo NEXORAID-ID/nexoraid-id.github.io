@@ -25,7 +25,7 @@ export async function createCheckout({env,user,items,key,single=false,cartRevisi
  items=canonicalCartItems(items);
  if(!items||typeof key!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(key)||single&&items.length!==1)return err('Layanan, jumlah atau ID permintaan tidak valid.');
  if(cartRevision!==undefined&&(single||typeof cartRevision!=='string'||cartRevision!==key||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(cartRevision)))return err('Revisi keranjang tidak valid.');
- if(typeof recoveryOnly!=='boolean'||recoveryOnly&&single)return err('Mode pemulihan tidak valid.');
+ if(typeof recoveryOnly!=='boolean')return err('Mode pemulihan tidak valid.');
  const signature=JSON.stringify(items),legacyId=await legacyOrderId(user.id,key);
  // Candidate-only preview. Never expose this as a payable invoice.
  const preview=env.CHECKOUT_FEE_PREVIEW==='true';

@@ -122,6 +122,7 @@ export function sharedCheckoutAction(cart,known,live){
  return !known&&live.items.length?'confirm':'save';
 }
 
+export function checkoutUnit(s,q,at=Math.floor(Date.now()/1000)){const p=s?.policy?.promo,n=s?.base_unit_amount,pct=p&&(p.legacy||p.start<=at&&at<p.end&&q>=p.min_quantity)?p.percent:0;return Number.isSafeInteger(n)&&n>0?Math.max(1,Math.floor(n*(100-pct)/100)):s?.unit_amount??null;}
 const checkoutUuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
 export function checkoutDraftMode(key,mode,items,snapshot,prices){
  const validPrices=Array.isArray(prices)&&prices.length===items.length&&new Set(prices.map(p=>p?.service_id)).size===items.length&&prices.every(p=>p&&Object.keys(p).length===2&&items.some(i=>i.service_id===p.service_id)&&(p.unit_amount===null||Number.isSafeInteger(p.unit_amount)&&p.unit_amount>0&&p.unit_amount<=999999999));
