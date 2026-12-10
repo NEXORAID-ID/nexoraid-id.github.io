@@ -7,7 +7,7 @@ import {explicitOwner,guildMembership,discordOwnerRole,discordWorkerRole} from '
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
 import {directCheckoutEnabled,directMarker,exactPaymentAmount,serviceFeeSQL,supplierPreorder} from './direct-checkout.mjs';
 import {manualClaimBlocked,exclusiveDispatch} from './worker-dispatch.mjs';
-import {PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
+import {PRESENCE_TTL,persistentPresenceSQL,legacyWorkerEligibleSQL} from './worker-dispatch.mjs';
 import {feeTrialEnabled,trialQuote} from './checkout-fee-trial.mjs';
 const staff=r=>r==='owner'||r==='management';
 const statuses=['requested','claimed','confirmed','processing','completed','cancelled'];
@@ -255,8 +255,10 @@ export async function operations({p,m,url,user,env,readBody,r}){
   if(await manualClaimBlocked(db,id,env))return err('Order website hanya dibagikan otomatis; penjoki tidak dapat dipilih.',409);
   if(!validId(b.worker_id)||b.worker_id===order.customer_id||explicitOwner(b.worker_id,env))return err('Penjoki tidak valid.',400);
   if(env.DISCORD_MEMBERSHIP_BOT_TOKEN){const m=await guildMembership(env,b.worker_id,env.DISCORD_MEMBERSHIP_FETCH||fetch);if(m.status===503)return err('Role Discord penjoki belum terverifikasi.',503);if(discordOwnerRole(m))return err('Owner bukan penjoki.',400);if(!discordWorkerRole(m))return err('Role Penjoki Discord tujuan belum terverifikasi.',403);}
-  // A dual-role worker is eligible; management-only, suspended and Owner are not.
-  return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND customer_id<>? AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(b.worker_id,t,id,b.worker_id,b.worker_id),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
+  // Reassignment of a paid job must use the audited Owner handoff route.
+  if(order.assigned_to&&order.assigned_to!==b.worker_id&&order.payment_state==='paid')return err('Gunakan pengalihan Owner untuk pesanan lunas.',409);
+  const checkedAt=now();
+  return mutate(db,db.prepare("UPDATE orders SET assigned_to=?,status=CASE WHEN status='requested' THEN 'claimed' ELSE status END,updated_at=? WHERE id=? AND status IN ('requested','claimed','confirmed') AND assigned_to IS ? AND (assigned_to IS NULL OR assigned_to=? OR NOT EXISTS(SELECT 1 FROM order_finance f WHERE f.order_id=orders.id AND f.state='paid')) AND "+legacyWorkerEligibleSQL('orders',env.WORKER_MAX_ACTIVE_TICKETS)).bind(b.worker_id,checkedAt,id,order.assigned_to,b.worker_id,b.worker_id,checkedAt,checkedAt-PRESENCE_TTL),user.id,'order:assign',id,t,autoInvoiceEnabled(env)&&order.status==='requested'?fixedInvoiceStatements(db,{id,worker:b.worker_id,owner:env.OWNER_DISCORD_ID,time:t,requireCanonical:true}):[]);
  }
  if(action==='cancel'){
   if(!owns||order.status!=='requested')return err('Hanya permintaan sendiri yang belum diambil dapat dibatalkan.',403);

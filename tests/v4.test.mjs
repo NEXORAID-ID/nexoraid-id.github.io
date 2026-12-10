@@ -88,6 +88,9 @@ test('Four-role API lifecycle with SQLite D1 adapter and real persisted records'
   assert.equal((await (await call('worker','orders')).json()).orders[0].customer_id,null);
   assert.equal((await call('management','team')).status,403);
   assert.equal((await call('customer','orders/'+id+'/claim',{})).status,403);
+  assert.equal((await call('worker','orders/'+id+'/claim',{})).status,409);
+  db.prepare('INSERT INTO worker_presence VALUES(?,1,?)').run(ids.worker,Math.floor(Date.now()/1000)-20000);
+  assert.equal((await call('worker','orders/'+id+'/claim',{})).status,409);
   assert.equal((await call('worker','workspace/presence',{available:false})).status,200);
   assert.equal((await call('worker','orders/'+id+'/claim',{})).status,409);
   assert.equal((await call('worker','workspace/presence',{available:true})).status,200);

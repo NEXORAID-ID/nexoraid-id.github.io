@@ -4,7 +4,7 @@ import {reportWebError,reportFrontendError} from './error-webhook.mjs';
 import {sharedCartEnabled} from './shared-cart-policy.mjs';
 import {directCheckoutEnabled,directMarker} from './direct-checkout.mjs';
 import {autoInvoiceEnabled} from './auto-fixed-invoice.mjs';
-import {exclusiveDispatch,manualClaimBlocked,workerCapacitySQL,PRESENCE_TTL,persistentPresenceSQL} from './worker-dispatch.mjs';
+import {exclusiveDispatch,manualClaimBlocked,workerCapacitySQL,PRESENCE_TTL,persistentPresenceSQL,legacyWorkerEligibleSQL} from './worker-dispatch.mjs';
 import { ORDER_TRANSITION_SQL } from './order-transition.mjs';
 import { retentionReview } from './retention-review.mjs';
 import { services } from '../services-data.js';
@@ -361,8 +361,7 @@ async function handle(r,env){
   if(action==='claim'){
    if(!user.worker_access)return err('Akses penjoki diperlukan.',403);
    if(exclusiveDispatch(env)||await manualClaimBlocked(env.DB,id,env))return err('Order website dibagikan otomatis. Konfirmasi ON untuk menerima order.',409);
-   const presence=await env.DB.prepare('SELECT available FROM worker_presence WHERE worker_id=?').bind(user.id).first();if(presence?.available===0)return err('Aktifkan ketersediaan untuk mengambil order.',409);
-   const results=await env.DB.batch([env.DB.prepare("UPDATE orders SET status='claimed',assigned_to=?,updated_at=? WHERE id=? AND status='requested' AND assigned_to IS NULL AND customer_id<>? AND NOT EXISTS(SELECT 1 FROM worker_presence WHERE worker_id=? AND available=0) AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND u.role='worker' AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id))").bind(user.id,t,id,user.id,user.id,user.id),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'claim',?,? WHERE changes()=1").bind(user.id,id,t)]);
+   const results=await env.DB.batch([env.DB.prepare("UPDATE orders SET status='claimed',assigned_to=?,updated_at=? WHERE id=? AND status='requested' AND assigned_to IS NULL AND "+legacyWorkerEligibleSQL('orders',env.WORKER_MAX_ACTIVE_TICKETS)).bind(user.id,t,id,user.id,t,t-PRESENCE_TTL),env.DB.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,'claim',?,? WHERE changes()=1").bind(user.id,id,t)]);
    return results[0].meta.changes?json({ok:true}):err('Order tidak tersedia.',409);
   }
   if(user.role==='worker'&&exclusiveDispatch(env))return err('Penjoki bekerja melalui tiket Discord.',403);
