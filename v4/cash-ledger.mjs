@@ -26,6 +26,19 @@ export async function cashLedger({p,m,user,env,r,readBody}){
   return result.meta.changes?json({ok:true},201):error('Saldo awal sudah ditetapkan; koreksi memerlukan jurnal terpisah.',409);
  }
  if(m!=='GET')return error('Metode tidak diizinkan.',405);
+ const params=r?.url?new URL(r.url).searchParams:new URLSearchParams(),page=params.get('page'),raw=params.get('offset');
+ if([...params.keys()].some(k=>!['page','offset'].includes(k))||params.getAll('page').length>1||params.getAll('offset').length>1||raw!==null&&(page===null||!/^\d{1,7}$/.test(raw)||Number(raw)>1000000))return error('Cursor buku kas tidak valid.');
+ if(page!==null){
+  const offset=Number(raw??0),limit=page==='closed'?24:100;
+  const queries={
+   items:"SELECT id,kind,delta,reference,event_at FROM cash_movements WHERE event_at>COALESCE((SELECT effective_at FROM cash_opening WHERE id=1),0) ORDER BY event_at DESC,id DESC",
+   duplicates:"SELECT trim(reference) AS reference,COUNT(*) AS count FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1 ORDER BY count DESC,reference",
+   closed:"SELECT * FROM cash_period_closes ORDER BY end_at DESC"
+  };
+  if(!Object.hasOwn(queries,page))return error('Halaman buku kas tidak valid.');
+  const rows=(await db.prepare(queries[page]+" LIMIT ? OFFSET ?").bind(limit+1,offset).all()).results;
+  return json({page,items:rows.slice(0,limit),next:rows.length>limit?offset+limit:null});
+ }
  // One SQLite statement gives every figure and reconciliation flag the same read snapshot.
  const row=await db.prepare(`WITH opening AS (SELECT amount,effective_at,reference FROM cash_opening WHERE id=1),
  scoped AS (SELECT id,kind,delta,reference,event_at FROM cash_movements WHERE event_at>COALESCE((SELECT effective_at FROM opening),0))
@@ -35,10 +48,11 @@ export async function cashLedger({p,m,user,env,r,readBody}){
  COALESCE(SUM(delta),0) AS net,
  COUNT(*) AS movement_count,
  COUNT(CASE WHEN reference IS NULL OR length(trim(reference))<4 THEN 1 END) AS missing_reference_count,
- (SELECT json_group_array(json_object('id',id,'kind',kind,'delta',delta,'reference',reference,'event_at',event_at)) FROM (SELECT * FROM scoped ORDER BY event_at DESC,id DESC LIMIT 100)) AS items,
- (SELECT json_group_array(json_object('reference',reference,'count',count)) FROM (SELECT trim(reference) AS reference,COUNT(*) AS count FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1 ORDER BY count DESC,reference LIMIT 100)) AS duplicates,
- (SELECT json_group_array(json_object('end_at',end_at,'start_at',start_at,'incoming',incoming,'outgoing',outgoing,'closing_balance',closing_balance,'movement_count',movement_count,'reference',reference,'actor_id',actor_id,'created_at',created_at)) FROM (SELECT * FROM cash_period_closes ORDER BY end_at DESC LIMIT 24)) AS closed_periods FROM scoped`).first();
+ (SELECT json_group_array(json_object('id',id,'kind',kind,'delta',delta,'reference',reference,'event_at',event_at)) FROM (SELECT * FROM scoped ORDER BY event_at DESC,id DESC LIMIT 101)) AS items,
+ (SELECT json_group_array(json_object('reference',reference,'count',count)) FROM (SELECT trim(reference) AS reference,COUNT(*) AS count FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1 ORDER BY count DESC,reference LIMIT 101)) AS duplicates,
+ (SELECT COUNT(*) FROM (SELECT trim(reference) FROM cash_movements WHERE reference IS NOT NULL GROUP BY trim(reference) HAVING COUNT(*)>1)) AS duplicate_reference_count,
+ (SELECT json_group_array(json_object('end_at',end_at,'start_at',start_at,'incoming',incoming,'outgoing',outgoing,'closing_balance',closing_balance,'movement_count',movement_count,'reference',reference,'actor_id',actor_id,'created_at',created_at)) FROM (SELECT * FROM cash_period_closes ORDER BY end_at DESC LIMIT 25)) AS closed_periods FROM scoped`).first();
  const {opening:rawOpening,items:rawItems,duplicates:rawDuplicates,closed_periods:rawClosed,...sums}=row;
  const opening=JSON.parse(rawOpening),items=JSON.parse(rawItems),duplicates=JSON.parse(rawDuplicates),closed=JSON.parse(rawClosed);
- return json({closed_periods:closed,opening,...sums,estimated_balance:opening?opening.amount+sums.net:null,items,duplicate_references:duplicates,requires_reconciliation:!opening||duplicates.length>0||sums.missing_reference_count>0});
+ return json({closed_periods:closed.slice(0,24),opening,...sums,estimated_balance:opening?opening.amount+sums.net:null,items:items.slice(0,100),duplicate_references:duplicates.slice(0,100),next:{items:items.length>100?100:null,duplicates:duplicates.length>100?100:null,closed:closed.length>24?24:null},requires_reconciliation:!opening||duplicates.length>0||sums.missing_reference_count>0});
 }

@@ -64,3 +64,21 @@ test('cash reconciliation reads a single snapshot; preview limits never truncate
  const capped=await get();assert.equal(capped.items.length,100);assert.equal(capped.movement_count,152);assert.equal(capped.estimated_balance,115150);
  sql.close();
 });
+
+test('cash history, duplicate investigations and closed periods are individually paginated for Owner only',async()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec("CREATE TABLE cash_opening(id INTEGER,amount INTEGER,effective_at INTEGER,reference TEXT);CREATE TABLE cash_movements(id TEXT,kind TEXT,delta INTEGER,reference TEXT,event_at INTEGER);CREATE TABLE cash_period_closes(end_at INTEGER,start_at INTEGER,incoming INTEGER,outgoing INTEGER,closing_balance INTEGER,movement_count INTEGER,reference TEXT,actor_id TEXT,created_at INTEGER)");
+ sql.exec("INSERT INTO cash_opening VALUES(1,1000,1,'fixture')");
+ const ins=sql.prepare("INSERT INTO cash_movements VALUES(?,'payment',1,?,?)");for(let i=0;i<205;i++)ins.run('a-'+i,'ref-'+i,2+i);for(let i=0;i<105;i++)ins.run('b-'+i,'ref-'+i,2+i);
+ const close=sql.prepare("INSERT INTO cash_period_closes VALUES(?,?,0,0,0,0,'fixture','owner',1)");for(let i=0;i<30;i++)close.run(i+2,i+1);
+ const DB={prepare(q){return{async first(){return sql.prepare(q).get()},bind(...args){return{async all(){return{results:sql.prepare(q).all(...args)}}}}}}};
+ const get=async(query='',role='owner')=>cashLedger({p:'/api/workspace/cash-ledger',m:'GET',user:{role},env:{DB},r:new Request('https://fixture.invalid/api/workspace/cash-ledger'+query)});
+ const d=await(await get()).json();assert.equal(d.movement_count,310);assert.equal(d.duplicate_reference_count,105);assert.equal(d.estimated_balance,1310);
+ for(const [page,initial,expected] of [['items',d.items,310],['duplicates',d.duplicate_references,105],['closed',d.closed_periods,30]]){
+  let offset=d.next[page],rows=initial.slice();while(offset!==null){const p=await(await get('?page='+page+'&offset='+offset)).json();rows.push(...p.items);offset=p.next;}
+  assert.equal(rows.length,expected);assert.equal(new Set(rows.map(x=>x.id??x.end_at??x.reference)).size,expected);
+ }
+ assert.equal((await get('?page=items&offset=100','management')).status,403);
+ assert.equal((await get('?page=items&offset=-1')).status,400);assert.equal((await get('?page=unknown')).status,400);
+ }finally{sql.close();}
+});
