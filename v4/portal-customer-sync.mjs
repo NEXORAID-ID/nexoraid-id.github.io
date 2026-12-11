@@ -45,8 +45,8 @@ async function pollBuyerOrders(){
  listPollBusy=true;lastListPoll=Date.now();const captured=serial;
  try{const result=await api('orders'+(selected?'?'+selected:''));if(state().sessionInvalid||captured!==state().serial||$('orderDialog').open||$('orderLayout').hidden||query()!==selected||$('orders').contains(document.activeElement)||!Array.isArray(result.orders))return;
  const snapshot=rows=>JSON.stringify(rows.map(o=>[o.id,fingerprint(o),o.updated_at]));
- const first=orders.slice(0,50),changed=snapshot(result.orders)!==snapshot(first);if(changed&&orders.length>50){$('loadedCount').textContent=orders.length+' dimuat · daftar berubah, muat ulang untuk menyegarkan semua halaman';}else if(changed)applyOrders(result);else $('loadedCount').textContent=orders.length+' dimuat'+(orders.length>50?' · halaman awal diperiksa':result.next?' · masih ada halaman berikutnya':'');if(changed){const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden)applySummary(stats);}
- }catch{if(!state().sessionInvalid&&captured===state().serial&&!$('orderLayout').hidden)$('loadedCount').textContent='Status terakhir · muat ulang untuk mencoba lagi';}finally{listPollBusy=false;}
+ const first=orders.slice(0,50),changed=snapshot(result.orders)!==snapshot(first);if(changed&&orders.length>50){$('loadedCount').textContent=orders.length+' dimuat · daftar berubah, muat ulang untuk menyegarkan semua halaman';}else if(changed)applyOrders(result);else $('loadedCount').textContent=orders.length+' dimuat'+(orders.length>50?' · halaman awal diperiksa':result.next?' · masih ada halaman berikutnya':'');if(changed){const stats=await api('dashboard').catch(()=>null);if(stats&&captured===state().serial&&!state().sessionInvalid&&!$('orderLayout').hidden&&query()===selected)applySummary(stats);}
+ }catch{if(!state().sessionInvalid&&captured===state().serial&&!$('orderLayout').hidden&&query()===selected)$('loadedCount').textContent='Status terakhir · muat ulang untuk mencoba lagi';}finally{listPollBusy=false;}
 }
 
 return {renderCustomerTicket,pollCustomerTicket,pollBuyerOrders};
@@ -103,8 +103,8 @@ export async function renderCalendar({$,api,pn,hn,sn,an,button,detail,deadlineLa
 export async function loadOlderMessages({panel,messages,data,path,api,button,an,pn,smn,wib,user,buyerView}){
  const control=[...panel.querySelectorAll('button')].find(b=>b.textContent==='Pesan sebelumnya');
  if(!data.messages_next||!panel.isConnected)return;
- const page=await api(path+'overview?messages_before='+data.messages_next);
- if(!panel.isConnected)return;
+ const cursor=data.messages_next,page=await api(path+'overview?messages_before='+cursor);
+ if(!panel.isConnected||data.messages_next!==cursor)return;
  const fragment=document.createDocumentFragment();
  for(const m of page.messages.filter(m=>!buyerView||m.visibility!=='internal')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
  messages.prepend(fragment);data.messages_next=page.messages_next;if(!data.messages_next)control?.remove();

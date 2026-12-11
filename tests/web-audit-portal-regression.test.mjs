@@ -69,3 +69,26 @@ test('order fingerprint detects deadline, priority, archive and refund eligibili
  const base={status:'requested',payment_state:'paid'};
  for(const patch of [{due_at:123},{priority:'urgent'},{archived:1},{full_refund_ready:1}])assert.notEqual(fingerprint(base),fingerprint({...base,...patch}));
 });
+
+test('confirmed single checkout retains receipt despite failing list/detail refresh',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../v4/portal.mjs',import.meta.url),'utf8'),start=source.indexOf("$('request').onsubmit=async e=>{"),end=source.indexOf("$('team').onsubmit=",start);
+ assert.ok(start>=0&&end>start);
+ const submit={disabled:false},form={querySelector:()=>submit,reportValidity:()=>true,setAttribute(){},removeAttribute(){}},calls=[],payload={service_id:'optiwindows',quantity:1},receipt={order:{id, ...payload,direct_checkout:1},checkout_pricing:{service_fee:500}};
+ const context={requestKey:null,checkoutBusy:false,cartKey:null,$:k=>({request:form,service:{value:payload.service_id},quantity:{value:'1'}})[k],catalogById:new Map([[payload.service_id,{id:payload.service_id,name:'Fixture'}]]),rentalBlocked:()=>false,checkoutUnit:()=>150000,confirm:()=>true,money:String,crypto:{randomUUID:()=>group},saveCheckoutDraft:()=>calls.push('draft'),persistDraft:()=>calls.push('persist'),updateCustomerRequestPane:()=>{},checkoutDraftMode:()=>({}),api:async(path,data)=>{assert.equal(path,'orders');assert.equal(data.request_id,group);calls.push('post');return receipt;},validateCheckoutReceipt,checkoutReceipt:r=>{assert.equal(r.orders[0].id,id);assert.equal(r.checkout_pricing.service_fee,500);calls.push('receipt');},detail:async()=>{calls.push('detail');throw Error('offline');},load:async()=>{calls.push('load');throw Error('offline');},status:m=>calls.push(m),checkoutPricingPreview:()=>'',shouldClearPendingCheckout:()=>{throw Error('committed checkout entered rejection path');},pendingMessage:'pending'};
+ runInNewContext(source.slice(start,end),context);await form.onsubmit({preventDefault(){}});
+ assert.equal(context.requestKey,null);assert.equal(context.checkoutBusy,false);assert.equal(submit.disabled,false);
+ assert.equal(calls.filter(x=>x==='post').length,1);assert.ok(calls.indexOf('receipt')<calls.indexOf('load'));assert.ok(calls.includes('Pesanan tercatat; daftar belum tersedia.'));
+});
+test('concurrent previous-message reads append the same cursor once',async()=>{
+ const {loadOlderMessages}=await import('../v4/portal-customer-sync.mjs');
+ const old=Object.getOwnPropertyDescriptor(globalThis,'document'),data={messages_next:100},pending=[],rows=[];
+ try{
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createDocumentFragment:()=>({items:[],append(x){this.items.push(x);}})}});
+  const args={panel:{isConnected:true,querySelectorAll:()=>[]},messages:{prepend:f=>rows.push(...f.items)},data,path:'fixture/',api:()=>new Promise(r=>pending.push(r)),an:()=>({append(){}}),pn:String,smn:String,wib:String,user:{id:'buyer'},buyerView:true};
+  const a=loadOlderMessages(args),b=loadOlderMessages(args);
+  const page={messages:[{actor_id:'buyer',visibility:'shared',message:'Fixture',created_at:1}],messages_next:50};
+  pending[0](page);await a;pending[1](page);await b;
+  assert.equal(rows.length,1);assert.equal(data.messages_next,50);
+ }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
