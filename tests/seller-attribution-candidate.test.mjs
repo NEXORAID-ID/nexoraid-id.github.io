@@ -109,3 +109,20 @@ test('Seller attribution history uses newest creation time and a scoped cursor',
   const next=await(await f.call('seller',selfRoute,undefined,{url:new URL('https://fixture.invalid'+selfRoute+'?before='+order)})).json();assert.deepEqual(next.items.map(x=>x.order_id),[older]);
  }finally{f.sqlite.close();}
 });
+
+test('WEB-200: overpayment correction is distinct from order-principal refund in seller history',async()=>{
+ const f=saleFixture();try{
+  assert.equal((await f.call('owner',ownerRoute,b)).status,200);
+  // Shadow the receipt refund table only in this isolated test connection.
+  // This tests the exact read projection, not authorization to create refunds.
+  const db=f.sqlite;
+  db.exec("CREATE TEMP TABLE receipt_refunds(id TEXT,order_id TEXT,kind TEXT,amount INTEGER,reference TEXT,actor_id TEXT,created_at INTEGER)");
+  db.prepare("INSERT INTO receipt_refunds(id,order_id,kind,amount,reference,actor_id,created_at) VALUES(?,?,'overpayment',500,'fixture-overpay',?,1001)").run('refund-overpay',order,ids.owner);
+  const history=async()=>(await(await f.call('seller',selfRoute)).json()).items[0];
+  const corrected=await history();assert.equal(corrected.refund_review,0);assert.equal(corrected.overpayment_corrected,1);
+  db.prepare("INSERT INTO receipt_refunds(id,order_id,kind,amount,reference,actor_id,created_at) VALUES(?,?,'partial_cancel',500,'fixture-principal',?,1002)").run('refund-principal',order,ids.owner);
+  const refunded=await history();assert.equal(refunded.refund_review,1);assert.equal(refunded.overpayment_corrected,1);
+  assert.equal(refunded.base_amount,100000);assert.equal(refunded.rate_bps,500);
+  assert.equal((await f.call('seller',selfRoute,undefined,{url:new URL('https://fixture.invalid'+selfRoute+'?before='+order+'&before='+order)})).status,400);
+ }finally{f.sqlite.close();}
+});

@@ -24,5 +24,11 @@ test('owner dashboard command is scoped, single claim, and does not complete an 
  // Malformed records cannot hide valid commands or crash the list.
  sql.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) VALUES(?,?,?,1303)").run(user.id,'ticket:owner-command:request:close:'+ch+':open-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',order.id);
  const next=(await(await machineOwnerCommands(db,{action:'owner-ticket-commands'},1304)).json()).commands;assert.equal(next.length,1);assert.equal(next[0].generation,'open-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+ const lost=next[0].id;assert.equal((await machineOwnerCommands(db,{action:'owner-ticket-claim',id:lost},1305)).status,200);
+ const afterTimeout=await(await machineOwnerCommands(db,{action:'owner-ticket-commands'},1906)).json();assert.equal(afterTimeout.commands.some(x=>x.id===lost),false);
+ assert.equal(sql.prepare("SELECT action FROM audit_events WHERE target_id=? ORDER BY id DESC LIMIT 1").get(String(lost)).action,'ticket:owner-command:uncertain');
+ assert.equal((await machineOwnerCommands(db,{action:'owner-ticket-result',id:lost,result:'done'},1907)).status,409);
+ assert.equal((await machineOwnerCommands(db,{action:'owner-ticket-claim',id:lost},1907)).status,409);
+ assert.equal(sql.prepare('SELECT status FROM orders').get().status,'claimed');
  }finally{sql.close()}
 });
