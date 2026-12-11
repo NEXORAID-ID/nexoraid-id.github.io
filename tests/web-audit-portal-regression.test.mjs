@@ -42,3 +42,30 @@ test('detail action completion cannot reopen a closed or switched order, includi
  assert.equal(detailActionCurrent(id,3,id,3,true,false),true);
  for(const args of [[id,3,id,4,true,false],[id,3,group,3,true,false],[id,3,id,3,false,false],[id,3,id,3,true,true],[id,3,null,4,false,false]])assert.equal(detailActionCurrent(...args),false);
 });
+
+test('WEB-045: coalesced notification request retains its original freshness stamp',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../v4/portal.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('let notificationBusy,'),end=source.indexOf('async function accountView(',start);
+ assert.ok(start>=0&&end>start);
+ const nodes={notificationBody:{children:[{}]},notificationsView:{hidden:true},notificationCount:{textContent:''}},pending=[];
+ const context={sessionInvalid:false,$:id=>nodes[id],api:path=>new Promise((resolve,reject)=>pending.push({path,resolve,reject}))};
+ const read=runInNewContext(source.slice(start,end)+'\nnotifications;',context);
+ const old=read(false),fresh=read(true);assert.equal(pending.length,2);
+ pending[1].resolve({unread:9});await fresh;assert.equal(nodes.notificationCount.textContent,'9');
+ const joined=read(false);assert.equal(pending.length,2);
+ pending[0].resolve({unread:3});await Promise.all([old,joined]);assert.equal(nodes.notificationCount.textContent,'9');
+ const next=read(false);assert.equal(pending.length,3);pending[2].resolve({unread:10});await next;assert.equal(nodes.notificationCount.textContent,'10');
+ // The inverse race (older full-page request joined after a newer badge read).
+ const olderFull=read(true),newerBadge=read(false);pending[4].resolve({unread:11});await newerBadge;
+ const joinedFull=read(true);assert.equal(pending.length,5);
+ pending[3].resolve({unread:2});await Promise.all([olderFull,joinedFull]);assert.equal(nodes.notificationCount.textContent,'11');
+ const expired=read(false);context.sessionInvalid=true;pending[5].resolve({unread:99});await expired;assert.equal(nodes.notificationCount.textContent,'11');
+});
+test('order fingerprint detects deadline, priority, archive and refund eligibility changes',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../v4/portal.mjs',import.meta.url),'utf8'),fn=source.match(/function customerOrderFingerprint\(o\)\{[^}]+\}/)?.[0];assert.ok(fn);
+ const fingerprint=runInNewContext(fn+'\ncustomerOrderFingerprint;');
+ const base={status:'requested',payment_state:'paid'};
+ for(const patch of [{due_at:123},{priority:'urgent'},{archived:1},{full_refund_ready:1}])assert.notEqual(fingerprint(base),fingerprint({...base,...patch}));
+});
