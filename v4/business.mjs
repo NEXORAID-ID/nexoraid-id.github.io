@@ -176,7 +176,7 @@ export async function business({p,m,url,user,env,readBody,r}){
  if(!p.startsWith('/api/business/'))return null;
  if(!owner)return err('Khusus owner.',403);
  if(post&&(p==='/api/business/investors'||p.startsWith('/api/business/investors/')||p==='/api/business/distributions')){const paused=await investorPaused(db);if(paused)return err('Fitur investor dinonaktifkan sementara oleh Owner.',409);}
- if(p==='/api/business/products'){if(!registryEnabled(env))return err('Registry produk belum diaktifkan.',503);const result=await registryProductApi({db,user,m,readBody,r,stamp:t});return json(result.body,result.status);}
+ if(p==='/api/business/products'){if(!registryEnabled(env))return err('Registry produk belum diaktifkan.',503);const result=await registryProductApi({db,user,m,readBody,r,stamp:t,images:get&&catalogImagesEnabled(env)&&await catalogImagesReady(db)});return json(result.body,result.status);}
  if(p==='/api/business/seller-rates'&&(get||post)){
   if(!sellerRatesEnabled(env)||!await sellerRatesReady(db))return err('Pengaturan komisi Seller belum diaktifkan.',503);
   if(get)return json(await ownerSellerRates(db));

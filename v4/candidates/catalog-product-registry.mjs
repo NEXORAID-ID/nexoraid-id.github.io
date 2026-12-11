@@ -36,10 +36,10 @@ export async function mutateProduct(db,user,action,input,stamp){
  const [result]=await db.batch([statement,db.prepare("INSERT INTO audit_events(actor_id,action,target_id,created_at) SELECT ?,?,?,? WHERE changes()=1").bind(user.id,'catalog:product:'+action,id,stamp)]);
  return result.meta.changes===1?res(200,{ok:true,service_id:id,revision:action==='create'?1:input.expected_revision+1}):res(409,{error:action==='publish'?'Status atau revisi berubah, atau batas 1.000 produk aktif tercapai. Arsipkan produk lama sebelum menerbitkan lagi.':'SKU sudah digunakan, status atau revisi telah berubah.'});
 }
-export async function ownerProducts(db,user,after=''){
+export async function ownerProducts(db,user,after='',images=false){
  if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
  if(after!==''&&!validId(after))return res(400,{error:'Cursor produk tidak valid.'});
- const rows=(await db.prepare('SELECT service_id,name,category,description,kind,unit_amount,state,revision,created_at,updated_at FROM catalog_product_registry WHERE service_id>? ORDER BY service_id LIMIT 101').bind(after).all()).results;
+ const rows=(await db.prepare('SELECT p.service_id,p.name,p.category,p.description,p.kind,p.unit_amount,p.state,p.revision,p.created_at,p.updated_at'+(images?',i.revision AS image_revision':'')+' FROM catalog_product_registry p'+(images?' LEFT JOIN catalog_product_images i ON i.service_id=p.service_id':'')+' WHERE p.service_id>? ORDER BY p.service_id LIMIT 101').bind(after).all()).results;
  return res(200,{items:rows.slice(0,100),next:rows.length>100?rows[99].service_id:null});
 }
 export async function registryProductExists(db,id,states=['active']){
@@ -57,10 +57,10 @@ export async function registryServices(db){
  if(rows.length>MAX_ACTIVE_REGISTRY_PRODUCTS)throw Error('catalog_registry_limit');
  return rows.filter(r=>validId(r.service_id)).map(r=>({id:r.service_id,name:r.name,category:r.category,desc:r.description,price:r.unit_amount===null?'Sesuai Request':'Rp'+r.unit_amount.toLocaleString('id-ID'),unit_amount:r.unit_amount,base_unit_amount:r.unit_amount,enabled:true,registry_product:true,revision:r.revision}));
 }
-export async function registryProductApi({db,user,m,readBody,r,stamp}){
+export async function registryProductApi({db,user,m,readBody,r,stamp,images=false}){
  if(user?.role!=='owner')return res(403,{error:'Khusus Owner.'});
  if(!await registryReady(db))return res(503,{error:'Registry produk belum siap.'});
- if(m==='GET')return ownerProducts(db,user,r?.url?new URL(r.url).searchParams.get('after')??'':'');
+ if(m==='GET'){const q=r?.url?new URL(r.url).searchParams:new URLSearchParams();if(q.getAll('after').length>1)return res(400,{error:'Cursor produk tidak valid.'});return ownerProducts(db,user,q.get('after')??'',images);}
  if(m!=='POST')return res(405,{error:'Metode tidak diizinkan.'});
  const b=await readBody(r);if(!b||Object.keys(b).some(k=>!['action','product'].includes(k)))return res(400,{error:'Permintaan tidak valid.'});
  if(b.action==='publish'||b.action==='edit'){

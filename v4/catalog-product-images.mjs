@@ -29,7 +29,8 @@ export async function publicCatalogImage({db,env,r,id,revision}){
 export async function ownerCatalogImage({db,env,user,r,id,remove=false,time=Math.floor(Date.now()/1000)}){
  if(user?.role!=='owner')return err('Khusus Owner.',403);
  if(!catalogImagesEnabled(env)||!await catalogImagesReady(db))return err('Pengelolaan gambar belum diaktifkan.',503);
- if(!idRe.test(id)||!services.some(s=>s.id===id)&&!(registryEnabled(env)&&await registryProductExists(db,id,remove?['active','draft','archived']:['active','draft'])))return err('Layanan tidak valid.',404);
+ const registered=!services.some(s=>s.id===id);
+ if(!idRe.test(id)||registered&&!(registryEnabled(env)&&await registryProductExists(db,id,remove?['active','draft','archived']:['active','draft'])))return err('Layanan tidak valid.',404);
  const expected=r.headers.get('x-catalog-image-revision');
  if(expected!=='none'&&!revisionRe.test(expected||''))return err('Revisi gambar tidak valid.',400);
  if(r.headers.get('x-catalog-image-approved')!=='yes')return err('Konfirmasi publikasi atau penghapusan wajib.',400);
@@ -40,7 +41,9 @@ export async function ownerCatalogImage({db,env,user,r,id,remove=false,time=Math
  }else{
   const image=await boundedImage(r);if(!image)return err('Gunakan PNG/JPEG valid maksimal 512 KiB.',400);
   revision=crypto.randomUUID();
-  stmt=db.prepare("INSERT INTO catalog_product_images(service_id,revision,mime,bytes,actor_id,updated_at) SELECT ?,?,?,?,?,? WHERE (?='none' AND NOT EXISTS(SELECT 1 FROM catalog_product_images WHERE service_id=?)) OR EXISTS(SELECT 1 FROM catalog_product_images WHERE service_id=? AND revision=?) ON CONFLICT(service_id) DO UPDATE SET revision=excluded.revision,mime=excluded.mime,bytes=excluded.bytes,actor_id=excluded.actor_id,updated_at=excluded.updated_at").bind(id,revision,image.mime,image.bytes,user.id,time,expected,id,id,expected);
+  // Archive may race with image validation; check the registry state again in the write transaction.
+  const guard=registered?" AND EXISTS(SELECT 1 FROM catalog_product_registry WHERE service_id=? AND state IN ('active','draft'))":"";
+  stmt=db.prepare("INSERT INTO catalog_product_images(service_id,revision,mime,bytes,actor_id,updated_at) SELECT ?,?,?,?,?,? WHERE ((?='none' AND NOT EXISTS(SELECT 1 FROM catalog_product_images WHERE service_id=?)) OR EXISTS(SELECT 1 FROM catalog_product_images WHERE service_id=? AND revision=?))"+guard+" ON CONFLICT(service_id) DO UPDATE SET revision=excluded.revision,mime=excluded.mime,bytes=excluded.bytes,actor_id=excluded.actor_id,updated_at=excluded.updated_at").bind(id,revision,image.mime,image.bytes,user.id,time,expected,id,id,expected,...(registered?[id]:[]));
   action='catalog:image_published';
  }
  try{

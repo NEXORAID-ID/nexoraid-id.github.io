@@ -1,15 +1,27 @@
 // Candidate UI: loaded only for a ready explicitly enabled registry.
 export async function renderProducts({host,api,fields,node,button,hn,pn,money,refresh}){
  const area=node('section','');host.append(area);area.append(hn('Kelola produk baru'));
- const listing=node('div','');let cursor='';
+ const listing=node('div','');let cursor='',generation=0;
  const fieldsFor=(p={})=>[{key:'name',label:'Nama produk',max:120,value:p.name},{key:'category',label:'Kategori',options:[['gaming','Gaming'],['software','Software'],['mobile','Mobile'],['accounts','Akun game']],value:p.category},{key:'description',label:'Deskripsi',type:'textarea',max:2000,value:p.description},{key:'unit_amount',label:'Harga (kosong = request)',type:'number',min:1,upper:999999499,required:false,value:p.unit_amount}];
  const save=async(action,product)=>{await api('business/products',{action,product});await refresh();};
  fields(area,'Tambah produk (draft)',[{key:'service_id',label:'SKU unik (custom-... / gta-custom-...)',max:100},{key:'kind',label:'Jenis',options:[['other','Non-joki'],['joki','GTA joki']]},...fieldsFor()],b=>save('create',{...b,unit_amount:b.unit_amount||null}));
  area.append(listing);
- const page=async(after='')=>{const data=await api('business/products'+(after?'?after='+encodeURIComponent(after):''));cursor=after;listing.replaceChildren();if(after)button(listing,'Kembali ke awal',()=>page());
+ const page=async(after='')=>{const stamp=++generation,data=await api('business/products'+(after?'?after='+encodeURIComponent(after):''));if(stamp!==generation||!listing.isConnected)return;cursor=after;listing.replaceChildren();if(after)button(listing,'Kembali ke awal',()=>page());
  for(const p of data.items){const card=node('article','');listing.append(card);card.append(hn(p.name),pn(p.service_id+' · '+p.state+' · '+(p.unit_amount===null?'Sesuai request':money(p.unit_amount))));
  const transition=action=>async()=>{if(confirm(action==='archive'?'Arsipkan produk? Riwayat tetap utuh.':action==='publish'?'Terbitkan produk ke katalog?':'Kembalikan produk ke draft?'))await save(action,{service_id:p.service_id,expected_revision:p.revision});};
- if(p.state==='archived'){button(card,'Pulihkan sebagai draft',transition('restore'));continue;}
+ if(p.state==='archived'){
+  if(typeof p.image_revision==='string'&&/^[a-f0-9-]{36}$/i.test(p.image_revision)){
+   card.append(pn('Gambar arsip masih memakai kuota. Tidak ditampilkan ke pelanggan.'));
+   button(card,'Hapus gambar arsip',async()=>{
+    if(!confirm('Hapus gambar produk arsip? Riwayat pesanan dan harga tetap utuh.'))return;
+    const r=await fetch('/api/business/catalog-images/'+p.service_id+'/remove',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(20000),headers:{'x-catalog-image-approved':'yes','x-catalog-image-revision':p.image_revision}});
+    if(r.status===401){await api('me');throw Error('Sesi berakhir.');}
+    const d=await r.json().catch(()=>null);if(!r.ok||d?.ok!==true)throw Error(d?.error||'Penghapusan belum terverifikasi. Muat ulang sebelum mencoba kembali.');
+    if(card.isConnected)await page(cursor);
+   });
+  }
+  button(card,'Pulihkan sebagai draft',transition('restore'));continue;
+ }
  const form=fields(card,'Edit produk',fieldsFor(p),b=>save('edit',{...b,service_id:p.service_id,kind:p.kind,unit_amount:b.unit_amount||null,expected_revision:p.revision}));form.elements.category.value=p.category;
  if(p.state==='draft')button(card,'Terbitkan',transition('publish'));button(card,'Arsipkan',transition('archive'));
  }

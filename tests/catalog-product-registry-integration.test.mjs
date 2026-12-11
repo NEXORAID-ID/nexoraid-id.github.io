@@ -7,6 +7,7 @@ import {business,memberCatalog} from '../v4/business.mjs';
 import {createCheckout,customer as customerApi} from '../v4/customer.mjs';
 import {mergeLiveCatalog} from '../live-catalog.js';
 import {effectiveCatalogUnit} from '../catalog.js';
+import {ownerCatalogImage,publicCatalogImage} from '../v4/catalog-product-images.mjs';
 const owner={id:'111111111111111111',role:'owner'},buyer={id:'222222222222222222',role:'customer'},product={service_id:'custom-integration-test',name:'Produk integrasi',category:'software',description:'Fixture lokal',kind:'other',unit_amount:15000};
 test('registry integration remains local, Owner only and checkout is atomic with current price and archive replay',async()=>{const sql=new DatabaseSync(':memory:');try{
  const dir=new URL('../v4/migrations/',import.meta.url);sql.exec('PRAGMA foreign_keys=ON');for(const n of readdirSync(dir).filter(n=>n.endsWith('.sql')&&Number(n.slice(0,4))<=29).sort())sql.exec(readFileSync(new URL(n,dir),'utf8'));
@@ -64,7 +65,26 @@ test('registry integration remains local, Owner only and checkout is atomic with
  const api=(p,b)=>customerApi({p,m:'POST',user:buyer,env,readBody:async()=>b});
  assert.equal((await api('/api/customer/saved',{service_id:product.service_id,saved:true})).status,200);
  assert.equal((await api('/api/customer/cart',{action:'save',revision:null,items})).status,200);
- assert.equal((await mutate('archive',{service_id:product.service_id,expected_revision:4})).status,200);
+ // Archived images remain owner-visible for explicit, revision-fenced cleanup.
+ sql.exec(readFileSync(new URL('../v4/candidates/catalog-product-images.sql',import.meta.url),'utf8'));
+ env.CATALOG_IMAGES_ENABLED='true';
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
+ const image=(expected='none',remove=false)=>ownerCatalogImage({db:DB,env,user:owner,id:product.service_id,remove,r:new Request(env.PUBLIC_ORIGIN,{method:'POST',headers:{'content-type':'image/png','x-catalog-image-revision':expected,'x-catalog-image-approved':'yes'},...(remove?{}:{body:png})})});
+ const uploaded=await image();assert.equal(uploaded.status,200);const rev=(await uploaded.json()).revision;
+ const list=()=>business({p:'/api/business/products',m:'GET',url:new URL(env.PUBLIC_ORIGIN),r:new Request(env.PUBLIC_ORIGIN),user:owner,env});
+ assert.equal((await(await list()).json()).items.find(x=>x.service_id===product.service_id).image_revision,rev);
+ // Archive races with replacement; the old image remains intact, no new revision/audit.
+ race=()=>sql.prepare("UPDATE catalog_product_registry SET state='archived',revision=revision+1 WHERE service_id=?").run(product.service_id);
+ assert.equal((await image(rev)).status,409);
+ assert.equal(sql.prepare('SELECT revision FROM catalog_product_images WHERE service_id=?').get(product.service_id).revision,rev);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM audit_events WHERE action='catalog:image_published'").get().n,1);
+ const archived=(await(await list()).json()).items.find(x=>x.service_id===product.service_id);assert.equal(archived.state,'archived');assert.equal(archived.image_revision,rev);assert.equal(archived.bytes,undefined);
+ assert.equal((await publicCatalogImage({db:DB,env,id:product.service_id,revision:rev})).status,404);
+ assert.equal((await image(crypto.randomUUID(),true)).status,409);
+ assert.equal((await image(rev,true)).status,200);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM catalog_product_images').get().n,0);
+ assert.equal((await(await list()).json()).items.find(x=>x.service_id===product.service_id).image_revision,null);
+ assert.equal((await image()).status,404);
  assert.equal((await registryServices(DB)).length,0);assert.equal((await checkout('product-fixture-002',16000)).status,400);assert.equal((await policyCall(policy)).status,400);
  const replay=await checkout(key,16000);assert.equal(replay.status,200);assert.equal((await replay.json()).orders[0].invoice_amount,16500);assert.equal(sql.prepare('SELECT COUNT(*) n FROM orders').get().n,2);
  assert.equal((await api('/api/customer/saved',{service_id:product.service_id,saved:false})).status,200);
