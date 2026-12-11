@@ -121,3 +121,19 @@ test('protected deployment refuses stale or unverifiable main before backup and 
   for(const patch of [{FIXTURE_MAIN:'b'.repeat(40)},{FIXTURE_API_FAIL:'yes'},{FIXTURE_CHECKOUT:'b'.repeat(40)},{GITHUB_REF:'refs/heads/other'},{GITHUB_SHA:''}])assert.equal(run(patch).status,1);
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('pending schema 37 push validates candidate without requesting protected production approval',async()=>{
+ const {releaseIntent}=await import('../v4/scripts/release-intent.mjs'),health={status:'ok',database_ready:true,schema:36,maintenance:true},p={has37:true,event:'push',health};
+ assert.equal(releaseIntent(p),'hold');assert.equal(releaseIntent({...p,health:{...health,schema:37}}),'deploy');
+ assert.equal(releaseIntent({has37:false}),'deploy');
+ assert.throws(()=>releaseIntent({...p,health:null}));
+ assert.throws(()=>releaseIntent({...p,health:{...health,database_ready:false}}));
+ const dispatch={...p,event:'workflow_dispatch',automaticBackup:'true',writersFrozen:'true'};
+ assert.equal(releaseIntent(dispatch),'deploy');
+ for(const patch of [{automaticBackup:'false'},{writersFrozen:'false'},{health:{...health,maintenance:false}}])assert.throws(()=>releaseIntent({...dispatch,...patch}));
+ const workflow=await read('.github/workflows/cloudflare-v4.yml');
+ assert.match(workflow,/needs: \[security, staging, release-intent\]/);assert.match(workflow,/needs\.release-intent\.outputs\.intent == 'deploy'/);
+ const manual=await read('v4/scripts/codespaces-release.sh');
+ assert.ok(manual.indexOf('Pending schema 37:')<manual.indexOf('age-keygen -o'));
+ assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/codespaces-release.sh',import.meta.url).pathname]).status,0);
+});

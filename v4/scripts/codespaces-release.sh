@@ -49,7 +49,14 @@ if [[ -z "${CLOUDFLARE_API_TOKEN:-}" ]]; then
   export CLOUDFLARE_API_TOKEN
 fi
 curl -fsS https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" | jq -e '.success == true and .result.status == "active"' >/dev/null
-curl -fsS "$PUBLIC_ORIGIN/api/health" | jq -e '.status=="ok" and .database_ready==true and .maintenance==true' >/dev/null
+health="$(curl -fsS "$PUBLIC_ORIGIN/api/health")"
+jq -e '.status=="ok" and .database_ready==true and .maintenance==true' <<< "$health" >/dev/null
+# Do not spend time creating a second backup that the schema-37 gate cannot accept.
+if [[ "$backup_only" != true && -f v4/migrations/0037_payment_recovery.sql ]] && jq -e '.schema < 37' <<< "$health" >/dev/null; then
+  echo 'Pending schema 37: finish web validation, then use the protected Actions workflow with automatic_backup and writers_frozen. No manual backup or dispatch attempted.'
+  exit 1
+fi
+unset health
 owner="$(gh api user --jq .login)"
 backup_repo="$owner/nexoraid-private-backup"
 if ! gh repo view "$backup_repo" --json visibility >/dev/null 2>&1; then
