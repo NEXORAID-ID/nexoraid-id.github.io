@@ -94,3 +94,10 @@ test('WEB-243: distinct allowlisted operations and methods do not suppress each 
  const cb=new Request('https://example.test/api/auth/callback');
  for(const code of ['token_transport','identity_transport'])assert.equal(await report(url,classifyWebError(cb,new Response(null,{status:303,headers:{location:'/portal.html?login_error='+code}}))),true);
 });
+
+test('finance and attachment alerts identify distinct fixed operations without exposing order IDs',async()=>{
+ const id='11111111-1111-4111-8111-111111111111',sent=[],send=createReporter({clock:()=>100000,fetcher:async(_u,o)=>{sent.push(JSON.parse(o.body));return {ok:true,status:204};}});
+ const paths=[['/api/workspace/orders/'+id+'/refund','workspace_refund'],['/api/workspace/orders/'+id+'/receipt-refund','workspace_receipt_refund'],['/api/workspace/orders/'+id+'/reject-receipt','workspace_reject_receipt'],['/api/collaboration/orders/'+id+'/attachment/payment','attachment_payment'],['/api/collaboration/orders/'+id+'/attachment/work','attachment_work'],['/api/orders/'+id+'/handoff','order_handoff']];
+ for(const [path,operation] of paths){const e=classifyWebError(new Request('https://example.test'+path+'?private=abc',{method:'POST'}),new Response(null,{status:503}));assert.equal(e.operation,operation);assert.equal(await send(url,e),true);}
+ assert.doesNotMatch(JSON.stringify(sent),/11111111|private=abc/);
+});

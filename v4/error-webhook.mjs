@@ -1,6 +1,6 @@
 // Optional, best-effort Discord alerts. Never forward raw log or request data.
 const methods=new Set(['GET','POST','PUT','PATCH','DELETE','HEAD','OPTIONS']);
-const operations=new Set(['order_detail','order_payment','order_status','order_ticket','order_assign','customer_checkout','customer_cart','customer_saved','catalog_read','catalog_image','health','oauth_login','oauth_callback','oauth_token_transport','oauth_identity_transport','oauth_identity_error','oauth_membership_unavailable','oauth_rate_limited','oauth_invalid_client','oauth_provider_error','oauth_invalid_redirect_uri','oauth_discord_unavailable']);
+const operations=new Set(['order_detail','order_payment','order_status','order_ticket','order_assign','order_quote','order_evidence','order_cancel','order_archive','order_handoff','order_finance','order_cost_basis','order_seller_fee','workspace_refund','workspace_receipt_refund','workspace_completed_refund','workspace_reject_receipt','workspace_support','workspace_review','workspace_timeline','workspace_receipt','attachment_payment','attachment_work','collaboration_read','collaboration_message','collaboration_plan','customer_checkout','customer_cart','customer_saved','catalog_read','catalog_image','health','oauth_login','oauth_callback','oauth_token_transport','oauth_identity_transport','oauth_identity_error','oauth_membership_unavailable','oauth_rate_limited','oauth_invalid_client','oauth_provider_error','oauth_invalid_redirect_uri','oauth_discord_unavailable']);
 function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}={}){
  const seen=new Map(),inFlight=new Set(); let windowStart=0,count=0,blockedUntil=0;
  const allowed=new Set(['website','api','oauth','checkout','payments','dashboard','tickets','finance','sync','database','security','catalog','bot','discord','music','ai','startup','shutdown','assignment','interaction','frontend_js','frontend_promise','frontend_script','general']);
@@ -45,8 +45,13 @@ function operationFor(path){
  const exact={'/api/customer/checkout':'customer_checkout','/api/customer/cart':'customer_cart','/api/customer/saved':'customer_saved','/api/catalog':'catalog_read','/api/health':'health','/api/auth/login':'oauth_login','/api/auth/callback':'oauth_callback'};
  if(Object.hasOwn(exact,path))return exact[path];
  if(/^\/api\/catalog\/images\/[a-z0-9-]{1,100}$/.test(path))return 'catalog_image';
- const match=path.match(/^\/api\/orders\/[a-f0-9-]{36}(?:\/(payment|status|ticket|assign))?$/i);
- return match?'order_'+(match[1]?.toLowerCase()||'detail'):undefined;
+ const match=path.match(/^\/api\/orders\/[a-f0-9-]{36}(?:\/(payment|status|ticket|assign|quote|evidence|cancel|archive|handoff|finance|cost-basis|seller-fee))?$/i);
+ if(match)return 'order_'+(match[1]?.toLowerCase().replaceAll('-','_')||'detail');
+ const workspace=path.match(/^\/api\/workspace\/orders\/[a-f0-9-]{36}\/(receipt|support|review|refund|timeline|reject-receipt|completed-refund|receipt-refund)$/i);
+ if(workspace)return 'workspace_'+workspace[1].toLowerCase().replaceAll('-','_');
+ const collaboration=path.match(/^\/api\/collaboration\/orders\/[a-f0-9-]{36}(?:\/(message|plan|attachment\/(payment|work)))?$/i);
+ if(collaboration)return collaboration[2]?'attachment_'+collaboration[2].toLowerCase():'collaboration_'+(collaboration[1]?.toLowerCase()||'read');
+ return undefined;
 }
 // Only a fixed internal redirect code is recognized; no URL/query values are sent.
 const providerFailures=new Set(['invalid_client','provider_error','token_transport','identity_transport','identity_error','membership_unavailable','rate_limited','invalid_redirect_uri','discord_unavailable']);

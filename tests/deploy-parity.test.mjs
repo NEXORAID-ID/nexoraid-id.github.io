@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('all authorized deployment routes pin Wrangler and gate migrations before remote mutation',async()=>{
  for(const p of ['v4/scripts/setup.sh','v4/scripts/redeploy.sh','.github/workflows/cloudflare-v4.yml']){
@@ -102,4 +105,19 @@ test('protected automatic backup and manual evidence paths both gate migration',
  assert.ok(helper.indexOf('python3 v4/scripts/finance-backup.py --ci-ephemeral')<helper.indexOf('node v4/scripts/financial-migration-gate.mjs'));
  assert.doesNotMatch(helper,/d1 migrations apply|gh secret set|--identity /);
  assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/ci-finance-backup-gate.sh',import.meta.url).pathname]).status,0);
+});
+
+test('protected deployment refuses stale or unverifiable main before backup and migration',async()=>{
+ const workflow=await read('.github/workflows/cloudflare-v4.yml'),script=new URL('../v4/scripts/require-current-release.sh',import.meta.url).pathname;
+ const checks=[...workflow.matchAll(/bash v4\/scripts\/require-current-release\.sh/g)].map(m=>m.index);
+ assert.equal(checks.length,3);assert.ok(checks[0]<workflow.indexOf('name: Validate and build'));assert.ok(checks[1]<workflow.indexOf('name: Guard financial migrations'));assert.ok(checks[2]<workflow.indexOf('d1 migrations apply "$D1_DATABASE_NAME" --remote'));
+ const dir=await mkdtemp(join(tmpdir(),'release-ref-'));
+ try{
+  await writeFile(join(dir,'git'),'#!/bin/sh\nprintf "%s\\n" "$FIXTURE_CHECKOUT"\n',{mode:0o700});
+  await writeFile(join(dir,'gh'),'#!/bin/sh\n[ "$FIXTURE_API_FAIL" != yes ] || exit 1\nprintf "%s\\n" "$FIXTURE_MAIN"\n',{mode:0o700});
+  const sha='a'.repeat(40),env={...process.env,PATH:dir+':'+process.env.PATH,GITHUB_REPOSITORY:'NEXORAID-ID/nexoraid-id.github.io',GITHUB_REF:'refs/heads/main',GITHUB_SHA:sha,FIXTURE_CHECKOUT:sha,FIXTURE_MAIN:sha,FIXTURE_API_FAIL:'no'};
+  const run=patch=>spawnSync('bash',[script],{env:{...env,...patch},encoding:'utf8'});
+  assert.equal(run({}).status,0);
+  for(const patch of [{FIXTURE_MAIN:'b'.repeat(40)},{FIXTURE_API_FAIL:'yes'},{FIXTURE_CHECKOUT:'b'.repeat(40)},{GITHUB_REF:'refs/heads/other'},{GITHUB_SHA:''}])assert.equal(run(patch).status,1);
+ }finally{await rm(dir,{recursive:true,force:true});}
 });

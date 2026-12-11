@@ -69,6 +69,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Require current main before release preparation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash v4/scripts/require-current-release.sh
       - name: Validate and build
         run: |
           missing=0
@@ -109,6 +113,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y age
+      - name: Recheck current main before financial backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash v4/scripts/require-current-release.sh
       - name: Guard financial migrations with verified backup evidence
         env:
           NEXORAID_FRESH_START_EVIDENCE: ${{ secrets.NEXORAID_FRESH_START_EVIDENCE }}
@@ -126,6 +134,8 @@ jobs:
             node v4/scripts/financial-migration-gate.mjs
           fi
       - name: Apply D1 migrations and deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           # Preflight exact Worker build and credentials before altering schema.
           umask 077
@@ -133,6 +143,8 @@ jobs:
           trap 'rm -f -- "$secret_file"' EXIT
           node --input-type=module -e 'process.stdout.write(JSON.stringify({DISCORD_CLIENT_SECRET:process.env.DISCORD_CLIENT_SECRET,DISCORD_MEMBERSHIP_BOT_TOKEN:process.env.DISCORD_MEMBERSHIP_BOT_TOKEN,NEXORAID_TICKET_MACHINE_KEY:process.env.NEXORAID_TICKET_MACHINE_KEY,NEXORAID_BOT_API_KEY:process.env.NEXORAID_BOT_API_KEY,...(process.env.NEXORAID_WEB_ERROR_WEBHOOK_URL?{NEXORAID_WEB_ERROR_WEBHOOK_URL:process.env.NEXORAID_WEB_ERROR_WEBHOOK_URL}:{}),...(process.env.WORKER_WHATSAPP_CONTACTS?{WORKER_WHATSAPP_CONTACTS:process.env.WORKER_WHATSAPP_CONTACTS}:{})}))' > "$secret_file"
           bash v4/scripts/wrangler-safe.sh deploy --dry-run --config v4/.generated/wrangler.json --secrets-file "$secret_file"
+          bash v4/scripts/require-current-release.sh
+          unset GH_TOKEN
           bash v4/scripts/wrangler-safe.sh d1 migrations apply "$D1_DATABASE_NAME" --remote --config v4/.generated/wrangler.json
           bash v4/scripts/wrangler-safe.sh deploy --config v4/.generated/wrangler.json --secrets-file "$secret_file"
       - name: Verify deployment
