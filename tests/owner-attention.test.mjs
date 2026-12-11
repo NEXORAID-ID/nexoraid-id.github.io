@@ -26,3 +26,11 @@ test('WEB-133/134: staff dashboard excludes archived orders and agrees on reques
  assert.equal(owner.attention.overdue,2);assert.equal(manager.activity.overdue,2);
  }finally{sql.close();}
 });
+
+ test('WEB-136 dashboard operational and finance totals use one read snapshot for each role',async()=>{const {sql,db}=fixture();try{
+  sql.exec("INSERT INTO orders(id,status,customer_id,assigned_to) VALUES('a','requested','buyer','worker');INSERT INTO order_finance(order_id,state) VALUES('a','paid');INSERT INTO order_plans VALUES('a',1);INSERT INTO order_payment_totals VALUES('a',100500,0,0);INSERT INTO cash_order_movements VALUES('payment',100500);");
+  let reads=0;const base=db.prepare.bind(db),wrapped={prepare(q){if(q.startsWith('SELECT (SELECT json_group_object')){reads++;return base(q);}if(q.includes('sqlite_master'))return base(q);throw Error('Unexpected independent snapshot: '+q);}};
+  const owner=await(await dashboardSummary(wrapped,{id:'owner',role:'owner'},true)).json();assert.equal(reads,1);assert.equal(owner.counts.requested,1);assert.equal(owner.attention.waiting_assignment,1);assert.equal(owner.payments.active_received,100500);assert.equal(owner.settlement.count,0);
+  const manager=await(await dashboardSummary(wrapped,{id:'worker',role:'management',worker_access:true},true)).json();assert.equal(reads,2);assert.equal(manager.activity.waiting_assignment,1);assert.equal(manager.personal_activity.active_jobs,0);assert.equal(manager.settlement.worker_share,0);assert.equal(manager.payments,undefined);
+  const buyer=await(await dashboardSummary(wrapped,{id:'buyer',role:'customer'},true)).json();assert.equal(reads,3);assert.equal(buyer.activity.waiting_assignment,1);assert.equal(buyer.settlement,undefined);assert.equal(buyer.payments,undefined);
+ }finally{sql.close();}});

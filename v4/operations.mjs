@@ -1,7 +1,7 @@
 import {refundPolicyReady} from './refund-commission-policy.mjs';
 import {lowInvoiceReady} from './low-invoice-policy.mjs';
 import {sellerOverview,sellerEnrollment,sellerReviewQueue} from './seller-overview.mjs';
-import {ownerOrderPayments,ownerSettlementPage} from './financial-report.mjs';
+import {ownerOrderPaymentsSQL,ownerSettlementPage} from './financial-report.mjs';
 import {handoffOrder} from './worker-handoff.mjs';
 import {explicitOwner,guildMembership,discordOwnerRole,discordWorkerRole} from './membership.mjs';
 import {autoInvoiceEnabled,fixedInvoiceStatements} from './auto-fixed-invoice.mjs';
@@ -45,37 +45,40 @@ export async function listOrders(db,user,url,exclusive=false){
  const page=rows.slice(0,50).map(o=>redact(o,user));const last=page.at(-1);
  return json({orders:page,next:rows.length>50?last.created_at+':'+last.id:null});
 }
-export async function ownerAttention(db){
- return db.prepare("SELECT COUNT(CASE WHEN f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN f.state='paid' AND o.status='requested' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.status IN ('requested','claimed','confirmed','processing')").bind(Math.floor(Date.now()/1000)).first();
-}
-// Role-specific actionable counters, independent of the currently loaded page.
-// Never expose company financial totals in an operational or buyer summary.
-export async function dashboardActivity(db,user,time=Math.floor(Date.now()/1000)){
- if(user.role==='management'){
-  return db.prepare("SELECT COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id").bind(time).first();
- }
- if(user.role==='worker'){
-  return db.prepare("SELECT COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status='completed' THEN 1 END) AS completed_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue,COUNT(CASE WHEN o.customer_id=? THEN 1 END) AS personal_orders FROM orders o LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.assigned_to=? OR o.customer_id=?").bind(user.id,user.id,user.id,time,user.id,user.id,user.id).first();
- }
- if(['seller','customer'].includes(user.role)){
-  return db.prepare("SELECT COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND f.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS awaiting_payment,COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.customer_id=?").bind(user.id).first();
- }
+const ownerAttentionQuery="SELECT COUNT(CASE WHEN f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN f.state='paid' AND o.status='requested' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.status IN ('requested','claimed','confirmed','processing')";
+export async function ownerAttention(db){return db.prepare(ownerAttentionQuery).bind(now()).first();}
+// Keep independently callable counters and the dashboard projection on identical SQL.
+function activityQuery(user,time){
+ if(user.role==='management')return {sql:"SELECT COUNT(CASE WHEN o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id",args:[time],keys:["active_jobs","waiting_assignment","overdue"]};
+ if(user.role==='worker')return {sql:"SELECT COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') THEN 1 END) AS active_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status='completed' THEN 1 END) AS completed_jobs,COUNT(CASE WHEN o.assigned_to=? AND o.status IN ('claimed','confirmed','processing') AND p.due_at<? THEN 1 END) AS overdue,COUNT(CASE WHEN o.customer_id=? THEN 1 END) AS personal_orders FROM orders o LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.assigned_to=? OR o.customer_id=?",args:[user.id,user.id,user.id,time,user.id,user.id,user.id],keys:["active_jobs","completed_jobs","overdue","personal_orders"]};
+ if(['seller','customer'].includes(user.role))return {sql:"SELECT COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND f.state='quoted' AND NOT EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS awaiting_payment,COUNT(CASE WHEN o.status IN ('requested','claimed','confirmed','processing') AND f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN o.status='requested' AND f.state='paid' THEN 1 END) AS waiting_assignment FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.customer_id=?",args:[user.id],keys:["awaiting_payment","payment_review","waiting_assignment"]};
  return null;
 }
+export async function dashboardActivity(db,user,time=now()){
+ const q=activityQuery(user,time);return q?db.prepare(q.sql).bind(...q.args).first():null;
+}
 export async function dashboardSummary(db,user,exclusive=false){
- const {where,args}=scopeFor(user,exclusive);
- const counts=(await db.prepare('SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(staff(user.role)?' AND NOT '+archivedSQL:'')+' GROUP BY o.status').bind(...args).all()).results;
- const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const row of counts)totals[row.status]=row.count;
- const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
- if(user.role==='seller')result.seller=await sellerOverview(db,user);
- if(user.role==='owner'){[result.attention,result.payments]=await Promise.all([ownerAttention(db),ownerOrderPayments(db)]);}
- else{result.activity=await dashboardActivity(db,user);if(user.role==='management'&&user.worker_access){const personal=await dashboardActivity(db,{...user,role:'worker'});result.personal_activity=personal;}}
- if(user.role==='owner'||user.role==='worker'||user.worker_access||await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first()){
-  const worker=user.role!=='owner';
-  const source=worker&&await refundPolicyReady(db)?'commission_eligible_settlements':'all_order_settlements';
-  const row=await db.prepare(worker?'SELECT COUNT(*) AS count,COALESCE(SUM(worker_share),0) AS worker_share FROM '+source+' WHERE worker_id=?':'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements').bind(...(worker?[user.id]:[])).first();
-  result.settlement=row;
+ const {where,args}=scopeFor(user,exclusive),time=now();
+ const countsSQL='SELECT o.status,COUNT(*) AS count FROM orders o WHERE '+where+(staff(user.role)?' AND NOT '+archivedSQL:'')+' GROUP BY o.status';
+ const binds=[...args],fields=["(SELECT json_group_object(status,count) FROM ("+countsSQL+")) AS counts"];
+ const add=(name,q)=>{if(!q)return;fields.push("(SELECT json_object("+q.keys.map(k=>"'"+k+"',"+k).join(",")+") FROM ("+q.sql+")) AS "+name);binds.push(...q.args);};
+ if(user.role==='owner')add('attention',{sql:ownerAttentionQuery,args:[time],keys:['payment_review','waiting_assignment','overdue']});
+ else{add('activity',activityQuery(user,time));if(user.role==='management'&&user.worker_access)add('personal_activity',activityQuery({...user,role:'worker'},time));}
+ // Financial totals and operational counts now share the same SQLite statement.
+ if(user.role==='owner'){
+  add('payments',{sql:ownerOrderPaymentsSQL,args:[],keys:['received','refunded','net_received','active_received_orders','active_received']});
+  add('settlement',{sql:'SELECT COUNT(*) AS count,COALESCE(SUM(gross),0) AS gross,COALESCE(SUM(worker_share),0) AS worker_share,COALESCE(SUM(owner_share),0) AS owner_share FROM all_order_settlements',args:[],keys:['count','gross','worker_share','owner_share']});
+ }else{
+  const source=await refundPolicyReady(db)?'commission_eligible_settlements':'all_order_settlements';
+  // History access is evaluated inside the same read, without exposing another worker's totals.
+  fields.push("(SELECT CASE WHEN ?=1 OR EXISTS(SELECT 1 FROM all_order_settlements WHERE worker_id=?) THEN json_object('count',COUNT(*),'worker_share',COALESCE(SUM(worker_share),0)) ELSE NULL END FROM "+source+" WHERE worker_id=?) AS settlement");
+  binds.push(Number(user.role==='worker'||Boolean(user.worker_access)),user.id,user.id);
  }
+ const row=await db.prepare('SELECT '+fields.join(',')).bind(...binds).first();
+ const totals=Object.fromEntries(statuses.map(s=>[s,0]));for(const [status,count] of Object.entries(JSON.parse(row.counts||'{}')))if(Object.hasOwn(totals,status))totals[status]=count;
+ const result={counts:totals,total:Object.values(totals).reduce((a,b)=>a+b,0)};
+ for(const name of ['attention','activity','personal_activity','payments','settlement'])if(row[name]!=null)result[name]=JSON.parse(row[name]);
+ if(user.role==='seller')result.seller=await sellerOverview(db,user);
  return json(result);
 }
 async function mutate(db,statement,actor,action,id,time,after=[]){

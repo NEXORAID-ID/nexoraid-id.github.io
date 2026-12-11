@@ -27,7 +27,8 @@ export async function financialReport(db,{start,end,annual=false}){
 // Owner-only all-time receipt totals. Actual verified money is not settlement or profit.
 const receiptCTEs=`movement AS (SELECT COALESCE(SUM(CASE WHEN kind='payment' THEN delta ELSE 0 END),0) AS received,COALESCE(SUM(CASE WHEN kind='refund' THEN -delta ELSE 0 END),0) AS refunded FROM cash_order_movements),
  active AS (SELECT COUNT(CASE WHEN p.received>0 THEN 1 END) AS active_received_orders,COALESCE(SUM(MAX(0,p.received-p.excess_returned-p.partial_returned)),0) AS active_received FROM order_payment_totals p JOIN orders o ON o.id=p.order_id WHERE o.status IN ('requested','claimed','confirmed','processing'))`;
-export async function ownerOrderPayments(db){return db.prepare(`WITH ${receiptCTEs} SELECT movement.*,received-refunded AS net_received,active.* FROM movement CROSS JOIN active`).first();}
+export const ownerOrderPaymentsSQL=`WITH ${receiptCTEs} SELECT movement.*,received-refunded AS net_received,active.* FROM movement CROSS JOIN active`;
+export async function ownerOrderPayments(db){return db.prepare(ownerOrderPaymentsSQL).first();}
 // Same immutable ledger and one statement: receipt totals, settlement totals, and newest-first page.
 export async function ownerSettlementPage(db,before=''){
  const row=await db.prepare(`WITH ${receiptCTEs}, boundary AS (SELECT created_at,order_id FROM all_order_settlements WHERE order_id=?),
