@@ -363,3 +363,25 @@ test('stage 05 every verified staff role requires its exact Discord role without
 });
 
 test('OAuth state-specific cookies isolate parallel browser tabs and clear only the selected attempt',async()=>{const env={DB:{},PUBLIC_ORIGIN:'https://nexoraid.example',DISCORD_CLIENT_ID:'fixture',DISCORD_CLIENT_SECRET:'fixture'};const start=async cookies=>worker.fetch(req('/api/auth/login',{headers:{cookie:cookies}}),env);const a=await start(''),ca=a.headers.getSetCookie()[0].split(';')[0],sa=new URL(a.headers.get('location')).searchParams.get('state');const b=await start(ca),cb=b.headers.getSetCookie()[0].split(';')[0],sb=new URL(b.headers.get('location')).searchParams.get('state');assert.notEqual(sa,sb);assert.ok(ca.startsWith('nexo_flow_'+sa+'='));assert.ok(cb.startsWith('nexo_flow_'+sb+'='));const cancel=async state=>worker.fetch(req('/api/auth/callback?error=access_denied&state='+state,{headers:{cookie:ca+'; '+cb}}),env);for(const state of [sa,sb]){const r=await cancel(state);assert.equal(r.headers.get('location'),'/portal.html?login_error=access_denied');assert.equal(r.headers.getSetCookie().length,1);assert.ok(r.headers.getSetCookie()[0].startsWith('nexo_flow_'+state+'='));}const wrong=await worker.fetch(req('/api/auth/callback?error=access_denied&state='+sa,{headers:{cookie:cb}}),env);assert.equal(wrong.headers.get('location'),'/portal.html?login_error=invalid_state');const dup=await worker.fetch(req('/api/auth/callback?error=access_denied&state='+sa+'&state='+sb,{headers:{cookie:ca+'; '+cb}}),env);assert.equal(dup.headers.get('location'),'/portal.html?login_error=invalid_state');const c=await start(ca+'; '+cb),cc=c.headers.getSetCookie()[0].split(';')[0],d=await start(ca+'; '+cb+'; '+cc),cd=d.headers.getSetCookie()[0].split(';')[0];assert.equal((await start([ca,cb,cc,cd].join('; '))).status,429);});
+
+test('WEB-188: health schema tail reads one metadata snapshot and fails closed on missing intermediate migration or trigger',async()=>{
+ const {DatabaseSync}=await import('node:sqlite'),{readdir,readFile}=await import('node:fs/promises'),{healthSchemaTail}=await import('../v4/health-schema.mjs');
+ const sql=new DatabaseSync(':memory:');try{
+  const dir=new URL('../v4/migrations/',import.meta.url),files=(await readdir(dir)).filter(n=>n.endsWith('.sql')).sort();
+  let reads=0;const DB={prepare(q){return {first:async()=>{reads++;return sql.prepare(q).get();}}}};
+  for(const name of files){
+   sql.exec(await readFile(new URL(name,dir),'utf8'));
+   const n=Number(name.slice(0,4));if(n>=30){const before=reads;assert.equal(await healthSchemaTail(DB),n,name);assert.equal(reads-before,1);}
+  }
+  const env={DB,PUBLIC_ORIGIN:'https://nexoraid.example',DISCORD_CLIENT_ID:'123',DISCORD_CLIENT_SECRET:'fixture',OWNER_CATALOG_RELEASE_ENABLED:'true',MAINTENANCE_MODE:'true'};
+  const h=()=>worker.fetch(req('/api/health'),env);
+  const healthy=await h();assert.equal(healthy.status,200);assert.equal((await healthy.json()).schema,37);
+  for(const [kind,name] of [['VIEW','low_invoice_schema_v31'],['VIEW','non_joki_no_fee_v32'],['VIEW','investor_paused_v33'],['VIEW','refund_commission_policy_v34'],['VIEW','mabar_bonus_policy_v35'],['VIEW','management_seller_policy_v36'],['VIEW','paid_requested_refund_v37'],['VIEW','payment_attachment_retry_v37'],['TRIGGER','refund_only_before_work'],['TRIGGER','attachment_quota'],['TRIGGER','mabar_bonus_snapshot'],['TRIGGER','seller_refunded_review_guard_v34']]){
+   sql.exec('SAVEPOINT health_tail');try{
+    sql.exec('DROP '+kind+' '+name);assert.equal(await healthSchemaTail(DB),null,name);const r=await h();assert.equal(r.status,503,name);assert.equal((await r.json()).schema,null,name);
+   }finally{sql.exec('ROLLBACK TO health_tail; RELEASE health_tail');}
+  }
+  sql.exec('SAVEPOINT health_tail');try{sql.exec('DROP VIEW paid_requested_refund_v37; DROP VIEW payment_attachment_retry_v37');assert.equal(await healthSchemaTail(DB),null);}finally{sql.exec('ROLLBACK TO health_tail; RELEASE health_tail');}
+  assert.equal(await healthSchemaTail({prepare(){throw Error('unavailable');}}),null);
+ }finally{sql.close();}
+});

@@ -40,6 +40,10 @@ test('owner handoff preserves prior evidence, excludes busy/OFF, locks commissio
  assert.equal((await call()).status,409);s.prepare("UPDATE orders SET status='cancelled' WHERE id=?").run(busy);
  assert.equal((await call()).status,200);assert.equal((await call()).status,409);
  assert.equal(s.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to,b);
+ // WEB-093: deliberately reject A-B-A under the current immutable anti-cycle policy.
+ const returnToA=await call(undefined,env,{worker_id:a,expected_worker_id:b,reason:'Percobaan pengalihan kembali'});assert.equal(returnToA.status,409);
+ assert.equal(s.prepare('SELECT assigned_to FROM orders WHERE id=?').get(id).assigned_to,b);
+ assert.equal(s.prepare('SELECT COUNT(*) n FROM order_worker_handoffs WHERE order_id=?').get(id).n,1);
  assert.equal(s.prepare("SELECT COUNT(*) n FROM audit_events WHERE actor_id=? AND action='worker:attendance:renew'").get(b).n,1);
  assert.equal((await request(a,id)).status,404);
  const current=await request(b,id);assert.equal(current.status,200);assert.equal(Object.hasOwn(await current.json(),'handoff_history'),false);
