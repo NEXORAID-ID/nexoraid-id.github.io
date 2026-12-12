@@ -145,3 +145,30 @@ test('dual Management and Penjoki Discord roles remain worker-eligible; Owner is
 test('dual D1 management grant and verified worker membership preserve management without Owner privilege',async()=>{const {actorCapabilities}=await import('../v4/worker.mjs');const m='1503411734885568653',w='1511392414516903966';const actor={id,role:'management',base_role:'worker'},env={OWNER_DISCORD_ID:'999999999999999999'};assert.deepEqual(actorCapabilities(actor,env,{status:200,roles:[m,w]}),{role:'management',worker_access:true});assert.deepEqual(actorCapabilities(actor,env,{status:200,roles:[m]}),{role:'management',worker_access:false});assert.deepEqual(actorCapabilities(actor,env,{status:503}),{role:'customer',worker_access:false});assert.deepEqual(actorCapabilities({...actor,base_role:'customer'},env,{status:200,roles:[m,w]}),{role:'management',worker_access:false});assert.deepEqual(actorCapabilities(actor,env,{status:200,roles:[m,w,'1488312583546212382']}),{role:'owner',worker_access:false});});
 
 test('OAuth identity and membership reads overlap, but mismatched membership never grants worker access',async()=>{const env={DISCORD_CLIENT_ID:'fixture',DISCORD_CLIENT_SECRET:'fixture',PUBLIC_ORIGIN:'https://nexoraid.example'};let release,started=false;const actor='444444444444444444';const r=await discordIdentity(env,'code',async(url)=>{if(url.endsWith('/token'))return Response.json({access_token:'fixture'});if(url.endsWith('/users/@me'))return new Promise(resolve=>{release=()=>resolve(Response.json({id:actor,username:'fixture'}));});started=true;release();return Response.json({user:{id:'555555555555555555'},roles:['1511392414516903966']});},()=>{},'v',true);assert.equal(started,true);assert.equal(r.user.id,actor);assert.equal(r.membership.status,403);assert.equal(discordWorkerRole(r.membership),false);});
+
+test('WEB-010: fresh OAuth flow recovers after token, identity and membership throttling without creating privileged sessions on failure',async()=>{
+ const db=new DatabaseSync(':memory:');try{
+  db.exec('PRAGMA foreign_keys=ON');for(const n of (await readdir(new URL('../v4/migrations/',import.meta.url))).filter(x=>x.endsWith('.sql')).sort())db.exec(await readFile(new URL('../v4/migrations/'+n,import.meta.url),'utf8'));
+  db.prepare("INSERT INTO users(id,display_name,role,created_at) VALUES(?,'Existing worker','worker',1)").run(id);
+  const DB={prepare(sql){return {bind(...args){return {async run(){return {meta:{changes:Number(db.prepare(sql).run(...args).changes)}}},async first(){return db.prepare(sql).get(...args)||null}}}}},async batch(stmts){db.exec('BEGIN');try{const out=[];for(const s of stmts)out.push(await s.run());db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}}};
+  const config={...env,DB,OWNER_DISCORD_ID:'999999999999999999',DISCORD_MEMBERSHIP_BOT_TOKEN:'fixture',DISCORD_MEMBERSHIP_FETCH:async()=>Response.json({user:{id},roles:[role]})};
+  const start=async()=>{const r=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/login'),config);assert.equal(r.status,303);const cookie=r.headers.getSetCookie()[0].split(';')[0],state=new URL(r.headers.get('location')).searchParams.get('state');return {cookie,state};};
+  let blocked='token',calls=0;
+  config.DISCORD_OAUTH_FETCH=async url=>{calls++;const kind=url.endsWith('/token')?'token':url.endsWith('/@me')?'identity':'membership';if(kind===blocked)return Response.json({message:'Fixture rate limit'},{status:429});return Response.json(kind==='token'?{access_token:'fixture-token'}:kind==='identity'?{id,username:'fixture'}:{roles:[role]});};
+  const callback=(flow,cookie=flow.cookie)=>worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/auth/callback?code=fixture-code&state='+flow.state,{headers:{cookie}}),config);
+  const states=new Set();
+  for(const stage of ['token','identity','membership']){
+   blocked=stage;const flow=await start();states.add(flow.state);
+   const failed=await callback(flow);assert.equal(failed.status,303);assert.equal(failed.headers.get('location'),'/portal.html?login_error='+(stage==='membership'?'membership_unavailable':'rate_limited'));
+   const cookies=failed.headers.getSetCookie();assert.equal(cookies.length,1);assert.match(cookies[0],/Max-Age=0/);assert.ok(cookies[0].startsWith('nexo_flow_'+flow.state+'='));
+   assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions').get().n,0);
+   assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'worker');
+   // Simulate the browser honoring the expired cookie; never retry a used code.
+   const prior=calls;const stale=await callback(flow,'');assert.equal(stale.headers.get('location'),'/portal.html?login_error=invalid_state');assert.equal(calls,prior);
+  }
+  blocked=null;const fresh=await start();assert.equal(states.has(fresh.state),false);
+  const recovered=await callback(fresh);assert.equal(recovered.headers.get('location'),'/');const cookie=recovered.headers.getSetCookie().find(x=>x.startsWith('nexo_session=p1.'));assert.ok(cookie);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM sessions').get().n,1);
+  const me=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/me',{headers:{cookie:cookie.split(';')[0]}}),config);assert.equal(me.status,200);assert.equal((await me.json()).user.role,'worker');
+ }finally{db.close();}
+});

@@ -144,7 +144,7 @@ export async function discordIdentity(env,code,request=fetch,report=(details)=>c
   const memberResponse=checkGuild?send('https://discord.com/api/v10/users/@me/guilds/1487728359482851348/member',{headers:{...headers,authorization:'Bearer '+token.access_token},signal:memberAbort.signal},5000).catch(()=>null):null;
   let identity;try{identity=await identityRequest;}catch(e){memberAbort.abort();throw e;}
   stage='identity_response';
-  if(!identity.ok){memberAbort.abort();return fail('identity_error',{status:identity.status});}
+  if(!identity.ok){memberAbort.abort();return fail(identity.status===429?'rate_limited':'identity_error',{status:identity.status});}
   const user=await identity.json();
   if(!validId(user?.id)){memberAbort.abort();return fail('identity_error');}
   if(checkGuild&&!explicitOwner(user.id,env)){
