@@ -8,7 +8,7 @@ const snow=x=>typeof x==='string'&&/^\d{17,20}$/.test(x);
 const active="o.status NOT IN ('completed','cancelled')";
 const mapping="l.order_id=o.id AND l.customer_id=i.customer AND l.guild_id=i.guild AND l.channel_id=i.channel AND l.ticket_id=i.ticket";
 const eligible=`EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=l.order_id WHERE ${mapping} AND o.customer_id=i.customer)
- AND NOT EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=l.order_id LEFT JOIN web_ticket_outbox q ON q.order_id=l.order_id WHERE l.guild_id=i.guild AND (l.channel_id=i.channel OR l.ticket_id=i.ticket) AND (l.customer_id<>i.customer OR o.customer_id<>i.customer OR l.channel_id<>i.channel OR l.ticket_id<>i.ticket OR q.delivered_at IS NULL OR q.channel_id IS NULL OR q.channel_id<>l.channel_id OR q.message_id IS NULL))
+ AND NOT EXISTS(SELECT 1 FROM order_ticket_links l JOIN orders o ON o.id=l.order_id LEFT JOIN web_ticket_outbox q ON q.order_id=l.order_id WHERE (l.channel_id=i.channel OR l.guild_id=i.guild AND l.ticket_id=i.ticket) AND (l.guild_id<>i.guild OR l.customer_id<>i.customer OR o.customer_id<>i.customer OR l.channel_id<>i.channel OR l.ticket_id<>i.ticket OR q.delivered_at IS NULL OR q.channel_id IS NULL OR q.channel_id<>l.channel_id OR q.message_id IS NULL OR length(q.message_id) NOT BETWEEN 17 AND 20 OR q.message_id GLOB '*[^0-9]*' OR EXISTS(SELECT 1 FROM web_ticket_outbox d WHERE d.order_id<>q.order_id AND d.message_id=q.message_id)))
  AND NOT EXISTS(SELECT 1 FROM orders o WHERE o.customer_id=i.customer AND ${active} AND NOT (
  o.status IN ('claimed','confirmed','processing') AND o.assigned_to IS NOT NULL AND o.assigned_to<>o.customer_id
  AND EXISTS(SELECT 1 FROM order_ticket_links l WHERE ${mapping})

@@ -61,11 +61,17 @@ test('outbox no backfill; rollback, lease expiry, retry and canonical ack',async
  const sameLease=await(await call({action:'lease'})).json();
  const sameAck={...ack,order_id:id3,lease_token:sameLease.lease_token,message_id:'1524898826903752869'};
  assert.equal((await call({...sameAck,channel_id:'1524898826903752870',ticket_id:'0003'})).status,409);
+ assert.equal((await call({...sameAck,message_id:ack.message_id})).status,409);
+ assert.equal(sql.prepare('SELECT COUNT(*) n FROM order_ticket_links WHERE order_id=?').get(id3).n,0);
  assert.equal((await call(sameAck)).status,200);
  const afterDelivery=await (await call({action:'readiness'})).json();
  assert.equal(afterDelivery.delivered,3);assert.equal(afterDelivery.historicalUnqueued,1);assert.equal(afterDelivery.inconsistent,0);assert.equal(afterDelivery.splitActive,0);
  const close={action:'closure-status',customer_id:user,channel_id:ack.channel_id,ticket_id:ack.ticket_id};
  const checkClose=async()=>await (await call(close)).json();
+ sql.prepare('UPDATE web_ticket_outbox SET message_id=? WHERE order_id=?').run(ack.message_id,id3);
+ const duplicate=await checkClose();assert.equal(duplicate.eligible,false);assert.equal(duplicate.uncertain,2);
+ assert.equal((await call(ack)).status,409);
+ sql.prepare('UPDATE web_ticket_outbox SET message_id=? WHERE order_id=?').run(sameAck.message_id,id3);
  const beforeClose=await checkClose();assert.equal(beforeClose.eligible,false);assert.equal(beforeClose.linked,2);assert.equal(beforeClose.active,3);assert.equal(beforeClose.read_only,true);
  sql.prepare("UPDATE orders SET status='cancelled' WHERE customer_id=?").run(user);
  assert.equal((await checkClose()).eligible,true);
