@@ -81,7 +81,7 @@ test('confirmed single checkout retains receipt despite failing list/detail refr
  assert.equal(calls.filter(x=>x==='post').length,1);assert.ok(calls.indexOf('receipt')<calls.indexOf('load'));assert.ok(calls.includes('Pesanan tercatat; daftar belum tersedia.'));
 });
 test('concurrent previous-message reads append the same cursor once',async()=>{
- const {loadOlderMessages}=await import('../v4/portal-customer-sync.mjs');
+ const {loadOlderMessages}=await import('../v4/portal-history.mjs');
  const old=Object.getOwnPropertyDescriptor(globalThis,'document'),data={messages_next:100},pending=[],rows=[];
  try{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createDocumentFragment:()=>({items:[],append(x){this.items.push(x);}})}});
@@ -93,4 +93,4 @@ test('concurrent previous-message reads append the same cursor once',async()=>{
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
 
-test('history pagination rejects repeated, future and malformed cursors before rendering',async()=>{const {validOlderPage}=await import('../v4/portal-customer-sync.mjs');assert.equal(validOlderPage([{}],50,100),true);assert.equal(validOlderPage([],null,100),true);for(const next of [100,101,-1,0,'50',NaN])assert.equal(validOlderPage([{}],next,100),false);assert.equal(validOlderPage([],50,100),false);assert.equal(validOlderPage(null,50,100),false);});
+test('history pagination rejects repeated, future and malformed cursors before rendering',async()=>{const {validOlderPage}=await import('../v4/portal-history.mjs');assert.equal(validOlderPage([{}],50,100),true);assert.equal(validOlderPage([],null,100),true);for(const next of [100,101,-1,0,'50',NaN])assert.equal(validOlderPage([{}],next,100),false);assert.equal(validOlderPage([],50,100),false);assert.equal(validOlderPage(null,50,100),false);});
