@@ -20,21 +20,30 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  if(b?.action==='assignment-access-capability')return json({ok:true,read_only:true,mode:'scoped_v1',maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive===true});
  if(b?.action==='operational-status'){
   // Machine-authenticated, read-only roster: display names and attendance only.
-  const {results:rows}=await db.prepare(`SELECT u.display_name AS name,
+  const summary=b.roster_summary===1;
+  const rosterSQL=`SELECT u.id AS roster_id,u.display_name AS name,
    CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR ${persistentPresenceSQL('p')}) THEN 1 ELSE 0 END AS online,
    ${workerCapacitySQL('u',maxTickets)} AS capacity,
    (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
    FROM users u LEFT JOIN worker_presence p ON p.worker_id=u.id
    WHERE u.role='worker' AND u.id<>?
    AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)
-   ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51`).bind(t,t-PRESENCE_TTL,owner||'').all();
+   `;
+  const {results:rows}=await db.prepare(summary?`WITH roster AS (${rosterSQL}) SELECT name,online,capacity,active,COUNT(*) OVER() AS roster_total,SUM(online) OVER() AS roster_online,SUM(CASE WHEN online=1 AND active<capacity THEN 1 ELSE 0 END) OVER() AS roster_available,SUM(CASE WHEN name IS NULL OR trim(name)='' OR online NOT IN (0,1) OR capacity NOT BETWEEN 1 AND 5 OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY online DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(t,t-PRESENCE_TTL,owner||'').all();
   if(!Array.isArray(rows)||rows.length>50||rows.some(x=>typeof x.name!=='string'||!x.name.trim()||![0,1].includes(x.online)||!Number.isSafeInteger(x.capacity)||x.capacity<1||x.capacity>5||!Number.isSafeInteger(x.active)||x.active<0))return err('Status operasional tidak valid.',503);
   const workers=rows.map(x=>({name:x.name.trim().slice(0,64),online:x.online===1,available:x.online===1&&x.active<x.capacity}));
-  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),total:workers.length,online:workers.filter(x=>x.online).length,available:workers.filter(x=>x.available).length,workers});
+  const local={total:workers.length,online:workers.filter(x=>x.online).length,available:workers.filter(x=>x.available).length};
+  const counts=summary&&rows.length?{total:rows[0].roster_total,online:rows[0].roster_online,available:rows[0].roster_available}:local;
+  if(summary&&(!Object.values(counts).every(n=>Number.isSafeInteger(n)&&n>=0)||counts.available>counts.online||counts.online>counts.total||workers.length!==Math.min(50,counts.total)||counts.online<local.online||counts.available<local.available||counts.total-counts.online<local.total-local.online||counts.online-counts.available<local.online-local.available||rows.some(x=>x.roster_invalid!==0||x.roster_total!==counts.total||x.roster_online!==counts.online||x.roster_available!==counts.available)))return err('Status operasional tidak valid.',503);
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),...counts,workers,...(summary?{roster_summary:1,roster_omitted:counts.total-workers.length}:{})});
  }
  if(b?.action==='ticket-monitor'){
   // Separate order counts from Discord ticket counts: one ticket can contain multiple orders.
-  const start=Math.floor((t+25200)/86400)*86400-25200;
+  const start=Math.floor((t+25200)/86400)*86400-25200,summary=b.roster_summary===1;
+  const rosterSQL=`SELECT u.id AS roster_id,u.display_name AS name,
+    (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
+    FROM users u WHERE u.role='worker' AND u.id<>?
+    AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)`;
   const [stats,roster]=await db.batch([
    db.prepare(`WITH active AS (
     SELECT o.id,o.status,o.assigned_to,
@@ -58,16 +67,14 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
     COUNT(CASE WHEN stage='review' THEN 1 END) AS review,
     (SELECT COUNT(DISTINCT s.order_id) FROM all_order_settlements s JOIN orders o ON o.id=s.order_id WHERE o.status='completed' AND s.created_at>=? AND s.created_at<=?) AS completed_today
     FROM stages`).bind(start,t),
-   db.prepare(`SELECT u.display_name AS name,
-    (SELECT COUNT(DISTINCT o.customer_id) FROM orders o WHERE o.assigned_to=u.id AND o.status IN ('claimed','confirmed','processing')) AS active
-    FROM users u WHERE u.role='worker' AND u.id<>?
-    AND NOT EXISTS(SELECT 1 FROM account_suspensions s WHERE s.user_id=u.id)
-    ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51`).bind(owner||'')
+   db.prepare(summary?`WITH roster AS (${rosterSQL}) SELECT name,active,COUNT(*) OVER() AS roster_total,SUM(CASE WHEN name IS NULL OR trim(name)='' OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY active DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(owner||'')
   ]);
   const counts=stats?.results?.[0],rows=roster?.results;
   const keys=['active','quote','payment','waiting','assigned','working','review','completed_today'];
   if(!counts||!keys.every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0)||counts.active!==keys.slice(1,7).reduce((n,k)=>n+counts[k],0)||!Array.isArray(rows)||rows.length>50||rows.some(w=>typeof w.name!=='string'||!w.name.trim()||!Number.isSafeInteger(w.active)||w.active<0))return err('Data monitor belum valid.',503);
-  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),...Object.fromEntries(keys.map(k=>[k,counts[k]])),workers:rows.map(w=>({name:w.name.trim().slice(0,64),active:w.active}))});
+  const total=summary&&rows.length?rows[0].roster_total:rows.length;
+  if(summary&&(!Number.isSafeInteger(total)||total<0||rows.length!==Math.min(50,total)||rows.some(x=>x.roster_total!==total||x.roster_invalid!==0)))return err('Data monitor belum valid.',503);
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),...Object.fromEntries(keys.map(k=>[k,counts[k]])),workers:rows.map(w=>({name:w.name.trim().slice(0,64),active:w.active})),...(summary?{roster_summary:1,roster_total:total,roster_omitted:total-rows.length}:{})});
  }
  if(b?.action==='readiness'){
   // Single read-only snapshot: never lease, backfill, mutate orders, or expose customer IDs.
