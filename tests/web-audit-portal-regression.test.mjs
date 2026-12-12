@@ -92,3 +92,5 @@ test('concurrent previous-message reads append the same cursor once',async()=>{
   assert.equal(rows.length,1);assert.equal(data.messages_next,50);
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
 });
+
+test('history pagination rejects repeated, future and malformed cursors before rendering',async()=>{const {validOlderPage}=await import('../v4/portal-customer-sync.mjs');assert.equal(validOlderPage([{}],50,100),true);assert.equal(validOlderPage([],null,100),true);for(const next of [100,101,-1,0,'50',NaN])assert.equal(validOlderPage([{}],next,100),false);assert.equal(validOlderPage([],50,100),false);assert.equal(validOlderPage(null,50,100),false);});

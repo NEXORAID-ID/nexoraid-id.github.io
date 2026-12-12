@@ -53,12 +53,13 @@ return {renderCustomerTicket,pollCustomerTicket,pollBuyerOrders};
 }
 
 export const eventLabel=(a,statuses)=>({'order:create':'Pesanan dibuat','order:auto_assign':'Penjoki dipilih otomatis','claim':'Diambil penjoki','order:assign':'Penjoki ditugaskan','order:handoff':'Penugasan penjoki dialihkan','invoice:quote':'Tagihan ditetapkan','invoice:quote_supplier_confirmed':'Tagihan pre-order: pemasok dikonfirmasi Owner','invoice:quote_owner_confirmed':'Tagihan dikonfirmasi Owner','invoice:auto_quote':'Tagihan otomatis dari harga pesanan','invoice:direct_checkout':'Tagihan checkout otomatis','ticket:link':'Tiket tersedia','payment:claim':'Pelanggan melaporkan pembayaran','payment:claim_rejected':'Laporan pembayaran ditolak','payment:verified':'Pembayaran diverifikasi','work:evidence':'Bukti pengerjaan dikirim','support:escalate':'Kasus bantuan dieskalasikan ke Owner','support:open':'Kasus bantuan dibuka','support:resolve':'Kasus bantuan ditangani','order:customer_cancel':'Dibatalkan pelanggan','refund:record':'Pengembalian dana dicatat','refund:completed':'Pengembalian dana setelah selesai','refund:partial_cancel':'Pengembalian pembayaran sebagian','refund:overpayment':'Pengembalian kelebihan pembayaran'})[a]||(a.startsWith('order:completed_by_ticket_delete:')||a.startsWith('order:done:discord:')?'Pesanan selesai':statuses[a.startsWith('status:')?a.split('->').at(-1).replace('status:',''):a]||a);
+export function validOlderPage(rows,next,cursor){return Array.isArray(rows)&&rows.length<=100&&Number.isSafeInteger(cursor)&&cursor>0&&(next===null||next===undefined||Number.isSafeInteger(next)&&next>0&&next<cursor&&rows.length>0);}
 export function timelineEvents(history,{node,pn,hn,wib,statuses,api,button,id}){
  const timeline=node('section','','timeline');timeline.append(hn('Riwayat pesanan & transaksi'));
  const list=node('div');timeline.append(list);
  const render=page=>{for(const e of page.events||[])list.append(pn(eventLabel(e.action,statuses)+' · '+wib(e.created_at*1000)));};
  render(history);if(!history.events?.length)list.append(pn('Belum ada riwayat yang tercatat.','empty'));
- const next=cursor=>{if(cursor&&api&&button&&id){const control=button(list,'Riwayat sebelumnya',async()=>{const page=await api('workspace/orders/'+id+'/timeline?events_before='+cursor);if(!list.isConnected)return;control.remove();render(page);next(page.events_next);});}};
+ const next=cursor=>{if(Number.isSafeInteger(cursor)&&cursor>0&&api&&button&&id){let busy=false,consumed=false;const control=button(list,'Riwayat sebelumnya',async()=>{if(busy||consumed||!list.isConnected)return;busy=true;try{const page=await api('workspace/orders/'+id+'/timeline?events_before='+cursor);if(!list.isConnected||consumed)return;if(!validOlderPage(page?.events,page?.events_next,cursor))throw Error('Halaman riwayat tidak valid.');consumed=true;control.remove();render(page);next(page.events_next);}finally{busy=false;}});}};
  next(history.events_next);
  for(const x of history.rejected_receipts||[])timeline.append(pn('Alasan penolakan: '+x.reason+' · '+wib(x.created_at*1000)));
  if(history.proof_reused)timeline.append(pn('Perhatian Owner: hash bukti sama dengan order lain. Periksa mutasi bank/QRIS sebelum memverifikasi.','overdue'));
@@ -88,15 +89,20 @@ export async function renderCalendar({$,api,pn,hn,sn,an,button,detail,deadlineLa
  const host=$('calendarBody');if(!$('calendarMonth').value)$('calendarMonth').value=new Date(Date.now()+25200000).toISOString().slice(0,7);const month=$('calendarMonth').value;
  const valid=()=>current()&&$('calendarMonth').value===month&&!isExpired();
  if(!valid())return;
- loading(host);let lastDay='';
+ loading(host);let lastDay='',expected='',busy=false;const seen=new Set();
  const read=async(after='')=>{
+  if(busy||after!==expected||!valid())return;
+  busy=true;try{
   let d;try{d=await api('collaboration/calendar?month='+encodeURIComponent(month)+(after?'&after='+encodeURIComponent(after):''));}
   catch(e){if(!valid())return;if(!after)showLoadError(host,retry);throw e;}
-  if(!valid())return;
+  if(!valid()||after!==expected)return;
+  if(!Array.isArray(d?.items)||d.items.length>200||d.items.some(item=>!item||typeof item.id!=='string'||!Number.isSafeInteger(item.due_at)||item.due_at<=0)||d.next!=null&&(typeof d.next!=='string'||!d.items.length||d.next!==d.items.at(-1).due_at+':'+d.items.at(-1).id||d.next===after))throw Error('Halaman kalender tidak valid.');
+  expected=d.next??null;
   if(!after){finishLoading(host);host.replaceChildren();if(!d.items.length)host.append(pn('Tidak ada tenggat pada bulan ini.'));}
   host.querySelector('[data-calendar-more]')?.remove();
-  for(const item of d.items){const day=new Date(item.due_at*1000+25200000).toISOString().slice(0,10);if(day!==lastDay){host.append(hn(new Date(item.due_at*1000).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long'}),'calendar-day'));lastDay=day;}const a=an();a.append(sn(catalogById.get(item.service_id)?.name||item.service_id),pn(deadlineLabel(item)+' · '+(statuses[item.status]||'Status tidak diketahui'),deadlineLabel(item).startsWith('Terlambat')?'overdue':'deadline'));button(a,'Detail & tindakan',()=>detail(item.id));host.append(a);}
+  for(const item of d.items){if(seen.has(item.id))continue;seen.add(item.id);const day=new Date(item.due_at*1000+25200000).toISOString().slice(0,10);if(day!==lastDay){host.append(hn(new Date(item.due_at*1000).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long'}),'calendar-day'));lastDay=day;}const a=an();a.append(sn(catalogById.get(item.service_id)?.name||item.service_id),pn(deadlineLabel(item)+' · '+(statuses[item.status]||'Status tidak diketahui'),deadlineLabel(item).startsWith('Terlambat')?'overdue':'deadline'));button(a,'Detail & tindakan',()=>detail(item.id));host.append(a);}
   if(d.next){const more=an();more.dataset.calendarMore='true';button(more,'Tenggat berikutnya',()=>read(d.next));host.append(more);}
+  }finally{busy=false;}
  };
  await read();
 }
@@ -105,14 +111,15 @@ export async function loadOlderMessages({panel,messages,data,path,api,button,an,
  if(!data.messages_next||!panel.isConnected)return;
  const cursor=data.messages_next,page=await api(path+'overview?messages_before='+cursor);
  if(!panel.isConnected||data.messages_next!==cursor)return;
+ if(!validOlderPage(page?.messages,page?.messages_next,cursor))throw Error('Halaman pesan tidak valid.');
  const fragment=document.createDocumentFragment();
  for(const m of page.messages.filter(m=>!buyerView||m.visibility!=='internal')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
  messages.prepend(fragment);data.messages_next=page.messages_next;if(!data.messages_next)control?.remove();
 }
 
 export function extendAssignable({assignment,form,result,id,api,button,pn}){
- let next=result.next;const select=form.querySelector('select'),seen=new Set([...select.options].map(x=>x.value));
- const more=button(assignment,'Penjoki berikutnya',async()=>{const page=await api('orders/'+id+'/assignable?after='+encodeURIComponent(next));if(!form.isConnected)return;for(const w of page.workers){if(seen.has(w.id)||!/^\d{17,20}$/.test(w.id))continue;seen.add(w.id);const option=document.createElement('option');option.value=w.id;option.textContent=w.display_name+(w.available===0?' — Tidak tersedia':' — Tersedia');select.append(option);}next=page.next;more.hidden=!next;});
+ let next=result.next,busy=false;const select=form.querySelector('select'),seen=new Set([...select.options].map(x=>x.value));
+ const more=button(assignment,'Penjoki berikutnya',async()=>{if(busy||!next||!form.isConnected)return;const cursor=next;busy=true;try{const page=await api('orders/'+id+'/assignable?after='+encodeURIComponent(cursor));if(!form.isConnected||next!==cursor)return;if(!Array.isArray(page?.workers)||page.workers.some(w=>!w||typeof w.id!=='string'||typeof w.display_name!=='string')||page.next!=null&&(typeof page.next!=='string'||page.next===cursor||!page.workers.length))throw Error('Halaman penjoki tidak valid.');for(const w of page.workers){if(seen.has(w.id)||!/^\d{17,20}$/.test(w.id))continue;seen.add(w.id);const option=document.createElement('option');option.value=w.id;option.textContent=w.display_name+(w.available===0?' — Tidak tersedia':' — Tersedia');select.append(option);}next=page.next;more.hidden=!next;}finally{busy=false;}});
  assignment.append(pn('Daftar berdasarkan status database; role Discord dan kapasitas diverifikasi saat penugasan.'));
 }
 
