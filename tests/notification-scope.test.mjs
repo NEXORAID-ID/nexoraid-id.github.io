@@ -118,6 +118,6 @@ test('actual transition events use readable labels and former workers retain onl
  const DB={prepare(q){return{bind(...args){return{async first(){return sql.prepare(q).get(...args)||null},async all(){return{results:sql.prepare(q).all(...args)}}}}}}};
  const d=await(await business({p:'/api/business/notifications',m:'GET',url:new URL('https://fixture.invalid'),user:{role:'customer',id:'buyer'},env:{DB}})).json();
  assert.deepEqual(d.items.map(x=>x.id),[3,1]);assert.equal(d.items[1].label,'Pesanan selesai');assert.equal(d.items[1].order_id,order);
- const {eventLabel}=await import('../v4/portal-customer-sync.mjs');assert.equal(eventLabel('status:processing->completed',{completed:'Selesai'}),'Selesai');
+ const {eventLabel}=await import('../v4/portal-history.mjs');assert.equal(eventLabel('status:processing->completed',{completed:'Selesai'}),'Selesai');
  }finally{sql.close();}
 });
