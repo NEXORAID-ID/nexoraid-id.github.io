@@ -63,3 +63,5 @@ test('unlinked active order produces explicit revoke-only snapshot and never cla
   const complete=await f.call();assert.equal(complete.body.complete,true);assert.equal(complete.body.revocation_only,undefined);assert.equal(complete.body.orders.length,2);
  }finally{f.sql.close();}
 });
+
+test('versioned permission snapshot covers 101 orders without partial grants and rejects global duplicate messages',async()=>{const f=fixture();try{for(let n=1;n<=101;n++)f.add(n);assert.equal((await f.call()).status,409);const v2={...body,snapshot_version:2};const res=await f.call(v2);assert.equal(res.status,200);assert.equal(res.body.snapshot_count,101);assert.equal(res.body.complete,true);assert.equal(res.body.orders.length,101);f.add(102,{c:other,ch:'666666666666666666',t:'1002'});f.sql.prepare('UPDATE web_ticket_outbox SET message_id=? WHERE order_id=?').run('555555555555555551',id(102));assert.equal((await f.call(v2)).status,409);assert.equal((await f.call({...body,snapshot_version:3})).status,400);}finally{f.sql.close();}});

@@ -26,10 +26,11 @@ export async function ticketLinks({p,m,user,env,bot,r,readBody}){
  if(!allowed||bot&&!owns&&!(user.role==='worker'&&order.assigned_to===user.id&&m==='GET'))return err('Order tidak ditemukan.',404);
  if(m==='GET'){
   const ticket=await db.prepare('SELECT guild_id,channel_id,ticket_id,linked_at FROM order_ticket_links WHERE order_id=? AND customer_id=? AND guild_id=?').bind(id,order.customer_id,'1487728359482851348').first();
-  const delivery=await db.prepare('SELECT delivered_at,channel_id,message_id,attempts FROM web_ticket_outbox WHERE order_id=?').bind(id).first();
+  const delivery=await db.prepare('SELECT q.delivered_at,q.channel_id,q.message_id,q.attempts,EXISTS(SELECT 1 FROM web_ticket_outbox d WHERE d.order_id<>q.order_id AND d.message_id=q.message_id) AS duplicate_message FROM web_ticket_outbox q WHERE q.order_id=?').bind(id).first();
   const archived=ticket?await db.prepare('SELECT closed_at FROM ticket_closure_fences WHERE guild_id=? AND channel_id=? AND ticket_id=? AND customer_id=? AND closed_at IS NOT NULL').bind(ticket.guild_id,ticket.channel_id,ticket.ticket_id,order.customer_id).first():null;
   if(archived)return json({ticket:null,sync:'archived',can_link:false});
-  const sync=delivery?delivery.delivered_at&&/^\d{17,20}$/.test(delivery.message_id||'')&&/^\d{17,20}$/.test(delivery.channel_id||'')&&ticket?.channel_id===delivery.channel_id?'delivered':delivery.delivered_at?'needs_review':delivery.attempts>0?'retrying':'queued':'legacy';
+  const conflict=ticket?await db.prepare('SELECT 1 AS bad FROM order_ticket_links WHERE order_id<>? AND channel_id=? AND (guild_id<>? OR customer_id<>? OR ticket_id<>?) LIMIT 1').bind(id,ticket.channel_id,ticket.guild_id,order.customer_id,ticket.ticket_id).first():null;
+  const sync=conflict||delivery?.duplicate_message===1?'needs_review':delivery?delivery.delivered_at&&/^\d{17,20}$/.test(delivery.message_id||'')&&/^\d{17,20}$/.test(delivery.channel_id||'')&&ticket?.channel_id===delivery.channel_id?'delivered':delivery.delivered_at?'needs_review':delivery.attempts>0?'retrying':'queued':'legacy';
   const contact=await assignedWhatsAppContact({db,order,user,bot,configured:env.WORKER_WHATSAPP_CONTACTS,verifyWorker:async id=>!explicitOwner(id,env)&&discordWorkerRole(await guildMembership(env,id,env.DISCORD_MEMBERSHIP_FETCH||fetch))});
   return json({ticket:sync==='delivered'||sync==='legacy'?ticket:null,sync,can_link:false,...(contact?{assigned_whatsapp:contact}:{}),...(user.role==='owner'&&ticket&&sync==='delivered'&&!bot?{owner_lifecycle:await ownerTicketView(db,{...ticket,customer_id:order.customer_id})}:{})});
  }

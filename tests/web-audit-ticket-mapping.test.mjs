@@ -13,6 +13,8 @@ test('only verified customer mapping and complete delivery expose private ticket
  sql.prepare("INSERT INTO web_ticket_outbox VALUES(?,1,?,'1524898826903752865',1)").run(id,channel);
  let d=await read();assert.equal(d.sync,'needs_review');assert.equal(d.ticket,null);assert.equal(d.can_link,false);
  sql.prepare('UPDATE order_ticket_links SET customer_id=?').run(buyer);d=await read();assert.equal(d.sync,'delivered');assert.equal(d.ticket.channel_id,channel);
+ sql.prepare("INSERT INTO web_ticket_outbox VALUES('foreign-order',1,?,'1524898826903752865',1)").run(channel);d=await read();assert.equal(d.sync,'needs_review');assert.equal(d.ticket,null);sql.exec("DELETE FROM web_ticket_outbox WHERE order_id='foreign-order'");
+ sql.prepare("INSERT INTO order_ticket_links VALUES('foreign-order',?,'999999999999999999',?,'other',1)").run(buyer,channel);d=await read();assert.equal(d.sync,'needs_review');assert.equal(d.ticket,null);sql.exec("DELETE FROM order_ticket_links WHERE order_id='foreign-order'");
  sql.exec('UPDATE web_ticket_outbox SET message_id=NULL');d=await read();assert.equal(d.sync,'needs_review');assert.equal(d.ticket,null);
  sql.exec('UPDATE web_ticket_outbox SET delivered_at=NULL');d=await read();assert.equal(d.ticket,null);assert.equal(d.can_link,false);
  }finally{sql.close();}

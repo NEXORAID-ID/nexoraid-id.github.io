@@ -111,8 +111,12 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  }
  if(b?.action==='message-status'){
   if(!snow(b.customer_id)||!snow(b.channel_id)||typeof b.ticket_id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(b.ticket_id))return err('Identitas tiket tidak valid.',400);
-  // Only acknowledged canonical web messages, never arbitrary orders or legacy tickets.
+  // A single bounded snapshot avoids granting or editing from inconsistent pages.
+  const v2=b.snapshot_version===2,limit=v2?500:100;
+  if(b.snapshot_version!==undefined&&!v2)return err('Versi snapshot tidak valid.',400);
   const rows=(await db.prepare(`SELECT o.id,o.status,o.updated_at,q.message_id,o.assigned_to,plan.priority,plan.due_at,
+   EXISTS(SELECT 1 FROM web_ticket_outbox d WHERE d.order_id<>q.order_id AND d.message_id=q.message_id) AS duplicate_message,
+   EXISTS(SELECT 1 FROM order_ticket_links x WHERE x.order_id<>l.order_id AND x.channel_id=l.channel_id AND (x.guild_id<>l.guild_id OR x.customer_id<>l.customer_id OR x.ticket_id<>l.ticket_id)) AS conflicting_channel,
    f.amount AS invoice_amount,COALESCE(pt.received,0) AS received_amount,
    CASE WHEN EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN (SELECT MAX(a.id) FROM audit_events a WHERE a.target_id=o.id AND a.action='payment:claim') ELSE NULL END AS payment_claim_revision,
    CASE WHEN f.amount IS NULL OR o.status='cancelled' THEN NULL ELSE MAX(0,f.amount-COALESCE(pt.received,0)) END AS outstanding_amount,
@@ -131,10 +135,10 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_payment_totals pt ON pt.order_id=o.id
    LEFT JOIN order_plans plan ON plan.order_id=o.id
    WHERE l.guild_id=? AND l.customer_id=? AND l.channel_id=? AND l.ticket_id=? AND q.delivered_at IS NOT NULL AND q.message_id IS NOT NULL
-   ORDER BY o.id LIMIT 101`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).all()).results;
+   ORDER BY o.id LIMIT ${limit+1}`).bind(guild,b.customer_id,b.channel_id,b.ticket_id).all()).results;
   const validPlan=x=>(x.priority==null&&x.due_at==null)||(['normal','high','urgent'].includes(x.priority)&&Number.isSafeInteger(x.due_at)&&x.due_at>0&&x.due_at<=253402300799);
-  if(!Array.isArray(rows)||rows.length>100||rows.some(x=>!x||typeof x!=='object')||new Set(rows.map(x=>String(x.id).toLowerCase())).size!==rows.length||new Set(rows.map(x=>x.message_id)).size!==rows.length||rows.some(x=>!validPlan(x)||(x.payment_claim_revision!=null&&(!Number.isSafeInteger(x.payment_claim_revision)||x.payment_claim_revision<1))||!uuid(x.id)||!snow(x.message_id)||!['requested','claimed','confirmed','processing','completed','cancelled'].includes(x.status)||!Number.isSafeInteger(x.updated_at)||(x.assigned_to!=null&&!snow(x.assigned_to))||!['refund_recorded','verified','cancelled','reported','partial','awaiting','unquoted'].includes(x.payment_status)))return err('Pemetaan pesan memerlukan pemeriksaan.',409);
-  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive,orders:rows.map(row=>({...row,priority:row.priority??null,due_at:row.due_at??null,ticket_completion_mode:ticketLifecycleMode}))});
+  if(!Array.isArray(rows)||rows.length>limit||rows.some(x=>!x||typeof x!=='object')||new Set(rows.map(x=>String(x.id).toLowerCase())).size!==rows.length||new Set(rows.map(x=>x.message_id)).size!==rows.length||rows.some(x=>(x.duplicate_message!==undefined&&x.duplicate_message!==0)||(x.conflicting_channel!==undefined&&x.conflicting_channel!==0)||(v2&&(x.duplicate_message!==0||x.conflicting_channel!==0))||!validPlan(x)||(x.payment_claim_revision!=null&&(!Number.isSafeInteger(x.payment_claim_revision)||x.payment_claim_revision<1))||!uuid(x.id)||!snow(x.message_id)||!['requested','claimed','confirmed','processing','completed','cancelled'].includes(x.status)||(!Number.isSafeInteger(x.updated_at)||x.updated_at<0)||(x.assigned_to!=null&&!snow(x.assigned_to))||!['refund_recorded','verified','cancelled','reported','partial','awaiting','unquoted'].includes(x.payment_status)))return err('Pemetaan pesan memerlukan pemeriksaan.',409);
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive,...(v2?{snapshot_version:2,snapshot_count:rows.length}:{}),orders:rows.map(({duplicate_message,conflicting_channel,...row})=>({...row,priority:row.priority??null,due_at:row.due_at??null,ticket_completion_mode:ticketLifecycleMode}))});
  }
  if(maintenance)return err('Antrean dalam pemeliharaan.',503);
  if(['owner-ticket-commands','owner-ticket-claim','owner-ticket-result'].includes(b?.action))return machineOwnerCommands(db,b,t);
