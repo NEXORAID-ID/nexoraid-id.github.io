@@ -94,7 +94,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(p==='/api/team/seller-review'&&m==='GET'){
   if(user.role!=='owner')return err('Khusus Owner.',403);
   const after=url.searchParams.get('after')||'';
-  if(after&&!validId(after))return err('Cursor tidak valid.',400);
+  if(url.searchParams.getAll('after').length>1||after&&!validId(after))return err('Cursor tidak valid.',400);
   return json(await sellerReviewQueue(db,user,after));
  }
  if(p==='/api/performance'&&m==='GET'){
@@ -114,7 +114,7 @@ export async function operations({p,m,url,user,env,readBody,r}){
  if(p==='/api/settlements'&&m==='GET'){
   if(!['owner','worker'].includes(user.role)&&!user.worker_access&&!await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first())return err('Akses keuangan tidak diizinkan.',403);
   const worker=user.role!=='owner',before=url.searchParams.get('before')||'';
-  if(before&&!uuid.test(before))return err('Cursor tidak valid.',400);
+  if(url.searchParams.getAll('before').length>1||before&&!uuid.test(before))return err('Cursor tidak valid.',400);
   if(!worker)return json(await ownerSettlementPage(db,before));
   const where='worker_id=? AND order_id>?';
   const columns='order_id,kind,worker_share,created_at';

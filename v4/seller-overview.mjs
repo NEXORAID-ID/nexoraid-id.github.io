@@ -2,9 +2,8 @@
 // The effective role must have been resolved by the authenticated session.
 export async function sellerOverview(db,user){
  if(user.role!=='seller')return null;
- const totals=await db.prepare("SELECT COUNT(CASE WHEN f.state='paid' THEN 1 END) AS paid_invoices,COALESCE(SUM(CASE WHEN f.state='paid' THEN f.amount ELSE 0 END),0) AS verified_invoice_total FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.customer_id=?").bind(user.id).first();
- const enrollment=await db.prepare("SELECT o.status,f.state AS payment_state FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.customer_id=? AND o.service_id='seller' ORDER BY o.created_at DESC,o.id DESC LIMIT 1").bind(user.id).first();
- return {profile:{id:user.id,display_name:user.display_name,role:'seller'},paid_invoices:totals.paid_invoices,verified_invoice_total:totals.verified_invoice_total,enrollment:enrollment||null};
+ const totals=await db.prepare("WITH own AS (SELECT o.status,o.service_id,o.created_at,o.id,f.state AS payment_state,f.amount FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id WHERE o.customer_id=?) SELECT COUNT(CASE WHEN payment_state='paid' THEN 1 END) AS paid_invoices,COALESCE(SUM(CASE WHEN payment_state='paid' THEN amount ELSE 0 END),0) AS verified_invoice_total,(SELECT json_object('status',status,'payment_state',payment_state) FROM own WHERE service_id='seller' ORDER BY created_at DESC,id DESC LIMIT 1) AS enrollment FROM own").bind(user.id).first();
+ return {profile:{id:user.id,display_name:user.display_name,role:'seller'},paid_invoices:totals.paid_invoices,verified_invoice_total:totals.verified_invoice_total,enrollment:totals.enrollment?JSON.parse(totals.enrollment):null};
 }
 
 // Join Seller purchases are the existing enrollment record; they are not

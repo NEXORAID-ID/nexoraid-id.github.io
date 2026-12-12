@@ -89,3 +89,11 @@ test('Worker seller approval route requires fresh exact Discord role and Owner s
  assert.equal(sql.prepare("SELECT count(*) n FROM sessions WHERE user_id=?").get(other).n,1);
  }finally{sql.close();}
 });
+
+test('seller overview uses one account-scoped snapshot for invoice totals and enrollment',async()=>{
+ const {sql,db}=fixture();try{
+  let reads=0;const wrapped={prepare(q){reads++;return db.prepare(q);}};
+  const a=await sellerOverview(wrapped,{id:'s1',role:'seller'});assert.equal(reads,1);assert.equal(a.verified_invoice_total,1600000);assert.equal(a.enrollment.status,'completed');
+  const other=await sellerOverview(wrapped,{id:'s2',role:'seller'});assert.equal(reads,2);assert.equal(other.verified_invoice_total,999999);
+ }finally{sql.close();}
+});

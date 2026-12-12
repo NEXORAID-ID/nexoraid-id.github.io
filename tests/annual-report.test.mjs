@@ -37,3 +37,10 @@ test('daily and weekly periods are calendar-valid and aligned to Monday WIB',()=
  assert.equal(d.start,Date.parse('2026-12-04T17:00:00Z')/1000);assert.equal(d.end-d.start,86400);
  for(const q of ['day=2026-02-30','week=2026-13-01','day=2026-12-05&month=2026-12','week=2026-12-05&week=2026-12-06','day=1999-12-31'])assert.equal(reportPeriod(new URLSearchParams(q),0),null,q);
 });
+
+test('ambiguous workspace pagination and support filters fail before reading rows',async()=>{
+ const user={id:'owner',role:'owner'},DB={prepare(q){if(q.startsWith('SELECT order_id FROM all_order_settlements'))return {bind:()=>({first:async()=>null})};throw Error('unexpected query');}};
+ for(const [path,q] of [['expenses','before=a&before=b'],['payouts','before=a&before=b'],['support','state=open&state=resolved'],['support','q=x&q=y'],['support','before=a&before=b']]){
+  const r=await workspace({p:'/api/workspace/'+path,m:'GET',url:new URL('https://fixture.invalid/?'+q),user,env:{DB}});assert.equal(r.status,400,path+' '+q);
+ }
+});

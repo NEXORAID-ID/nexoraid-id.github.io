@@ -9,7 +9,7 @@ import {manualPayoutHistoryLabel} from '../v4/portal-seller-payout.mjs';
 const owner='111111111111111111',seller='222222222222222222',buyer='333333333333333333',worker='444444444444444444';
 const id='11111111-1111-4111-8111-111111111111',intent='22222222-2222-4222-8222-222222222222';
 const path='/api/team/seller-payout-receipts',body={intent_id:intent,amount:5000,reference:'fixture-external-payout',transferred_at:10,confirmed_external_transfer:true};
-function fixture(latest=false){
+function fixture(latest=false,excess=0){
  const s=new DatabaseSync(':memory:');s.exec('PRAGMA foreign_keys=ON');
  const dir=new URL('../v4/migrations/',import.meta.url);for(const name of readdirSync(dir).filter(n=>n.endsWith('.sql')&&(latest||Number(n.slice(0,4))<=33)).sort())s.exec(readFileSync(new URL(name,dir),'utf8'));
 
@@ -20,7 +20,8 @@ function fixture(latest=false){
  s.prepare("INSERT INTO seller_sale_attributions(order_id,seller_id,service_id,base_amount,rate_bps,rate_revision,program_revision,actor_id,reference,created_at) VALUES(?,?,'optiwindows',100000,500,0,0,?,'fixture attribution',2)").run(id,seller,owner);
  s.prepare("INSERT INTO order_attachments VALUES('fixture-proof',?,?,'payment','image/png',?,3)").run(id,buyer,Buffer.alloc(16));
  s.prepare("INSERT INTO payment_claims VALUES(?,?,?,100000,3)").run(id,buyer,'proof:'+'a'.repeat(64));
- s.prepare("INSERT INTO order_receipts VALUES('fixture-receipt',?,100000,'fixture-customer-payment',?,4)").run(id,owner);
+ s.prepare("INSERT INTO order_receipts VALUES('fixture-receipt',?,?,'fixture-customer-payment',?,4)").run(id,100000+excess,owner);
+ if(excess)s.prepare("INSERT INTO receipt_refunds VALUES('fixture-excess',?,'overpayment',?,'fixture-excess-returned',?,4)").run(id,excess,owner);
  s.prepare("UPDATE orders SET assigned_to=? WHERE id=?").run(worker,id);
  s.prepare("INSERT INTO order_work VALUES(?,?,'synthetic completion evidence',5)").run(id,worker);
  s.prepare("UPDATE orders SET status='completed',updated_at=6 WHERE id=?").run(id);
@@ -170,5 +171,24 @@ test('manual payout history orders by actual transfer date and cursor is seller-
   const d=await(await get()).json();assert.equal(d.items[0].intent_id,intent);assert.equal(d.next,null);
   const next=await(await get(intent)).json();assert.deepEqual(next.items,[]);
   const bad=await(await get('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).json();assert.deepEqual(bad.items,[]);
+ }finally{f.s.close();}
+});
+
+test('WEB-199 corrected overpayment remains settled revenue, not principal refund, with real schema 37',async()=>{
+ const f=fixture(true,200);try{
+  const get=async(query='seller_id='+seller)=>sellerLedger({p:'/api/team/seller-ledger',m:'GET',url:new URL('https://fixture.invalid/api/team/seller-ledger?'+query),user:{id:owner,role:'owner'},env:f.env});
+  const result=await get();assert.equal(result.status,200);const view=await result.json();
+  assert.equal(view.sales.completed_paid_orders,1);assert.equal(view.sales.completed_paid_base,100000);assert.equal(view.sales.refund_review_orders,0);
+  assert.equal(view.items[0].payable_amount,5000);assert.equal(view.items[0].display_state,'approved');
+  const {sellerCommissionReview}=await import('../v4/seller-commission-review.mjs');
+  const review=async(query='order_id='+id)=>sellerCommissionReview({p:'/api/team/seller-commission-review',m:'GET',url:new URL('https://fixture.invalid/api/team/seller-commission-review?'+query),user:{id:owner,role:'owner'},env:f.env});
+  const r=await(await review()).json();assert.equal(r.item.refund_review,0);assert.equal(r.item.overpayment_corrected,1);assert.equal(r.item.review_state,'reviewed_not_payable');
+  for(const q of ['seller_id='+seller+'&seller_id='+buyer,'seller_id='+seller+'&after='+id+'&after='+id])assert.equal((await get(q)).status,400);
+  assert.equal((await review('order_id='+id+'&order_id='+id)).status,400);
+  const payout=await f.call(body,{m:'GET',url:new URL('https://fixture.invalid'+path+'?seller_id='+seller+'&after='+intent+'&after='+intent)});assert.equal(payout.status,400);
+  f.s.prepare("INSERT INTO completed_refunds VALUES('fixture-principal-refund',?,1000,'fixture-principal-reference','synthetic completed refund',?,21)").run(id,owner);
+  const refunded=await(await get()).json();assert.equal(refunded.sales.completed_paid_orders,0);assert.equal(refunded.sales.refund_review_orders,1);assert.equal(refunded.items[0].payable_amount,0);
+  assert.equal(f.s.prepare("SELECT amount FROM seller_earning_entries WHERE order_id=?").get(id).amount,5000);
+  assert.equal(f.s.prepare('SELECT COUNT(*) n FROM seller_payout_receipts').get().n,0);
  }finally{f.s.close();}
 });

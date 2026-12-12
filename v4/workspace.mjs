@@ -23,7 +23,7 @@ async function write(db,stmt,user,action,id,t){
 }
 async function page(db,url,table,fields,where,args){
  const cursor=url.searchParams.get('before')||'';
- if(cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
+ if(url.searchParams.getAll('before').length>1||cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
  const rows=(await db.prepare('SELECT '+fields+' FROM '+table+' WHERE '+where+' AND id>? ORDER BY id LIMIT 51').bind(...args,cursor).all()).results;
  return json({items:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
 }
@@ -51,7 +51,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
   const entitled=user.role==='worker'||user.worker_access||Boolean(await db.prepare('SELECT order_id FROM all_order_settlements WHERE worker_id=? LIMIT 1').bind(user.id).first());if(!owner(user)&&!entitled)return deny();
   if(get){
    const cursor=url.searchParams.get('before')||'';
-   if(cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
+   if(url.searchParams.getAll('before').length>1||cursor&&!idRe.test(cursor))return err('Cursor tidak valid.');
    return json(await payoutOverview(db,user,cursor,await refundPolicyReady(db)));
   }
   if(owner(user)||!entitled)return deny();
@@ -104,7 +104,7 @@ export async function workspace({p,m,url,user,env,readBody,r}){
  }
  if(p==='/api/workspace/support'&&get){
   const filter=url.searchParams.get('state')||'',q=(url.searchParams.get('q')||'').trim();
-  if(!['','open','resolved','escalated'].includes(filter)||q.length>100)return err('Filter bantuan tidak valid.');
+  if(url.searchParams.getAll('state').length>1||url.searchParams.getAll('q').length>1||!['','open','resolved','escalated'].includes(filter)||q.length>100)return err('Filter bantuan tidak valid.');
   const team=staff(user),escalation="EXISTS(SELECT 1 FROM audit_events WHERE target_id=support_cases.id AND action='support:escalate')";
   if(filter==='escalated'&&!team)return deny();
   const where=[team?'1=1':'customer_id=?'],args=team?[]:[user.id];
