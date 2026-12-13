@@ -45,16 +45,16 @@ export function rasterSignatureMatches(name,bytes){
  if(name.endsWith('.webp'))return validWebp(bytes);
  return false;
 }
-export async function validateProductImages(services,root){
- const seen=new Set(),base=await realpath(root);
+export async function validateProductImages(services,root,{stat=lstat,resolve=realpath,read=readFile}={}){
+ const seen=new Set(),base=await resolve(root);
  for(const s of services){
   if(s.product_image==null)continue;
   const relative=productImagePath(s);
   if(!relative||seen.has(relative))throw Error('Invalid or duplicate product image: '+s.id);
   seen.add(relative);
-  const full=path.join(base,relative),meta=await lstat(full);
-  if(!meta.isFile()||meta.isSymbolicLink()||meta.size<4||meta.size>MAX_BYTES||await realpath(full)!==full)throw Error('Unsafe or oversized product image: '+s.id);
-  if(!rasterSignatureMatches(relative,await readFile(full)))throw Error('Product image format mismatch: '+s.id);
+  const full=path.join(base,relative),meta=await stat(full);
+  if(!meta.isFile()||meta.isSymbolicLink()||meta.size<4||meta.size>MAX_BYTES||await resolve(full)!==full)throw Error('Unsafe or oversized product image: '+s.id);
+  if(!rasterSignatureMatches(relative,await read(full)))throw Error('Product image format mismatch: '+s.id);
  }
  return seen.size;
 }

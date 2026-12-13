@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker,{estimateOrder,roleFor,mayTransition} from '../v4/worker.mjs';
+import {bashSyntax} from './platform-bash.mjs';
 const req=(path,init)=>new Request('https://nexoraid.example'+path,init);
 test('V4 public API serves actual catalog and reports unconfigured login',async()=>{const c=await worker.fetch(req('/api/catalog'),{});assert.equal(c.status,200);assert.equal((await c.json()).services.length,501);const h=await worker.fetch(req('/api/health'),{});assert.equal((await h.json()).login_configured,false);});
 test('V4 server calculates exact price and rejects manipulated quantities',()=>{assert.equal(estimateOrder('optiwindows',2).estimate,300000);assert.equal(estimateOrder('gta-heist',1).estimate,null);assert.equal(estimateOrder('missing',1),null);assert.equal(estimateOrder('optiwindows',100),null);assert.equal(estimateOrder('optiwindows','2'),null);});
@@ -8,7 +9,7 @@ test('V4 private API fails closed without bindings or valid session',async()=>{a
 test('V4 role escalation and status transitions are restricted',()=>{const id='123456789012345678';assert.equal(roleFor({id,role:'customer'},{OWNER_DISCORD_ID:id}),'owner');assert.equal(roleFor({id:'other',role:'worker'},{OWNER_DISCORD_ID:id}),'worker');assert.equal(mayTransition('worker','a','b','processing','completed'),false);assert.equal(mayTransition('worker','a','a','claimed','confirmed'),false);assert.equal(mayTransition('owner',null,'o','claimed','confirmed'),true);assert.equal(mayTransition('owner',null,'o','completed','processing'),false);});
 test('V4 migration creates order and session tables',async()=>{const {DatabaseSync}=await import('node:sqlite');const {readFile}=await import('node:fs/promises');const db=new DatabaseSync(':memory:');db.exec(await readFile(new URL('../v4/migrations/0001_initial.sql',import.meta.url),'utf8'));const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(x=>x.name);for(const name of ['users','sessions','orders','audit_events'])assert.ok(tables.includes(name));db.close();});
 
-test('V4 interactive setup script passes shell syntax check',async()=>{const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');const result=spawnSync('bash',['-n',fileURLToPath(new URL('../v4/scripts/setup.sh',import.meta.url))],{encoding:'utf8'});if(result.error?.code==='ENOENT')return;assert.equal(result.status,0,result.stderr);});
+test('V4 interactive setup script passes shell syntax check',()=>{const result=bashSyntax(new URL('../v4/scripts/setup.sh',import.meta.url));assert.equal(result.status,0,result.stderr);});
 
 test('V4 serves assets and explicit HTML 404 without swallowing API routes',async()=>{const ASSETS={fetch:async r=>{const p=new URL(r.url).pathname;return new Response(p==='/index.html'?'home':p==='/404.html'?'not found':'missing',{status:['/index.html','/404.html'].includes(p)?200:404,headers:{'content-type':'text/html'}});}};const env={ASSETS};assert.equal(await (await worker.fetch(req('/'),env)).text(),'home');const missing=await worker.fetch(req('/missing'),env);assert.equal(missing.status,404);assert.equal(await missing.text(),'not found');assert.equal((await worker.fetch(req('/api/health',{headers:{'Sec-Fetch-Mode':'navigate'}}),env)).status,503);});
 

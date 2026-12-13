@@ -1,10 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {spawnSync} from 'node:child_process';
-import {mkdtemp,writeFile,rm} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {bashSyntax,bashFile,runBash} from './platform-bash.mjs';
 const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 test('all authorized deployment routes pin Wrangler and gate migrations before remote mutation',async()=>{
  for(const p of ['v4/scripts/setup.sh','v4/scripts/redeploy.sh','.github/workflows/cloudflare-v4.yml']){
@@ -15,7 +12,7 @@ test('all authorized deployment routes pin Wrangler and gate migrations before r
   assert.ok(gate>=0&&migrate>gate,p);
   assert.ok(s.indexOf('deploy --dry-run')>=0&&s.indexOf('deploy --dry-run')<migrate,p);
   assert.ok(s.indexOf('node tests/browser.mjs')>=0&&s.indexOf('node tests/browser.mjs')<migrate,p);
-  if(p.endsWith('.sh'))assert.equal(spawnSync('bash',['-n',new URL('../'+p,import.meta.url).pathname]).status,0,p);
+  if(p.endsWith('.sh'))assert.equal(bashSyntax(new URL('../'+p,import.meta.url)).status,0,p);
  }
 });
 test('manual redeploy copies every portal PWA asset',async()=>{
@@ -41,7 +38,7 @@ test('production workflow exposes a read-only Fresh Start diagnostic before the 
 
 test('financial gate checks live binding before any migration, and deployment verifies actual binding',async()=>{const a=await read('v4/scripts/financial-migration-gate.mjs'),b=await read('v4/scripts/verify.mjs');const binding=a.indexOf("execFileSync('python3',['v4/scripts/fresh-start-cutover-gate.py']"),inventory=a.indexOf("await readProductionD1(config,'SELECT name FROM d1_migrations ORDER BY name')");const probe=a.indexOf('await probeProductionD1(config)');assert.ok(binding>=0&&probe>binding&&inventory>probe);assert.match(b,/fresh-start-cutover-gate\.py','--verify-live'/);});
 
-test('Codespaces Fresh Start is syntactically valid and has separate target and cutover approvals',async()=>{const p='v4/scripts/codespaces-fresh-start.sh',s=await read(p);assert.equal(spawnSync('bash',['-n',new URL('../'+p,import.meta.url).pathname]).status,0);assert.ok(s.indexOf('== PREPARE-TARGET')<s.indexOf('--prepare-target'));assert.ok(s.indexOf('== CUTOVER')<s.indexOf('gh secret set NEXORAID_FRESH_START_EVIDENCE'));assert.ok(!/d1 delete|DROP TABLE|DELETE FROM/.test(s));});
+test('Codespaces Fresh Start is syntactically valid and has separate target and cutover approvals',async()=>{const p='v4/scripts/codespaces-fresh-start.sh',s=await read(p);assert.equal(bashSyntax(new URL('../'+p,import.meta.url)).status,0);assert.ok(s.indexOf('== PREPARE-TARGET')<s.indexOf('--prepare-target'));assert.ok(s.indexOf('== CUTOVER')<s.indexOf('gh secret set NEXORAID_FRESH_START_EVIDENCE'));assert.ok(!/d1 delete|DROP TABLE|DELETE FROM/.test(s));});
 
 test('all audited Wrangler entry points use the same patched runtime wrapper',async()=>{
  const paths=["v4/scripts/backup.sh","v4/scripts/redeploy.sh","v4/scripts/read-migration-inventory.mjs","v4/scripts/fresh-start-check.mjs","v4/scripts/setup.sh","v4/scripts/codespaces-release.sh","v4/scripts/codespaces-fresh-start.sh","v4/scripts/finance-backup.py",".github/workflows/d1-local-gate.yml",".github/workflows/cloudflare-v4.yml",".github/workflows/cloudflare-staging.yml"];
@@ -52,7 +49,7 @@ test('all audited Wrangler entry points use the same patched runtime wrapper',as
  assert.match(gate,/wrangler-safe\.sh.*--audit-only/);
  assert.match(wrapper,/"ws":"8\.23\.0"/);
  assert.ok(wrapper.indexOf(' audit ')<wrapper.indexOf(' ci '));
- assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/wrangler-safe.sh',import.meta.url).pathname]).status,0);
+ assert.equal(bashSyntax(new URL('../v4/scripts/wrangler-safe.sh',import.meta.url)).status,0);
 });
 
 test('production deployment entry points cannot default missing maintenance to public launch',async()=>{
@@ -77,7 +74,7 @@ test('routine manual redeploy and backup follow exact live Fresh Start binding, 
  assert.doesNotMatch(backup,/d1 export nexoraid-v4 --remote/);
  const exportAt=backup.indexOf('d1 export '),before=backup.indexOf('fresh-start-cutover-gate.py --verify-live'),after=backup.indexOf('fresh-start-cutover-gate.py --verify-live',before+1);
  assert.ok(before>=0&&before<exportAt&&after>exportAt&&after<backup.indexOf('age -r'));
- assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/backup.sh',import.meta.url).pathname]).status,0);
+ assert.equal(bashSyntax(new URL('../v4/scripts/backup.sh',import.meta.url)).status,0);
 });
 
 test('all production deployment paths refuse public launch with disabled required checkout policies',async()=>{
@@ -104,22 +101,18 @@ test('protected automatic backup and manual evidence paths both gate migration',
  assert.ok(helper.indexOf('unset NEXORAID_FINANCE_BACKUP_EVIDENCE')<helper.indexOf('python3 v4/scripts/finance-backup.py --ci-ephemeral'));
  assert.ok(helper.indexOf('python3 v4/scripts/finance-backup.py --ci-ephemeral')<helper.indexOf('node v4/scripts/financial-migration-gate.mjs'));
  assert.doesNotMatch(helper,/d1 migrations apply|gh secret set|--identity /);
- assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/ci-finance-backup-gate.sh',import.meta.url).pathname]).status,0);
+ assert.equal(bashSyntax(new URL('../v4/scripts/ci-finance-backup-gate.sh',import.meta.url)).status,0);
 });
 
 test('protected deployment refuses stale or unverifiable main before backup and migration',async()=>{
- const workflow=await read('.github/workflows/cloudflare-v4.yml'),script=new URL('../v4/scripts/require-current-release.sh',import.meta.url).pathname;
+ const workflow=await read('.github/workflows/cloudflare-v4.yml'),script=bashFile(new URL('../v4/scripts/require-current-release.sh',import.meta.url));
  const checks=[...workflow.matchAll(/bash v4\/scripts\/require-current-release\.sh/g)].map(m=>m.index);
  assert.equal(checks.length,3);assert.ok(checks[0]<workflow.indexOf('name: Validate and build'));assert.ok(checks[1]<workflow.indexOf('name: Guard financial migrations'));assert.ok(checks[2]<workflow.indexOf('d1 migrations apply "$D1_DATABASE_NAME" --remote'));
- const dir=await mkdtemp(join(tmpdir(),'release-ref-'));
- try{
-  await writeFile(join(dir,'git'),'#!/bin/sh\nprintf "%s\\n" "$FIXTURE_CHECKOUT"\n',{mode:0o700});
-  await writeFile(join(dir,'gh'),'#!/bin/sh\n[ "$FIXTURE_API_FAIL" != yes ] || exit 1\nprintf "%s\\n" "$FIXTURE_MAIN"\n',{mode:0o700});
-  const sha='a'.repeat(40),env={...process.env,PATH:dir+':'+process.env.PATH,GITHUB_REPOSITORY:'NEXORAID-ID/nexoraid-id.github.io',GITHUB_REF:'refs/heads/main',GITHUB_SHA:sha,FIXTURE_CHECKOUT:sha,FIXTURE_MAIN:sha,FIXTURE_API_FAIL:'no'};
-  const run=patch=>spawnSync('bash',[script],{env:{...env,...patch},encoding:'utf8'});
-  assert.equal(run({}).status,0);
-  for(const patch of [{FIXTURE_MAIN:'b'.repeat(40)},{FIXTURE_API_FAIL:'yes'},{FIXTURE_CHECKOUT:'b'.repeat(40)},{GITHUB_REF:'refs/heads/other'},{GITHUB_SHA:''}])assert.equal(run(patch).status,1);
- }finally{await rm(dir,{recursive:true,force:true});}
+ const sha='a'.repeat(40),env={...process.env,GITHUB_REPOSITORY:'NEXORAID-ID/nexoraid-id.github.io',GITHUB_REF:'refs/heads/main',GITHUB_SHA:sha,FIXTURE_CHECKOUT:sha,FIXTURE_MAIN:sha,FIXTURE_API_FAIL:'no'};
+ const fixture='git(){ printf "%s\\n" "$FIXTURE_CHECKOUT"; }; gh(){ [ "$FIXTURE_API_FAIL" != yes ] || return 1; printf "%s\\n" "$FIXTURE_MAIN"; }; source "$1"';
+ const run=patch=>runBash(['-c',fixture,'fixture',script],{env:{...env,...patch}});
+ const baseline=run({});assert.equal(baseline.status,0,baseline.stderr||baseline.stdout);
+ for(const patch of [{FIXTURE_MAIN:'b'.repeat(40)},{FIXTURE_API_FAIL:'yes'},{FIXTURE_CHECKOUT:'b'.repeat(40)},{GITHUB_REF:'refs/heads/other'},{GITHUB_SHA:''}])assert.equal(run(patch).status,1);
 });
 
 test('pending schema 37 push validates candidate without requesting protected production approval',async()=>{
@@ -135,5 +128,5 @@ test('pending schema 37 push validates candidate without requesting protected pr
  assert.match(workflow,/needs: \[security, staging, release-intent\]/);assert.match(workflow,/needs\.release-intent\.outputs\.intent == 'deploy'/);
  const manual=await read('v4/scripts/codespaces-release.sh');
  assert.ok(manual.indexOf('Pending schema 37:')<manual.indexOf('age-keygen -o'));
- assert.equal(spawnSync('bash',['-n',new URL('../v4/scripts/codespaces-release.sh',import.meta.url).pathname]).status,0);
+ assert.equal(bashSyntax(new URL('../v4/scripts/codespaces-release.sh',import.meta.url)).status,0);
 });
