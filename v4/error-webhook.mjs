@@ -22,7 +22,7 @@ function createReporter({fetcher=(...args)=>fetch(...args),clock=()=>Date.now()}
   if(typeof requestId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))fields.push({name:'Request ID',value:requestId});
   try{
    const response=await fetcher(url,{method:'POST',redirect:'error',headers:{'content-type':'application/json'},signal:AbortSignal.timeout(2500),body:JSON.stringify({username:'NEXORAID '+source+' Monitor',allowed_mentions:{parse:[]},embeds:[{title:'NEXORAID '+source+' | '+level,color:level==='WARN'?0xf59e0b:0xdc2626,fields,timestamp:new Date(now).toISOString(),footer:{text:'See private runtime logs for details'}}]})});
-   if(response.status===429){const delay=Number(response.headers?.get('retry-after'));blockedUntil=now+Math.max(60000,Number.isFinite(delay)?delay*1000:0);}
+   if(response.status===429){const delay=Number(response.headers?.get('retry-after'));blockedUntil=Math.max(blockedUntil,clock()+Math.max(60000,Number.isFinite(delay)?delay*1000:0));}
    if(response.ok===true){if(seen.size>=128)seen.delete(seen.keys().next().value);seen.set(key,clock());return true;}return false;
   }catch{return false;}finally{inFlight.delete(key);}
  };

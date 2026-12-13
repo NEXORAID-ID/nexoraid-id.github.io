@@ -101,3 +101,17 @@ test('finance and attachment alerts identify distinct fixed operations without e
  for(const [path,operation] of paths){const e=classifyWebError(new Request('https://example.test'+path+'?private=abc',{method:'POST'}),new Response(null,{status:503}));assert.equal(e.operation,operation);assert.equal(await send(url,e),true);}
  assert.doesNotMatch(JSON.stringify(sent),/11111111|private=abc/);
 });
+
+test('concurrent webhook 429 responses never shorten the longest retry window',async()=>{
+ let now=100000,calls=0;const pending=[];
+ const report=createReporter({clock:()=>now,fetcher:()=>{calls++;return new Promise(resolve=>pending.push(resolve));}});
+ const first=report(url,{source:'WEB',category:'api'}),second=report(url,{source:'WEB',category:'checkout'});
+ assert.equal(calls,2);
+ now=101000;pending[0]({ok:false,status:429,headers:{get:()=> '120'}});assert.equal(await first,false);
+ now=102000;pending[1]({ok:false,status:429,headers:{get:()=> '60'}});assert.equal(await second,false);
+ now=220999;const blocked=report(url,{source:'WEB',category:'music'});
+ if(calls>2)pending.at(-1)({ok:true,status:204});
+ assert.equal(await blocked,false);assert.equal(calls,2);
+ now=221000;const allowed=report(url,{source:'WEB',category:'music'});assert.equal(calls,3);
+ pending.at(-1)({ok:true,status:204});assert.equal(await allowed,true);
+});
