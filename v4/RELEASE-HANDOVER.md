@@ -1,4 +1,11 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
+
+## Current checkpoint — 13 December 2026 WIB
+
+- Exact remote `main` at inspection: website `da90a600ba18c42b609f0b7ce30f32c48b47806a` (tree `ff1fcf7cf67c3634ec0f3d67c39a1877a7b1274c`); bot `989c8805e76a3e617b7ab78a3d374d6ee7605129` (tree `88c0e18e4996a79833b899d93ac6765d7bc286f1`). Both local checkouts were clean and matched remote main before this evidence update.
+- Bot CI run `49095393078`, dependency audit `49095393178`, and exact-pair finance/ticket UAT `49095393057` succeeded at bot `989c8805`. Railway production deployment `f60b4df7-0de7-4f54-a487-9ca558ffd604` succeeded at that same full SHA. Its 2026-12-13T09:58:26Z runtime log records `guild commands synced` (61) and `discord command registration verified` (`expected=61`, `registered=61`, `missing=0`, `extra=0`, `mismatch=0`, `executionTested=false`). The earlier command-sync failure is resolved for REST registration/readback; individual command execution UAT is not implied.
+- Website Pages run `48997297463` and Deploy NEXORAID V4 run `48997297350` succeeded at `da90a60`, but the production deployment job was intentionally skipped by the schema-37 hold. Production release drift run `49079069262` failed as designed. Its artifact `16660674277` observes production SHA `293379095011cba1d8daf584468c9445c132bccd`, schema 36, maintenance ON, public_ready false, expected schema 37, and `INDEPENDENT_D1_VERIFICATION_REQUIRED`. Do not change expected SHA/schema to make drift green.
+- Release remains **BLOCKED** for protected migration 037, independent D1 verification, exact production website parity and outstanding item-level acceptance. No production migration, maintenance toggle, approval, fake transaction, or source fix was made for this checkpoint. Historical 553 status counts and 373 acceptance counts are not promoted by these observations.
 Last consolidated: 2026-12-08 WIB. Canonical item-level status: [MASTER-CHECKLIST-373.md](MASTER-CHECKLIST-373.md).
 
 ## Current verdict
