@@ -8,6 +8,18 @@ test('WEB-006/007: Seller capability changes invalidate effective access',()=>{
  const before={id,role:'management'};
  for(const field of ['seller_access','seller_program_enabled','seller_attribution_enabled','seller_commission_review_enabled','seller_ledger_enabled','seller_transfer_simulation_enabled','seller_manual_payout_enabled']){assert.equal(accessChanged(before,{...before,[field]:true}),true);assert.equal(accessChanged({...before,[field]:true},before),true);assert.equal(accessChanged(before,{...before,[field]:false}),false);}
 });
+test('WEB-008: failed role check retries once after 15 seconds and revocation expires the session',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const source=await readFile(new URL('../v4/portal.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('let roleCheckBusy='),end=source.indexOf('let presenceBusy=',start);
+ assert.ok(start>=0&&end>start);
+ const statusNode={textContent:'Terhubung.'},calls=[],timers=[];
+ const context={user:{id:'buyer',role:'customer'},sessionInvalid:false,document:{hidden:false},navigator:{onLine:true},$:()=>statusNode,Date,location:{reload:()=>calls.push('reload')},expireSession:()=>calls.push('expired'),accessChanged:(a,b)=>a.role!==b.role,status:s=>{statusNode.textContent=s;calls.push(s)},api:async()=>{calls.push('me');if(calls.filter(x=>x==='me').length===1)throw Error('temporary');return {user:{id:'buyer',role:'worker'}}},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout:()=>{}};
+ context.api.backgroundAllowed=()=>true;
+ const refresh=runInNewContext(source.slice(start,end)+'\nrefreshRole;',context);
+ await refresh();assert.equal(statusNode.textContent,'Akses belum dapat diperbarui.');assert.deepEqual(timers.map(x=>x.ms),[15000]);
+ await timers[0].fn();assert.deepEqual(calls.slice(-3),['me','expired','reload']);assert.equal(timers.length,1);
+});
 test('WEB-296/297: malformed checkout identifiers and duplicate cart lines cannot clear drafts',()=>{
  const receipt={checkout_id:group,orders:[row]};
  assert.equal(validateCheckoutReceipt(receipt,items),receipt);
