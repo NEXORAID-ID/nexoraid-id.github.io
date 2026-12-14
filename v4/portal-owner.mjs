@@ -44,7 +44,7 @@ export function renderCashHistory({cash,ledger,api,button,node,pn,hn,sn,smn,an,m
  }
 }
 
-export function renderReportWorkers({host,data,rows,api,pn,hn,button,node,query,valid,exportRows,exportXlsx,printReport}){
+export function renderReportWorkers({host,data,rows,api,pn,hn,button,node,query,valid,exportRows,printReport}){
  if(!valid())return;
  const panel=node('section',''),list=node('div','');panel.append(hn('Kinerja penjoki'),pn('Selesai, auto-assignment dan jam absen sesuai periode; ON/OFF dan pekerjaan aktif saat laporan dibaca.'),list);host.append(panel);
  rows.push(['Penjoki','Selesai pada periode','ON/OFF saat ini','Auto pada periode','Aktif saat ini','Jam absen pada periode']);
@@ -56,7 +56,7 @@ export function renderReportWorkers({host,data,rows,api,pn,hn,button,node,query,
  if(next){const more=button(panel,'Penjoki berikutnya',async()=>{const page=await api('workspace/report?'+query+'&workers_after='+encodeURIComponent(next));if(!valid()||!panel.isConnected)return;render(page.workers);next=page.workers_next;more.hidden=!next;update();});}
  update();
  const exportData=()=>next?[...rows,['PERHATIAN','Daftar penjoki parsial, muat halaman berikutnya untuk laporan lengkap']]:rows;
- button(panel,'Unduh CSV laporan ini',()=>exportRows('NEXORAID-'+data.month+'.csv',exportData()));button(panel,'Unduh Excel (.xlsx)',()=>exportXlsx('NEXORAID-'+data.month+'.xlsx',exportData()));button(panel,'Cetak / simpan PDF',()=>printReport(data.month,exportData()));
+ button(panel,'Unduh CSV laporan ini',()=>exportRows('NEXORAID-'+data.month+'.csv',exportData()));button(panel,'Unduh Excel (.xlsx)',async()=>{const {exportXlsx}=await import('./portal-xlsx.mjs');if(valid()&&panel.isConnected)exportXlsx('NEXORAID-'+data.month+'.xlsx',exportData());});button(panel,'Cetak / simpan PDF',()=>printReport(data.month,exportData()));
 }
 export function renderPerformance({host,d,api,pn,sn,an,button,retry}){
  if(!host.isConnected)return;

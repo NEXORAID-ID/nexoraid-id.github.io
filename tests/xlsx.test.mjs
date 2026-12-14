@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {xlsxBytes} from '../v4/portal-ui.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {xlsxBytes} from '../v4/portal-xlsx.mjs';
 test('native XLSX zip contains valid local entries and inert strings',async()=>{
  const bytes=Buffer.from(xlsxBytes([['=1+1','<test>&',123],['Nama',0]]));
  const files={};let p=0;

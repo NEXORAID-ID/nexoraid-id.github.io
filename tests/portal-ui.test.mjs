@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {searchKey,searchCatalog,deadlineLabel,xlsxBytes,csvText,createViewData,createToast} from '../v4/portal-ui.mjs';
+import {searchKey,searchCatalog,deadlineLabel,csvText,createViewData,createToast} from '../v4/portal-ui.mjs';
+import {xlsxBytes} from '../v4/portal-xlsx.mjs';
 test('portal search normalizes accents and finds multiword catalog entries',()=>{
  const catalog=[{id:'gta-heist',name:'Joki Heist',category:'gaming'},{id:'other',name:'Akun Game'}];
  assert.equal(searchKey('  HéIST  '),'heist');
