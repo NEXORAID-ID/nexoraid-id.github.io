@@ -70,16 +70,15 @@ export async function renderCalendar({$,api,pn,hn,sn,an,button,detail,deadlineLa
  const read=async(after='')=>{
   if(busy||after!==expected||!valid())return;
   busy=true;try{
-  let d;try{d=await api('collaboration/calendar?month='+encodeURIComponent(month)+(after?'&after='+encodeURIComponent(after):''));}
-  catch(e){if(!valid())return;if(!after)showLoadError(host,retry);throw e;}
+  const d=await api('collaboration/calendar?month='+encodeURIComponent(month)+(after?'&after='+encodeURIComponent(after):''));
   if(!valid()||after!==expected)return;
-  if(!Array.isArray(d?.items)||d.items.length>200||d.items.some(item=>!item||typeof item.id!=='string'||!Number.isSafeInteger(item.due_at)||item.due_at<=0)||d.next!=null&&(typeof d.next!=='string'||!d.items.length||d.next!==d.items.at(-1).due_at+':'+d.items.at(-1).id||d.next===after))throw Error('Halaman kalender tidak valid.');
+  if(!Array.isArray(d?.items)||d.items.length>200||d.items.some(item=>!item||typeof item.id!=='string'||!Number.isSafeInteger(item.due_at)||item.due_at<=0||item.due_at>8640000000000-25200)||d.next!=null&&(typeof d.next!=='string'||!d.items.length||d.next!==d.items.at(-1).due_at+':'+d.items.at(-1).id||d.next===after))throw Error('Halaman kalender tidak valid.');
   expected=d.next??null;
   if(!after){finishLoading(host);host.replaceChildren();if(!d.items.length)host.append(pn('Tidak ada tenggat pada bulan ini.'));}
   host.querySelector('[data-calendar-more]')?.remove();
   for(const item of d.items){if(seen.has(item.id))continue;seen.add(item.id);const day=new Date(item.due_at*1000+25200000).toISOString().slice(0,10);if(day!==lastDay){host.append(hn(new Date(item.due_at*1000).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long'}),'calendar-day'));lastDay=day;}const a=an();a.append(sn(catalogById.get(item.service_id)?.name||item.service_id),pn(deadlineLabel(item)+' · '+(statuses[item.status]||'Status tidak diketahui'),deadlineLabel(item).startsWith('Terlambat')?'overdue':'deadline'));button(a,'Detail & tindakan',()=>detail(item.id));host.append(a);}
   if(d.next){const more=an();more.dataset.calendarMore='true';button(more,'Tenggat berikutnya',()=>read(d.next));host.append(more);}
-  }finally{busy=false;}
+  }catch(e){if(!valid())return;if(!after)showLoadError(host,retry);throw e;}finally{busy=false;}
  };
  await read();
 }
