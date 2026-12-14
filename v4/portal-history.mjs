@@ -5,7 +5,7 @@ export function timelineEvents(history,{node,pn,hn,wib,statuses,api,button,id}){
  const list=node('div');timeline.append(list);
  const render=page=>{for(const e of page.events||[])list.append(pn(eventLabel(e.action,statuses)+' · '+wib(e.created_at*1000)));};
  render(history);if(!history.events?.length)list.append(pn('Belum ada riwayat yang tercatat.','empty'));
- const next=cursor=>{if(Number.isSafeInteger(cursor)&&cursor>0&&api&&button&&id){let busy=false,consumed=false;const control=button(list,'Riwayat sebelumnya',async()=>{if(busy||consumed||!list.isConnected)return;busy=true;try{const page=await api('workspace/orders/'+id+'/timeline?events_before='+cursor);if(!list.isConnected||consumed)return;if(!validOlderPage(page?.events,page?.events_next,cursor))throw Error('Halaman riwayat tidak valid.');consumed=true;control.remove();render(page);next(page.events_next);}finally{busy=false;}});}};
+ const next=cursor=>{if(Number.isSafeInteger(cursor)&&cursor>0&&api&&button&&id){let busy=false,consumed=false;const control=button(list,'Riwayat sebelumnya',async()=>{if(busy||consumed||!list.isConnected)return;busy=true;try{const page=await api('workspace/orders/'+id+'/timeline?events_before='+cursor);if(!list.isConnected||consumed)return;if(!validOlderPage(page?.events,page?.events_next,cursor)||!page.events.every((e,i,rows)=>e&&Number.isSafeInteger(e.id)&&e.id>0&&e.id<(i?rows[i-1].id:cursor)&&typeof e.action==='string'&&Number.isSafeInteger(e.created_at)&&e.created_at>=0&&e.created_at<=8640000000000)||page.events_next!=null&&page.events_next!==page.events.at(-1).id)throw Error('Halaman riwayat tidak valid.');const rendered=page.events.map(e=>pn(eventLabel(e.action,statuses)+' · '+wib(e.created_at*1000)));list.append(...rendered);consumed=true;control.remove();next(page.events_next);}finally{busy=false;}});}};
  next(history.events_next);
  for(const x of history.rejected_receipts||[])timeline.append(pn('Alasan penolakan: '+x.reason+' · '+wib(x.created_at*1000)));
  if(history.proof_reused)timeline.append(pn('Perhatian Owner: hash bukti sama dengan order lain. Periksa mutasi bank/QRIS sebelum memverifikasi.','overdue'));
@@ -28,7 +28,7 @@ export async function loadOlderMessages({panel,messages,data,path,api,button,an,
  if(!panel.isConnected||data.messages_next!==cursor)return;
  if(!validOlderPage(page?.messages,page?.messages_next,cursor))throw Error('Halaman pesan tidak valid.');
  const fragment=document.createDocumentFragment();
- for(const m of page.messages.filter(m=>!buyerView||m.visibility!=='internal')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
+ for(const m of page.messages.filter(m=>!buyerView||m.visibility==='shared')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
  messages.prepend(fragment);data.messages_next=page.messages_next;if(!data.messages_next)control?.remove();
 }
 
