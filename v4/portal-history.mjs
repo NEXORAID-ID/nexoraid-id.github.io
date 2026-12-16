@@ -26,9 +26,9 @@ export async function loadOlderMessages({panel,messages,data,path,api,button,an,
  if(!data.messages_next||!panel.isConnected)return;
  const cursor=data.messages_next,page=await api(path+'overview?messages_before='+cursor);
  if(!panel.isConnected||data.messages_next!==cursor)return;
- if(!validOlderPage(page?.messages,page?.messages_next,cursor))throw Error('Halaman pesan tidak valid.');
+ if(!validOlderPage(page?.messages,page?.messages_next,cursor)||!page.messages.every((m,i,rows)=>m&&Number.isSafeInteger(m.id)&&m.id>0&&m.id<cursor&&(!i||m.id>rows[i-1].id)&&typeof m.actor_id==='string'&&typeof m.message==='string'&&Number.isSafeInteger(m.created_at)&&m.created_at>=0&&m.created_at<=8640000000000)||page.messages_next!=null&&page.messages_next!==page.messages[0]?.id)throw Error('Halaman pesan tidak valid.');
  const fragment=document.createDocumentFragment();
- for(const m of page.messages.filter(m=>!buyerView||m.visibility==='shared')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
+ for(const m of page.messages.filter(m=>m.visibility==='shared'||!buyerView&&m.visibility==='internal')){const a=an();a.append(smn((m.visibility==='internal'?'Internal · ':'')+(m.actor_id===user.id?'Saya':m.actor_id)+' · '+wib(m.created_at*1000)),pn(m.message));fragment.append(a);}
  messages.prepend(fragment);data.messages_next=page.messages_next;if(!data.messages_next)control?.remove();
 }
 

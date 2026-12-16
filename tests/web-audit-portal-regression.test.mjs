@@ -99,7 +99,7 @@ test('concurrent previous-message reads append the same cursor once',async()=>{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createDocumentFragment:()=>({items:[],append(x){this.items.push(x);}})}});
   const args={panel:{isConnected:true,querySelectorAll:()=>[]},messages:{prepend:f=>rows.push(...f.items)},data,path:'fixture/',api:()=>new Promise(r=>pending.push(r)),an:()=>({append(){}}),pn:String,smn:String,wib:String,user:{id:'buyer'},buyerView:true};
   const a=loadOlderMessages(args),b=loadOlderMessages(args);
-  const page={messages:[{actor_id:'buyer',visibility:'shared',message:'Fixture',created_at:1}],messages_next:50};
+  const page={messages:[{id:50,actor_id:'buyer',visibility:'shared',message:'Fixture',created_at:1}],messages_next:50};
   pending[0](page);await a;pending[1](page);await b;
   assert.equal(rows.length,1);assert.equal(data.messages_next,50);
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}

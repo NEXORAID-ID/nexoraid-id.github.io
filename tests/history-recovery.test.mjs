@@ -22,9 +22,23 @@ test('buyer pagination fails closed for unknown message visibility',async()=>{
  const old=Object.getOwnPropertyDescriptor(globalThis,'document'),rendered=[];
  try{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createDocumentFragment:()=>({items:[],append(x){this.items.push(x);}})}});
-  const row=visibility=>({actor_id:'buyer',visibility,message:visibility,created_at:1});
+  const row=(visibility,i)=>({id:i+1,actor_id:'buyer',visibility,message:String(visibility),created_at:1});
   const data={messages_next:100};
   await loadOlderMessages({panel:{isConnected:true,querySelectorAll:()=>[]},messages:{prepend:f=>rendered.push(...f.items)},data,path:'fixture/',api:async()=>({messages:['shared','internal','unexpected',undefined].map(row),messages_next:null}),an:()=>({append(...x){this.rows=x;}}),pn:String,smn:String,wib:String,user:{id:'buyer'},buyerView:true});
   assert.equal(rendered.length,1);assert.equal(rendered[0].rows[1],'shared');
  }finally{if(old)Object.defineProperty(globalThis,'document',old);else delete globalThis.document;}
+});
+
+test('older message pages reject overlapping, unordered, malformed and skipped cursors before rendering',async()=>{
+ const prior=Object.getOwnPropertyDescriptor(globalThis,'document'),rendered=[],data={messages_next:100};
+ const m=id=>({id,actor_id:'buyer',visibility:'shared',message:'message '+id,created_at:1});
+ let page;
+ try{
+  Object.defineProperty(globalThis,'document',{configurable:true,value:{createDocumentFragment:()=>({items:[],append(x){this.items.push(x);}})}});
+  const args={panel:{isConnected:true,querySelectorAll:()=>[]},messages:{prepend:f=>rendered.push(...f.items)},data,path:'fixture/',api:async()=>page,an:()=>({append(){}}),pn:String,smn:String,wib:String,user:{id:'buyer'},buyerView:true};
+  for(const bad of [{messages:[m(100)],messages_next:null},{messages:[m(99),m(99)],messages_next:null},{messages:[m(99),m(98)],messages_next:null},{messages:[m(98),null],messages_next:null},{messages:[{...m(98),message:null}],messages_next:null},{messages:[m(98),m(99)],messages_next:97}]){
+   page=bad;await assert.rejects(loadOlderMessages(args),/Halaman pesan tidak valid/);assert.equal(rendered.length,0);assert.equal(data.messages_next,100);
+  }
+  page={messages:[m(98),m(99)],messages_next:98};await loadOlderMessages(args);assert.equal(rendered.length,2);assert.equal(data.messages_next,98);
+ }finally{if(prior)Object.defineProperty(globalThis,'document',prior);else delete globalThis.document;}
 });
