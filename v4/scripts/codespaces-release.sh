@@ -10,7 +10,8 @@ case $# in
   *) echo 'Usage: codespaces-release.sh [--backup-only]'; exit 1 ;;
 esac
 cd "$(git rev-parse --show-toplevel)"
-REPO=NEXORAID-ID/nexoraid-id.github.io
+REPO="$(gh api repositories/1385964125 --jq .full_name)"
+[[ "${REPO,,}" == nexoraid-id/nexoraid-id.github.io || "${REPO,,}" == jxxzy/nexoraid-id.github.io ]] || { echo 'Unexpected release repository'; exit 1; }
 export REPO
 unset GITHUB_TOKEN GH_TOKEN
 [[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || { echo "Run in your own Codespace."; exit 1; }

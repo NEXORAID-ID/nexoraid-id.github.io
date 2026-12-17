@@ -6,7 +6,8 @@ umask 077
 cd "$(git rev-parse --show-toplevel)"
 unset GITHUB_TOKEN GH_TOKEN
 [[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || exit 1
-REPO=NEXORAID-ID/nexoraid-id.github.io
+REPO="$(gh api repositories/1385964125 --jq .full_name)"
+[[ "${REPO,,}" == nexoraid-id/nexoraid-id.github.io || "${REPO,,}" == jxxzy/nexoraid-id.github.io ]] || { echo 'Unexpected release repository'; exit 1; }
 git fetch origin main release/final-stable-candidate
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" || "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || exit 1
 git diff --quiet && git diff --cached --quiet || exit 1

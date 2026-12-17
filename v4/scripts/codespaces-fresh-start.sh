@@ -4,7 +4,8 @@ set -Eeuo pipefail
 set +x
 umask 077
 cd "$(git rev-parse --show-toplevel)"
-REPO=NEXORAID-ID/nexoraid-id.github.io
+REPO="$(gh api repositories/1385964125 --jq .full_name)"
+[[ "${REPO,,}" == nexoraid-id/nexoraid-id.github.io || "${REPO,,}" == jxxzy/nexoraid-id.github.io ]] || { echo 'Unexpected release repository'; exit 1; }
 unset GITHUB_TOKEN GH_TOKEN
 [[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || { echo "Use your own Codespace."; exit 1; }
 for cmd in gh node npm python3 age age-keygen jq curl git; do command -v "$cmd" >/dev/null; done

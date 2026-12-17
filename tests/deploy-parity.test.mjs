@@ -133,3 +133,5 @@ test('pending schema 37 push validates candidate without requesting protected pr
 });
 
  test('rental reconciliation accepts schema 37 only after exact inventory verification',async()=>{const s=await read('.github/workflows/cloudflare-v4.yml');assert.match(s,/\[35,36,37\]\.includes\(await verifyProductionMigrations\(\)\)/);assert.ok(s.indexOf('name: Verify deployment')<s.indexOf('name: Reconcile Owner-approved'));});
+
+test('owner Codespaces resolves transferred repository by immutable ID and refuses unrelated repositories',async()=>{for(const p of ['codespaces-release.sh','codespaces-fresh-start.sh','codespaces-archive-plan.sh','codespaces-fresh-preflight.sh']){const s=await read('v4/scripts/'+p);assert.match(s,/gh api repositories\/1385964125 --jq \.full_name/,p);assert.match(s,/Unexpected release repository/,p);assert.doesNotMatch(s,/^REPO=NEXORAID-ID\//m,p);assert.equal(bashSyntax(new URL('../v4/scripts/'+p,import.meta.url)).status,0,p);}});
