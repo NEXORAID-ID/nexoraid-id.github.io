@@ -29,7 +29,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    WHERE u.role='worker' AND u.id<>?
    AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)
    `;
-  const {results:rows}=await db.prepare(summary?`WITH roster AS (${rosterSQL}) SELECT name,online,capacity,active,COUNT(*) OVER() AS roster_total,SUM(online) OVER() AS roster_online,SUM(CASE WHEN online=1 AND active<capacity THEN 1 ELSE 0 END) OVER() AS roster_available,SUM(CASE WHEN name IS NULL OR trim(name)='' OR online NOT IN (0,1) OR capacity NOT BETWEEN 1 AND 5 OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY online DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(t,t-PRESENCE_TTL,owner||'').all();
+  const {results:rows}=await db.prepare(summary?`WITH roster AS MATERIALIZED (${rosterSQL}) SELECT name,online,capacity,active,COUNT(*) OVER() AS roster_total,SUM(online) OVER() AS roster_online,SUM(CASE WHEN online=1 AND active<capacity THEN 1 ELSE 0 END) OVER() AS roster_available,SUM(CASE WHEN name IS NULL OR trim(name)='' OR online NOT IN (0,1) OR capacity NOT BETWEEN 1 AND 5 OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY online DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(t,t-PRESENCE_TTL,owner||'').all();
   if(!Array.isArray(rows)||rows.length>50||rows.some(x=>typeof x.name!=='string'||!x.name.trim()||![0,1].includes(x.online)||!Number.isSafeInteger(x.capacity)||x.capacity<1||x.capacity>5||!Number.isSafeInteger(x.active)||x.active<0))return err('Status operasional tidak valid.',503);
   const workers=rows.map(x=>({name:x.name.trim().slice(0,64),online:x.online===1,available:x.online===1&&x.active<x.capacity}));
   const local={total:workers.length,online:workers.filter(x=>x.online).length,available:workers.filter(x=>x.available).length};
@@ -67,7 +67,7 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
     COUNT(CASE WHEN stage='review' THEN 1 END) AS review,
     (SELECT COUNT(DISTINCT s.order_id) FROM all_order_settlements s JOIN orders o ON o.id=s.order_id WHERE o.status='completed' AND s.created_at>=? AND s.created_at<=?) AS completed_today
     FROM stages`).bind(start,t),
-   db.prepare(summary?`WITH roster AS (${rosterSQL}) SELECT name,active,COUNT(*) OVER() AS roster_total,SUM(CASE WHEN name IS NULL OR trim(name)='' OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY active DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(owner||'')
+   db.prepare(summary?`WITH roster AS MATERIALIZED (${rosterSQL}) SELECT name,active,COUNT(*) OVER() AS roster_total,SUM(CASE WHEN name IS NULL OR trim(name)='' OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY active DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(owner||'')
   ]);
   const counts=stats?.results?.[0],rows=roster?.results;
   const keys=['active','quote','payment','waiting','assigned','working','review','completed_today'];
