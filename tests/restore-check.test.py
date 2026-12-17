@@ -445,7 +445,7 @@ class ProtectedCIBackupTests(unittest.TestCase):
         sha = "a"*40
         recipient = "age1"+"q"*58
         repo = "jxxzy/nexoraid-private-backup"
-        env = {"GITHUB_ACTIONS":"true","CI":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":"NEXORAID-ID/nexoraid-id.github.io","GITHUB_REF":"refs/heads/main","GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_WORKFLOW_REF":"NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main","NEXORAID_AUTO_BACKUP_APPROVED":"true","NEXORAID_WRITERS_FROZEN":"true","GITHUB_SHA":sha}
+        env = {"GITHUB_ACTIONS":"true","CI":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":"NEXORAID-ID/nexoraid-id.github.io","GITHUB_REPOSITORY_ID":"1385964125","GITHUB_REF":"refs/heads/main","GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_WORKFLOW_REF":"NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main","NEXORAID_AUTO_BACKUP_APPROVED":"true","NEXORAID_WRITERS_FROZEN":"true","GITHUB_SHA":sha}
         self.assertTrue(helper.approved_ci_mode(env,sha,recipient,repo))
         for key in env:
             with self.subTest(key=key):
