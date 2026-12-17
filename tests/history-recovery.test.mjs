@@ -13,6 +13,8 @@ test('malformed or overlapping history pages retain retry and render no partial 
   page={events,events_next:null};await assert.rejects(entry.fn(),/Halaman riwayat tidak valid/);
   assert.equal(entry.control.removed,false);assert.equal(list.children.length,1);
  }
+ page={events:[{id:99,action:'claim',created_at:1}]};
+ await assert.rejects(entry.fn(),/Halaman riwayat tidak valid/);assert.equal(entry.control.removed,false);assert.equal(list.children.length,1);
  page={events:[{id:99,action:'claim',created_at:1}],events_next:98};
  await assert.rejects(entry.fn(),/Halaman riwayat tidak valid/);
  page={events:[{id:99,action:'claim',created_at:1}],events_next:null};
@@ -36,7 +38,7 @@ test('older message pages reject overlapping, unordered, malformed and skipped c
  try{
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createDocumentFragment:()=>({items:[],append(x){this.items.push(x);}})}});
   const args={panel:{isConnected:true,querySelectorAll:()=>[]},messages:{prepend:f=>rendered.push(...f.items)},data,path:'fixture/',api:async()=>page,an:()=>({append(){}}),pn:String,smn:String,wib:String,user:{id:'buyer'},buyerView:true};
-  for(const bad of [{messages:[m(100)],messages_next:null},{messages:[m(99),m(99)],messages_next:null},{messages:[m(99),m(98)],messages_next:null},{messages:[m(98),null],messages_next:null},{messages:[{...m(98),message:null}],messages_next:null},{messages:[m(98),m(99)],messages_next:97}]){
+  for(const bad of [{messages:[m(98)]},{messages:[m(100)],messages_next:null},{messages:[m(99),m(99)],messages_next:null},{messages:[m(99),m(98)],messages_next:null},{messages:[m(98),null],messages_next:null},{messages:[{...m(98),message:null}],messages_next:null},{messages:[m(98),m(99)],messages_next:97}]){
    page=bad;await assert.rejects(loadOlderMessages(args),/Halaman pesan tidak valid/);assert.equal(rendered.length,0);assert.equal(data.messages_next,100);
   }
   page={messages:[m(98),m(99)],messages_next:98};await loadOlderMessages(args);assert.equal(rendered.length,2);assert.equal(data.messages_next,98);
