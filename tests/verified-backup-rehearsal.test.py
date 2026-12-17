@@ -54,5 +54,19 @@ class RehearsalTests(unittest.TestCase):
         with patch.object(r,"read_source",return_value=(["0001_fixture.sql"],{},{})),patch.object(r.backup,"pending_digest",side_effect=[([self.name,next_name],current),([self.name],prior)]),patch.object(r.backup,"run",return_value=b"changed"):
             with self.assertRaisesRegex(ValueError,"Previously rehearsed"):
                 r.rehearse("synthetic",self.e,self.sha,self.candidate,allow_appended_seller=True)
+
+class TransferredRepositoryBackupTests(unittest.TestCase):
+    def test_exact_repo_identity_and_workflow(self):
+        sha = "a"*40
+        recipient = "age1" + "q"*58
+        repo = "jxxzy/nexoraid-id.github.io"
+        env = {"GITHUB_ACTIONS":"true","CI":"true","RUNNER_ENVIRONMENT":"github-hosted","GITHUB_REPOSITORY":repo,"GITHUB_REPOSITORY_ID":"1385964125","GITHUB_REF":"refs/heads/main","GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_WORKFLOW_REF":repo+"/.github/workflows/cloudflare-v4.yml@refs/heads/main","NEXORAID_AUTO_BACKUP_APPROVED":"true","NEXORAID_WRITERS_FROZEN":"true","GITHUB_SHA":sha}
+        check=lambda e: r.backup.approved_ci_mode(e,sha,recipient,"jxxzy/nexoraid-private-backup")
+        self.assertTrue(check(env))
+        old="NEXORAID-ID/nexoraid-id.github.io"
+        self.assertTrue(check({**env,"GITHUB_REPOSITORY":old,"GITHUB_WORKFLOW_REF":old+"/.github/workflows/cloudflare-v4.yml@refs/heads/main"}))
+        for change in ({"GITHUB_REPOSITORY_ID":"1"},{"GITHUB_REPOSITORY_ID":""},{"GITHUB_REPOSITORY":"other/nexoraid-id.github.io"},{"GITHUB_WORKFLOW_REF":old+"/.github/workflows/cloudflare-v4.yml@refs/heads/main"},{"GITHUB_EVENT_NAME":"push"},{"NEXORAID_WRITERS_FROZEN":"false"}):
+            self.assertFalse(check({**env,**change}))
+
 if __name__=="__main__":
     unittest.main()

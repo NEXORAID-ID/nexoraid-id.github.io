@@ -108,11 +108,12 @@ test('protected deployment refuses stale or unverifiable main before backup and 
  const workflow=await read('.github/workflows/cloudflare-v4.yml'),script=bashFile(new URL('../v4/scripts/require-current-release.sh',import.meta.url));
  const checks=[...workflow.matchAll(/bash v4\/scripts\/require-current-release\.sh/g)].map(m=>m.index);
  assert.equal(checks.length,3);assert.ok(checks[0]<workflow.indexOf('name: Validate and build'));assert.ok(checks[1]<workflow.indexOf('name: Guard financial migrations'));assert.ok(checks[2]<workflow.indexOf('d1 migrations apply "$D1_DATABASE_NAME" --remote'));
- const sha='a'.repeat(40),env={...process.env,GITHUB_REPOSITORY:'NEXORAID-ID/nexoraid-id.github.io',GITHUB_REF:'refs/heads/main',GITHUB_SHA:sha,FIXTURE_CHECKOUT:sha,FIXTURE_MAIN:sha,FIXTURE_API_FAIL:'no'};
+ const sha='a'.repeat(40),env={...process.env,GITHUB_REPOSITORY:'NEXORAID-ID/nexoraid-id.github.io',GITHUB_REPOSITORY_ID:'1385964125',GITHUB_REF:'refs/heads/main',GITHUB_SHA:sha,FIXTURE_CHECKOUT:sha,FIXTURE_MAIN:sha,FIXTURE_API_FAIL:'no'};
  const fixture='git(){ printf "%s\\n" "$FIXTURE_CHECKOUT"; }; gh(){ [ "$FIXTURE_API_FAIL" != yes ] || return 1; printf "%s\\n" "$FIXTURE_MAIN"; }; source "$1"';
  const run=patch=>runBash(['-c',fixture,'fixture',script],{env:{...env,...patch}});
  const baseline=run({});assert.equal(baseline.status,0,baseline.stderr||baseline.stdout);
- for(const patch of [{FIXTURE_MAIN:'b'.repeat(40)},{FIXTURE_API_FAIL:'yes'},{FIXTURE_CHECKOUT:'b'.repeat(40)},{GITHUB_REF:'refs/heads/other'},{GITHUB_SHA:''}])assert.equal(run(patch).status,1);
+ assert.equal(run({GITHUB_REPOSITORY:'jxxzy/nexoraid-id.github.io'}).status,0);
+ for(const patch of [{GITHUB_REPOSITORY_ID:'123'},{GITHUB_REPOSITORY_ID:''},{GITHUB_REPOSITORY:'other/nexoraid-id.github.io'},{FIXTURE_MAIN:'b'.repeat(40)},{FIXTURE_API_FAIL:'yes'},{FIXTURE_CHECKOUT:'b'.repeat(40)},{GITHUB_REF:'refs/heads/other'},{GITHUB_SHA:''}])assert.equal(run(patch).status,1);
 });
 
 test('pending schema 37 push validates candidate without requesting protected production approval',async()=>{
@@ -130,3 +131,5 @@ test('pending schema 37 push validates candidate without requesting protected pr
  assert.ok(manual.indexOf('Pending schema 37:')<manual.indexOf('age-keygen -o'));
  assert.equal(bashSyntax(new URL('../v4/scripts/codespaces-release.sh',import.meta.url)).status,0);
 });
+
+ test('rental reconciliation accepts schema 37 only after exact inventory verification',async()=>{const s=await read('.github/workflows/cloudflare-v4.yml');assert.match(s,/\[35,36,37\]\.includes\(await verifyProductionMigrations\(\)\)/);assert.ok(s.indexOf('name: Verify deployment')<s.indexOf('name: Reconcile Owner-approved'));});

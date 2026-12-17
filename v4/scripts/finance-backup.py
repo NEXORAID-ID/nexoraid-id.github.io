@@ -234,14 +234,16 @@ def private_release_roundtrip(repo, encrypted, work, stamp):
 
 def approved_ci_mode(env, candidate, owner_recipient, backup_repo):
     """Only the protected, explicitly dispatched main workflow may use CI backup."""
+    repo = env.get("GITHUB_REPOSITORY", "")
     return (
         env.get("GITHUB_ACTIONS") == "true"
         and env.get("CI") == "true"
         and env.get("RUNNER_ENVIRONMENT") == "github-hosted"
-        and env.get("GITHUB_REPOSITORY") == "NEXORAID-ID/nexoraid-id.github.io"
+        and env.get("GITHUB_REPOSITORY_ID") == "1385964125"
+        and repo.lower() in {"nexoraid-id/nexoraid-id.github.io", "jxxzy/nexoraid-id.github.io"}
         and env.get("GITHUB_REF") == "refs/heads/main"
         and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-        and env.get("GITHUB_WORKFLOW_REF") == "NEXORAID-ID/nexoraid-id.github.io/.github/workflows/cloudflare-v4.yml@refs/heads/main"
+        and env.get("GITHUB_WORKFLOW_REF") == f"{repo}/.github/workflows/cloudflare-v4.yml@refs/heads/main"
         and env.get("NEXORAID_AUTO_BACKUP_APPROVED") == "true"
         and env.get("NEXORAID_WRITERS_FROZEN") == "true"
         and isinstance(candidate, str)

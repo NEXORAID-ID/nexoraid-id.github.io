@@ -4,7 +4,8 @@ set -euo pipefail
 set +x
 umask 077
 [[ "${GITHUB_ACTIONS:-}" == true && "${CI:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || { echo 'Protected hosted CI required'; exit 1; }
-[[ "${GITHUB_REPOSITORY:-}" == NEXORAID-ID/nexoraid-id.github.io && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || { echo 'Explicit main dispatch required'; exit 1; }
+repo="${GITHUB_REPOSITORY:-}"
+[[ "${GITHUB_REPOSITORY_ID:-}" == 1385964125 && ( "${repo,,}" == nexoraid-id/nexoraid-id.github.io || "${repo,,}" == jxxzy/nexoraid-id.github.io ) && "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || { echo 'Explicit main dispatch required'; exit 1; }
 [[ "${NEXORAID_AUTO_BACKUP_APPROVED:-}" == true && "${NEXORAID_WRITERS_FROZEN:-}" == true && "${MAINTENANCE_MODE:-}" == true ]] || { echo 'Owner freeze and offline recovery confirmation required'; exit 1; }
 [[ "${GITHUB_SHA:-}" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || { echo 'Exact reviewed commit required'; exit 1; }
 [[ "${NEXORAID_BACKUP_OWNER_RECIPIENT:-}" =~ ^age1[023456789acdefghjklmnpqrstuvwxyz]{58}$ && -n "${NEXORAID_BACKUP_REPO_TOKEN:-}" ]] || { echo 'Configure Owner public recipient and dedicated private backup repository token'; exit 1; }
