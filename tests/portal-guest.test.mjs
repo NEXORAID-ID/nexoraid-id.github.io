@@ -39,3 +39,23 @@ test('duplicate storefront source parameters never mark a handoff as a source ba
  await import('../v4/portal-guest.mjs?test=ambiguous-source');assert.equal(m.get('nexo-storefront-handoff-v1:source'),'direct');assert.equal(login.hidden,false);
  }finally{for(const [k,v] of Object.entries(old))if(v===undefined)delete globalThis[k];else globalThis[k]=v;}
 });
+
+test('history restrictions preserve the cart and login after an OAuth error',async t=>{
+ const storage=new Map(),login={hidden:true},status={};
+ const globals={
+  sessionStorage:{setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+  location:{pathname:'/portal.html',search:'?login_error=provider_error',hash:'#cart='+encodeURIComponent(JSON.stringify([{service_id:'windows-license',quantity:2}]))},
+  document:{getElementById:id=>id==='status'?status:id==='login'?login:null},
+  history:{replaceState(){throw new DOMException('Blocked','SecurityError');}},
+  window:{isSecureContext:false},addEventListener:()=>{}
+ };
+ for(const [key,value] of Object.entries(globals)){
+  const old=Object.getOwnPropertyDescriptor(globalThis,key);
+  t.after(()=>{if(old)Object.defineProperty(globalThis,key,old);else delete globalThis[key];});
+  Object.defineProperty(globalThis,key,{value,configurable:true});
+ }
+ await import('../v4/portal-guest.mjs?test=restricted-history');
+ assert.equal(login.hidden,false);
+ assert.match(status.textContent,/Discord/);
+ assert.deepEqual(JSON.parse(storage.get('nexo-storefront-handoff-v1')),[{service_id:'windows-license',quantity:2}]);
+});

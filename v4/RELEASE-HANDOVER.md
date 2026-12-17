@@ -290,3 +290,9 @@ The new static `v4/TRACEABILITY-SOURCE-INVENTORY.json` ties all 373 current row 
 
 ## Schema 036 — ticket integrity batch (12 December 2026)
 Website source candidate hardens duplicate message ACK/replay, cross-guild channel collisions, malformed queue counters, duplicate canonical snapshot identities, closure readiness and durable closure gates, and exact Owner/Discord message completion authorization. Real SQLite regression assertions retained; execution pending CI. No SQL migration, no schema 037, no data write or maintenance change. Do not claim live acceptance or close audit IDs solely from these changes. Bot remains unchanged. B131/B173 full pagination and B136 unassigned non-joki completion require matching client/database policy contracts; existing caps and immutable settlement rules not bypassed.
+
+## Checkout regression checkpoint (web base b391a7e, bot e4eee98)
+
+- Guest OAuth return with blocked history edits now keeps the saved basket and enables login. Local portal core and guest tests passed 12/12, including the previously failing SecurityError case.
+- Bot rejects confirmation expired during catalog refresh and holds uncertain writes for ten minutes from failure in memory. Local commerce panel tests passed 19/19, including two previously failing cases. Restart protection and live acceptance remain unverified.
+- No production changes or blocker closures. Recheck paired CI before promotion.

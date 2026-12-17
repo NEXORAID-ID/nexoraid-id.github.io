@@ -9,14 +9,14 @@ if(location.hash.startsWith('#cart=')){
   const incoming=parseStorefrontCart(decodeURIComponent(location.hash.slice(6)));
   if(!incoming)throw Error('invalid cart');
   if(!storeCartHandoff(storage,cartKey,incoming,params))throw Error('storage');
-  history.replaceState(null,'',location.pathname+location.search);
+  try{history.replaceState(null,'',location.pathname+location.search);}catch{/* Keep the saved cart if history edits are blocked. */}
  }catch{clearCartHandoff(storage,cartKey);handoffError='Pilihan belanja tidak dapat disimpan. Kembali ke katalog atau gunakan keranjang portal.';}
 }
 const error=params.get('login_error');
 if(status){
  status.textContent=handoffError||(error?(Object.hasOwn(loginMessages,error)?loginMessages[error]:'Login gagal. Coba lagi.'):'Masuk untuk mengakses dashboard.');
 }
-if(error)history.replaceState(null,'',location.pathname+location.hash);
+if(error){try{history.replaceState(null,'',location.pathname+location.hash);}catch{/* Login must remain accessible. */}}
 // Store storefront handoff before enabling OAuth navigation for checkout/deep links.
 const login=document.getElementById('login');if(login)login.hidden=false;
 if(window.isSecureContext&&'serviceWorker' in navigator){
