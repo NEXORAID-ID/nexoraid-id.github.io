@@ -4,13 +4,31 @@ export function manualPayoutHistoryLabel(x,money){
  return 'Perlu review fakta payout';
 }
 export async function renderPayoutHistory({host,api,path,money,pn,button,valid=()=>host.isConnected}){
+ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
+ const cents=x=>Number.isSafeInteger(x)&&x>=0;
+ const seen=new Set();let busy=false,expected='',last=null;
+ const active=()=>host.isConnected!==false&&valid();
  const load=async(cursor='')=>{
-  const d=await api(path+(cursor?(path.includes('?')?'&':'?')+'after='+encodeURIComponent(cursor):''));
-  if(!valid())return;
-  if(!cursor)host.replaceChildren(pn('Payout tercatat: '+money(d.summary.recorded_paid)),pn('Kelebihan setelah refund: '+money(d.summary.reconciliation_exposure)),pn('Payout perlu review: '+d.summary.reconciliation_count));
-  host.querySelector('[data-manual-history-more]')?.remove();
-  for(const x of d.items)host.append(pn(x.order_id+' · '+money(x.amount)+' · '+new Date(x.transferred_at*1000+25200000).toISOString().slice(0,16).replace('T',' ')+' WIB · '+manualPayoutHistoryLabel(x,money)));
-  if(d.next){const wrap=document.createElement('div');wrap.dataset.manualHistoryMore='true';button(wrap,'Payout sebelumnya',()=>load(d.next));host.append(wrap);}
+  if(busy||cursor!==expected||!active())return;
+  busy=true;
+  try{
+   const d=await api(path+(cursor?(path.includes('?')?'&':'?')+'after='+encodeURIComponent(cursor):''));
+   if(!active()||cursor!==expected)return;
+   const s=d?.summary,items=d?.items;
+   if(!s||!cents(s.recorded_paid)||!cents(s.reconciliation_exposure)||!cents(s.reconciliation_count)||!Array.isArray(items)||items.length>50||!(d.next===null||uuid(d.next)&&items.length>0&&d.next===items.at(-1)?.intent_id&&d.next!==cursor))throw Error('Halaman payout tidak valid.');
+   const pageIds=new Set();let previous=last;
+   for(const x of items){
+    if(!x||!uuid(x.intent_id)||!uuid(x.order_id)||!cents(x.amount)||x.amount===0||!cents(x.transferred_at)||x.transferred_at>8640000000000-25200||![0,1].includes(x.reconciliation_required)||!cents(x.overpaid_amount)||seen.has(x.intent_id)||pageIds.has(x.intent_id)||previous&&(x.transferred_at>previous.transferred_at||x.transferred_at===previous.transferred_at&&x.intent_id<=previous.intent_id))throw Error('Halaman payout tidak valid.');
+    pageIds.add(x.intent_id);previous=x;
+   }
+   // Render into detached nodes before changing the current page or cursor.
+   const rows=items.map(x=>pn(x.order_id+' · '+money(x.amount)+' · '+new Date(x.transferred_at*1000+25200000).toISOString().slice(0,16).replace('T',' ')+' WIB · '+manualPayoutHistoryLabel(x,money)));
+   const summary=cursor?[]:[pn('Payout tercatat: '+money(s.recorded_paid)),pn('Kelebihan setelah refund: '+money(s.reconciliation_exposure)),pn('Payout perlu review: '+s.reconciliation_count)];
+   let wrap;if(d.next){wrap=document.createElement('div');wrap.dataset.manualHistoryMore='true';button(wrap,'Payout sebelumnya',()=>load(d.next));}
+   if(!cursor)host.replaceChildren(...summary);
+   host.querySelector('[data-manual-history-more]')?.remove();host.append(...rows,...(wrap?[wrap]:[]));
+   for(const id of pageIds)seen.add(id);last=previous;expected=d.next;
+  }finally{busy=false;}
  };
  return load();
 }

@@ -1,5 +1,13 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Current checkpoint — 18 December 2026 WIB
+
+- Starting exact candidate pair web `bf0fbf36c4f13c48dfeec7edaa2554240bdbe909` / bot `39bf97e77bc22b58f7d4606b236dedced8d63488`: web Pages 50112013062 and V4 50112012860 SUCCESS; bot CI 50113496706, security 50113497055, exact-pair UAT 50113496733 SUCCESS. Candidate branches ahead of main 7/22 commits respectively. Bot PR #106 remains open; no new PR.
+- Production drift job 50195736053 / 154804163205 failed on 18 Dec 07:49 WIB; diagnostic observed schema 36, maintenance true, deployed SHA 293379095011cba1d8daf584468c9445c132bccd, main expected 90f10b7206a12fd4f4be5b3a3580568a230be386, expected schema 37, OAuth 503, independent D1 migration inventory required, public_ready false. All 1,099 drift unit checks passed. Strict production gate remains correctly red; do not change expected schema or bypass it.
+- H08/D22 related isolated UI hardening: payout history now validates complete bounded pages, unique ordered receipts and cursor before any DOM mutation. Malformed/overlapping response leaves prior rows and retry control intact; concurrent or stale clicks cannot duplicate receipts. New tests/payout-history-recovery.test.mjs reproduced partial rendering/RangeError on previous source and passed on corrected source. Actual payouts/ledger acceptance remains open.
+- Bot payment-proof candidate correction: require explicitly false maintenance, bounded snapshot and one unambiguous canonical order before downloading proof; synthetic isolated exact-module test with Discord/transport stubs failed on prior source and passed after correction. Canonical paymentProofBridge regression extended; full CI pending on the next exact pair.
+- No production write, payment, Discord action, deployment, schema change or maintenance toggle. Keep all 12 active acceptance blockers open, 333 T / 23 L / 17 B. Re-pin bot manifest to this exact web candidate, rerun existing CI and cross-repo gate before promotion; maintain 036 until gate and Owner approval.
+
 ## Current checkpoint — 17 December 2026 WIB
 
 - Existing production Cloudflare D1 binding: read-only ledger 36 rows, latest 0036_management_seller.sql, 0037 absent; Worker maintenance true. Railway production main 223cf0060b44ca48f2e2f4b42ce3f8702c4e8eaa SUCCESS. No real payment, production writes, migrations, maintenance changes or branch deletion.
