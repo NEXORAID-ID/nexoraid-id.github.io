@@ -2,7 +2,7 @@
 
 ## Scope and repository identity
 
-| Repository | Repository ID | Remote | Local main | Remote main |
+| Repository | Repository ID | Remote | Local main at inventory start | Remote main |
 |---|---:|---|---|---|
 | Website | 1385964125 | `jxxzy/nexoraid-id.github.io` | `920cdd26ffd5899890503032e0dff835e86e8d1a` | `ee4375b29626dcb54ab9047bedb1e657b20f89ce` |
 | Bot | 1472709693 | `jxxzy/nexoraid-bot` | `8c884dfa3441788b788c6c5d16b565ca3364000c` | `0414855d639ba61771c1d6d56e41e8007e6d0a63` |
@@ -54,7 +54,7 @@ They preserve the initial local/remote refs. A fresh bundle of the final audited
 
 ## Active branch dependencies
 
-The old candidate name was referenced by website archive/preflight/release scripts, bot CI, the alternate Travis branch allowlist, and the Owner acceptance procedure. Local changes now make those active workflows and procedures main-only; historic evidence/checklist entries retain their original branch names as historical facts. The bot paired manifest now pins website local SHA `920cdd26ffd5899890503032e0dff835e86e8d1a`, tree `f54ddc985fdd4316b3104fd95caa15799ba9278c`; the pair was checked against local Git.
+The old candidate name was referenced by website archive/preflight/release scripts, bot CI, the alternate Travis branch allowlist, and the Owner acceptance procedure. Local changes now make those active workflows and procedures main-only; historic evidence/checklist entries retain their original branch names as historical facts. The bot paired manifest now pins website local main SHA `1a36f17bce94788493b4175a63821f4278e15122`, tree `95af6a91adbe6a9afbe268cc29f79cbdb38da266`; both were checked against local Git. This local pairing is not evidence of remote CI for the unpushed SHA.
 
 These changes are not on remote main. Remote deletion is therefore deferred: pushing either main can trigger Cloudflare/Pages or Railway workflows, and the current production release gates are not green. Deleting candidate refs before these active references reach main would also leave the remote release scripts/procedures pointing at a missing ref. No branch was deleted, no push/force-push was made, and no deployment was triggered.
 
