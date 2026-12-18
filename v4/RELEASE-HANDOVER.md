@@ -1,5 +1,12 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Current checkpoint — 18 December 2026 WIB (Windows regression portability and release hold)
+
+- Synchronized `main` baseline: web `ee4375b29626dcb54ab9047bedb1e657b20f89ce`, bot `0414855d639ba61771c1d6d56e41e8007e6d0a63`. Web Pages run 50240465310 and V4 run 50240465405 succeeded; V4 security and isolated D1 passed, release-intent passed, production deploy was skipped. Bot CI 50240537508, dependency audit 50240537527, and exact-pair finance/ticket UAT 50240537492 succeeded at the bot baseline.
+- Local web `npm run check`: 1,871/1,871 tests passed; build produced 514 pages and verified 16,453 local links/assets. Local bot release gate after Windows portability corrections: 1,366 passed, 0 failed, 7 platform-specific skips of 1,373 tests; production dependency audit found 0 vulnerabilities; native Opus/FFmpeg content check passed 200 frames / 4,000 ms / stereo 48 kHz / 440 Hz. This is local source/codec evidence, not live voice, production, or feature acceptance.
+- Bot Windows test corrections preserve Linux release behavior: directory fsync is skipped only on Windows; POSIX-private archive assertions remain enforced on Linux and Windows explicitly rejects unverifiable private paths. Windows-only process/path assertions now use native semantics. No feature finding, blocker, or 373 acceptance row is closed by these test-harness corrections; canonical status remains 333 T / 23 L / 17 B, including 12 active blockers.
+- Read-only production drift run 50242517407 observed deployed SHA `293379095011cba1d8daf584468c9445c132bccd`, schema 36, maintenance true, database ready, OAuth entry HTTP 503, independent migration inventory unverified, and `public_ready=false`. Keep schema 036 and maintenance ON. Do not push a commit that may trigger Railway deployment, run 037, or alter expected schema/SHA until the production and protected acceptance gates are resolved. No production write, deployment, Discord mutation, payment, or migration was performed in this checkpoint.
+
 ## Current checkpoint — 18 December 2026 WIB (remaining register recovery)
 
 - Starting verified main web `ee5120e0b45b50256815c83054018c2093e887d0` Pages 50238516661/V4 50238516606 SUCCESS (1,866/1,866, Chromium and isolated D1); bot `4f8b0a08bbd657959ce072f5645259b97a08cca0` CI 50238576313 (1,363/1,363), dependency 50238576276 and exact-pair UAT 50238576302 (2,022/2,022) SUCCESS. Production V4 deploy skipped, not a live acceptance.
