@@ -33,17 +33,20 @@ async function mabarBonus(db,order){
 function redact(o,user){if(user.role==='worker'&&o.status==='requested'&&o.customer_id!==user.id)return {...o,customer_id:null};return o;}
 export async function listOrders(db,user,url,exclusive=false){
  const {where,args}=scopeFor(user,exclusive);
- const status=url.searchParams.get('status')||'',q=(url.searchParams.get('q')||'').trim(),cursor=url.searchParams.get('cursor')||'';
+ const status=url.searchParams.get('status')||'',q=(url.searchParams.get('q')||'').trim(),cursor=url.searchParams.get('cursor')||'',rawLimit=url.searchParams.get('limit');
  if(status==='archived'&&user.role!=='owner')return err('Khusus owner.',403);
- if(status&&status!=='archived'&&!statuses.includes(status)||q.length>100)return err('Filter tidak valid.',400);
+ if(status&&status!=='archived'&&!statuses.includes(status)||q.length>100||url.searchParams.getAll('limit').length>1||rawLimit!==null&&!/^(?:[1-9]|[1-4]\d|50)$/.test(rawLimit))return err('Filter tidak valid.',400);
+ const limit=rawLimit===null?50:Number(rawLimit);
  const conditions=[where],bind=[...args];
  if(staff(user.role))conditions.push(status==='archived'?archivedSQL:'NOT '+archivedSQL);
  if(status&&status!=='archived'){conditions.push('o.status=?');bind.push(status);}
  if(q){const ownerSearch=user.role==='owner'?" OR instr(o.customer_id,?)>0 OR EXISTS(SELECT 1 FROM users u WHERE u.id=o.customer_id AND instr(lower(u.display_name),lower(?))>0)":"";conditions.push("(instr(lower(o.id),lower(?))>0 OR instr(lower(o.service_id),lower(?))>0"+ownerSearch+")");bind.push(q,q,...(ownerSearch?[q,q]:[]));}
- if(cursor){const [time,id,extra]=cursor.split(':');if(extra||!/^\d{1,12}$/.test(time)||!uuid.test(id||''))return err('Cursor tidak valid.',400);conditions.push('(o.created_at<? OR (o.created_at=? AND o.id<?))');bind.push(Number(time),Number(time),id);}
- const rows=(await db.prepare('SELECT '+orderFields+joins+' WHERE '+conditions.join(' AND ')+' ORDER BY o.created_at DESC,o.id DESC LIMIT 51').bind(...bind).all()).results;
- const page=rows.slice(0,50).map(o=>redact(o,user));const last=page.at(-1);
- return json({orders:page,next:rows.length>50?last.created_at+':'+last.id:null});
+ let cursorCondition='';const cursorBind=[];
+ if(cursor){const [time,id,extra]=cursor.split(':');if(extra||!/^\d{1,12}$/.test(time)||!uuid.test(id||''))return err('Cursor tidak valid.',400);cursorCondition=' WHERE created_at<? OR (created_at=? AND id<?)';cursorBind.push(Number(time),Number(time),id);}
+ const sql='WITH matching AS (SELECT '+orderFields+',COUNT(*) OVER() AS total_count'+joins+' WHERE '+conditions.join(' AND ')+') SELECT * FROM matching'+cursorCondition+' ORDER BY created_at DESC,id DESC LIMIT ?';
+ const rows=(await db.prepare(sql).bind(...bind,...cursorBind,limit+1).all()).results;
+ const page=rows.slice(0,limit).map(o=>redact(o,user));const last=page.at(-1);
+ return json({orders:page,total:rows[0]?.total_count??0,next:rows.length>limit?last.created_at+':'+last.id:null});
 }
 const ownerAttentionQuery="SELECT COUNT(CASE WHEN f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN f.state='paid' AND o.status='requested' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.status IN ('requested','claimed','confirmed','processing')";
 export async function ownerAttention(db){return db.prepare(ownerAttentionQuery).bind(now()).first();}
