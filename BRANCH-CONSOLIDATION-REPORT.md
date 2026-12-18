@@ -39,8 +39,7 @@ Bot `0414855..8c884df` contains four local commits:
 - `5ea2f33` — add staff-gated read-only roster pages and pin the website contract.
 - `8c884df` — target bot checks to main.
 
-No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These commits have not been pushed; local main is ahead of remote main by 3 website and 4 bot commits.
-No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These seven baseline commits had not been pushed at inventory time. The audit added website commits `1a36f17` (main-only preflights/report) and `1679824` (checkpoint SHA clarification), plus bot commits `0216993` (main-only release/source-repository policy) and `635a354` (exact post-audit web pin). These audit commits are also local-only. After the final report/pin commits, expected local-ahead totals are 6 website and 7 bot commits; there are no dirty or untracked project files.
+No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These seven baseline commits had not been pushed at inventory time. The audit added website commits `1a36f17` (main-only preflights/report), `1679824` (checkpoint SHA clarification), and `5ea51de` (branch report); bot commits `0216993` (main-only release/source-repository policy), `635a354`, and `abd41c7` (exact post-audit website pins). These audit commits are also local-only. After the report finalization and final pin commits, local main is 7 website and 8 bot commits ahead of remote; there are no dirty or untracked project files.
 
 ## Local changes and preservation
 
@@ -50,8 +49,10 @@ The supplied complete-history bundles were verified before work:
 
 - `G:/NEXORAID-FINAL/nexoraid-web-prebranch-cleanup-20261218.bundle`
 - `G:/NEXORAID-FINAL/nexoraid-bot-prebranch-cleanup-20261218.bundle`
+- `G:/NEXORAID-FINAL/nexoraid-web-main-only-audit-20261218.bundle`
+- `G:/NEXORAID-FINAL/nexoraid-bot-main-only-audit-20261218.bundle`
 
-They preserve the initial local/remote refs. Fresh final-state bundles will be generated and verified after all local audit commits; no remote branch deletion is authorized before the final backup readback.
+The original bundles preserve the initial refs. The new bundles were generated and verified after local audit commits; both include complete history and the then-current local main plus all fetched remote refs. No remote branch deletion was performed.
 
 ## Active branch dependencies
 
