@@ -1,5 +1,16 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Current checkpoint — 18 December 2026 22:45 WIB
+
+- Full cross-conversation/current-provider audit is recorded in [AUDIT-CURRENT-2026-12-18.md](AUDIT-CURRENT-2026-12-18.md).
+- Exact Git heads at audit cut: website `7933142984e150b872e56eb37e07d0e1a0167f7d`; bot `0414855d639ba61771c1d6d56e41e8007e6d0a63`.
+- Website exact-head CI: 1,873/1,873 source tests, 514-page build, 16,453 links/assets, Pages/V4 workflows SUCCESS; production publish/deploy jobs intentionally skipped. Latest order-list fixes add role-scoped keyset pagination, exact filtered totals, exhausted-cursor total preservation and regression coverage.
+- Bot exact-head CI: 1,371/1,371, dependency audit clean, exact-pair finance/ticket workflow SUCCESS; Railway production deployment matches `0414855` and is SUCCESS.
+- Cloudflare production remains intentionally behind current website main: `RELEASE_SHA=293379095011cba1d8daf584468c9445c132bccd`, maintenance true, D1 migration ledger ends at 0036; 0037 is absent. Keep maintenance ON and migration 037 held.
+- Latest individually reconciled 553 snapshot remains 173 targeted-evidence rows (117 web, 56 bot), 297 partial/candidate, 32 open/gate, 4 schema-037-held and 47 policy/duplicate/design rows. New aggregate CI does not automatically close individual IDs.
+- 373 source-index coverage is strong but semantic acceptance is explicitly false; retain canonical 333 T / 23 L / 17 B and the 12 active protected acceptance blockers until exact evidence closes them.
+- Branch state: website only `main`; bot candidate branch is 0 commits ahead / 4 behind `main`, so it has no missing changes to merge.
+
 ## Branch consolidation audit — 18 December 2026 WIB
 
 - At branch inventory time, verified official repositories by numeric ID: website `1385964125` (`jxxzy/nexoraid-id.github.io`), bot `1472709693` (`jxxzy/nexoraid-bot`). Both local checkouts use `main`; website `920cdd26ffd5899890503032e0dff835e86e8d1a` was 3 commits ahead of remote `ee4375b29626dcb54ab9047bedb1e657b20f89ce`; bot `8c884dfa3441788b788c6c5d16b565ca3364000c` was 4 commits ahead of remote `0414855d639ba61771c1d6d56e41e8007e6d0a63`. The report/preflight commit advanced local website main afterward; remote SHAs are unchanged.
