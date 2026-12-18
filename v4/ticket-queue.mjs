@@ -20,7 +20,8 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
  if(b?.action==='assignment-access-capability')return json({ok:true,read_only:true,mode:'scoped_v1',maintenance:Boolean(maintenance),random_assignment_exclusive:exclusive===true});
  if(b?.action==='operational-status'){
   // Machine-authenticated, read-only roster: display names and attendance only.
-  const summary=b.roster_summary===1;
+  const summary=b.roster_summary===1,paged=b.roster_page!==undefined,page=paged?b.roster_page:1,pageSize=paged?20:50;
+  if(b.roster_summary!==undefined&&!summary||paged&&(!summary||!Number.isSafeInteger(page)||page<1||page>1000))return err('Parameter roster tidak valid.',400);
   const rosterSQL=`SELECT u.id AS roster_id,u.display_name AS name,
    CASE WHEN p.available=1 AND p.updated_at<=? AND (p.updated_at>? OR ${persistentPresenceSQL('p')}) THEN 1 ELSE 0 END AS online,
    ${workerCapacitySQL('u',maxTickets)} AS capacity,
@@ -29,13 +30,18 @@ export async function ticketQueue({db,r,m,readBody,clock=()=>Math.floor(Date.now
    WHERE u.role='worker' AND u.id<>?
    AND NOT EXISTS(SELECT 1 FROM account_suspensions a WHERE a.user_id=u.id)
    `;
-  const {results:rows}=await db.prepare(summary?`WITH roster AS MATERIALIZED (${rosterSQL}) SELECT name,online,capacity,active,COUNT(*) OVER() AS roster_total,SUM(online) OVER() AS roster_online,SUM(CASE WHEN online=1 AND active<capacity THEN 1 ELSE 0 END) OVER() AS roster_available,SUM(CASE WHEN name IS NULL OR trim(name)='' OR online NOT IN (0,1) OR capacity NOT BETWEEN 1 AND 5 OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY online DESC,name COLLATE NOCASE,roster_id LIMIT 50`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51').bind(t,t-PRESENCE_TTL,owner||'').all();
-  if(!Array.isArray(rows)||rows.length>50||rows.some(x=>typeof x.name!=='string'||!x.name.trim()||![0,1].includes(x.online)||!Number.isSafeInteger(x.capacity)||x.capacity<1||x.capacity>5||!Number.isSafeInteger(x.active)||x.active<0))return err('Status operasional tidak valid.',503);
+  const rosterQuery=summary?`WITH roster AS MATERIALIZED (${rosterSQL}) SELECT name,online,capacity,active,COUNT(*) OVER() AS roster_total,SUM(online) OVER() AS roster_online,SUM(CASE WHEN online=1 AND active<capacity THEN 1 ELSE 0 END) OVER() AS roster_available,SUM(CASE WHEN name IS NULL OR trim(name)='' OR online NOT IN (0,1) OR capacity NOT BETWEEN 1 AND 5 OR active<0 THEN 1 ELSE 0 END) OVER() AS roster_invalid FROM roster ORDER BY online DESC,name COLLATE NOCASE,roster_id LIMIT ${pageSize} OFFSET ?`:rosterSQL+' ORDER BY u.display_name COLLATE NOCASE,u.id LIMIT 51';
+  const rosterArgs=summary?[t,t-PRESENCE_TTL,owner||'',(page-1)*pageSize]:[t,t-PRESENCE_TTL,owner||''];
+  const {results:rows}=await db.prepare(rosterQuery).bind(...rosterArgs).all();
+  if(!Array.isArray(rows))return err('Status operasional tidak valid.',503);
+  if(paged&&page>1&&!rows.length)return err('Halaman roster tidak ditemukan.',404);
+  if(rows.length>(summary?pageSize:50)||rows.some(x=>typeof x.name!=='string'||!x.name.trim()||![0,1].includes(x.online)||!Number.isSafeInteger(x.capacity)||x.capacity<1||x.capacity>5||!Number.isSafeInteger(x.active)||x.active<0))return err('Status operasional tidak valid.',503);
   const workers=rows.map(x=>({name:x.name.trim().slice(0,64),online:x.online===1,available:x.online===1&&x.active<x.capacity}));
   const local={total:workers.length,online:workers.filter(x=>x.online).length,available:workers.filter(x=>x.available).length};
   const counts=summary&&rows.length?{total:rows[0].roster_total,online:rows[0].roster_online,available:rows[0].roster_available}:local;
-  if(summary&&(!Object.values(counts).every(n=>Number.isSafeInteger(n)&&n>=0)||counts.available>counts.online||counts.online>counts.total||workers.length!==Math.min(50,counts.total)||counts.online<local.online||counts.available<local.available||counts.total-counts.online<local.total-local.online||counts.online-counts.available<local.online-local.available||rows.some(x=>x.roster_invalid!==0||x.roster_total!==counts.total||x.roster_online!==counts.online||x.roster_available!==counts.available)))return err('Status operasional tidak valid.',503);
-  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),...counts,workers,...(summary?{roster_summary:1,roster_omitted:counts.total-workers.length}:{})});
+  const expectedRows=summary?Math.max(0,Math.min(pageSize,counts.total-(page-1)*pageSize)):Math.min(50,counts.total);
+  if(summary&&(!Object.values(counts).every(n=>Number.isSafeInteger(n)&&n>=0)||counts.available>counts.online||counts.online>counts.total||workers.length!==expectedRows||counts.online<local.online||counts.available<local.available||counts.total-counts.online<local.total-local.online||counts.online-counts.available<local.online-local.available||rows.some(x=>x.roster_invalid!==0||x.roster_total!==counts.total||x.roster_online!==counts.online||x.roster_available!==counts.available)))return err('Status operasional tidak valid.',503);
+  return json({ok:true,read_only:true,maintenance:Boolean(maintenance),...counts,workers,...(summary?{roster_summary:1,roster_omitted:counts.total-workers.length,...(paged?{roster_page:page,roster_page_size:pageSize,roster_pages:Math.max(1,Math.ceil(counts.total/pageSize))}:{})}:{})});
  }
  if(b?.action==='ticket-monitor'){
   // Separate order counts from Discord ticket counts: one ticket can contain multiple orders.
