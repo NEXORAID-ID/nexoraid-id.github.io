@@ -1,5 +1,12 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Current checkpoint — 18 December 2026 WIB (register follow-up)
+
+- Exact prior web main `6b7a27e7e4c6fa3f8eda0435dac0aeb4716ba673` Pages 50228678909/V4 50228678873 SUCCESS; prior bot main `32a23f3d445f7a036434ee5e2e1cbafca45d09d1` CI 50228731227, dependency 50228731174, paired UAT 50228731239 SUCCESS. Exact logs: 1,863 web, 1,357 bot, 2,022 paired tests. New pair requires fresh CI.
+- WEB-183: image mutation UI previously re-enabled an obsolete revision after an accepted write followed by refresh failure or an ambiguous transport error. Both scenarios reproduced red before correction. New isolated fixture verifies fail-closed action controls, sanitized feedback, no repeated write, and explicit validation rejection permits correction (3/3). No live image write.
+- Bot follow-up B235/B236: added exact string/number unknown-channel recovery and bounded rotating scan regressions; normalized read-only review and closure/sync reason classification to exact numeric/string codes only (no coercion). Closure diagnostic new regression reproduced red before correction. Added actor response stream oversize and nonblocking 5xx cancellation checks for B103/B250; performance benchmarking remains separate.
+- Scope is source and isolated testing, not a claim that all 553 register rows or 373 feature acceptance items are closed. No production mutation, migration, deployment forcing, or maintenance change. Schema 036 and maintenance ON remain required; 037 held until existing acceptance gates pass.
+
 ## Current checkpoint — 18 December 2026 WIB (order-done integrity follow-up)
 
 - Git refs were re-read as web `90f10b7206a12fd4f4be5b3a3580568a230be386` and bot `223cf0060b44ca48f2e2f4b42ce3f8702c4e8eaa`. Compare verified fast-forward only (8 and 23 commits respectively, zero behind). Exact candidate web `8a5b56ec8b2d2851292e5cd7017d418ba6b51bf8` Pages 50225886793/V4 50225886791 and bot `0f534337430ac930cf248e0421c51b2b6bf4b8c8` Bot CI 50225948607/paired UAT 50225948617 were SUCCESS. Both were fast-forwarded to main, read back; no new PR or force push.
