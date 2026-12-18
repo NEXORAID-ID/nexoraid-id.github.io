@@ -1,7 +1,7 @@
 name: Deploy NEXORAID V4
 on:
   push:
-    branches: [main, release/final-stable-candidate]
+    branches: [main]
     paths:
       - 'v4/**'
       - 'tests/**'
