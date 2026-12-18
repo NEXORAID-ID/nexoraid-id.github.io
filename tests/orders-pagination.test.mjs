@@ -33,6 +33,10 @@ test('bounded order pages return a stable cursor, exact scoped count and no cros
   const ids=[...first.orders,...second.orders].map(order=>order.id);
   assert.equal(second.total,13);assert.equal(second.orders.length,5);assert.equal(second.next,null);
   assert.equal(new Set(ids).size,13);assert.equal(ids.length,13);assert.ok(!ids.includes('00000000-0000-4000-8000-000000000099'));
+  const exhausted=await (await listOrders(adapter,user,new URL('https://fixture/api/orders?limit=8&cursor='+encodeURIComponent('100:00000000-0000-4000-8000-000000000000')))).json();
+  assert.equal(exhausted.total,13);assert.deepEqual(exhausted.orders,[]);assert.equal(exhausted.next,null);
+  const noMatches=await (await listOrders(adapter,user,new URL('https://fixture/api/orders?q=private-sku&cursor='+encodeURIComponent(first.next)))).json();
+  assert.equal(noMatches.total,0);assert.deepEqual(noMatches.orders,[]);
   const defaultPage=await (await listOrders(adapter,user,new URL('https://fixture/api/orders'))).json();
   assert.equal(defaultPage.orders.length,13);assert.equal(defaultPage.next,null);
   assert.equal((await listOrders(adapter,user,new URL('https://fixture/api/orders?limit=51'))).status,400);
