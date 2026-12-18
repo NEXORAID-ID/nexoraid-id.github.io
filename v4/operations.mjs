@@ -46,7 +46,8 @@ export async function listOrders(db,user,url,exclusive=false){
  const sql='WITH matching AS (SELECT '+orderFields+',COUNT(*) OVER() AS total_count'+joins+' WHERE '+conditions.join(' AND ')+') SELECT * FROM matching'+cursorCondition+' ORDER BY created_at DESC,id DESC LIMIT ?';
  const rows=(await db.prepare(sql).bind(...bind,...cursorBind,limit+1).all()).results;
  const page=rows.slice(0,limit).map(o=>redact(o,user));const last=page.at(-1);
- return json({orders:page,total:rows[0]?.total_count??0,next:rows.length>limit?last.created_at+':'+last.id:null});
+ const total=rows[0]?.total_count??(cursor?(await db.prepare('SELECT COUNT(*) AS total_count'+joins+' WHERE '+conditions.join(' AND ')).bind(...bind).all()).results[0]?.total_count??0:0);
+ return json({orders:page,total,next:rows.length>limit?last.created_at+':'+last.id:null});
 }
 const ownerAttentionQuery="SELECT COUNT(CASE WHEN f.state='quoted' AND EXISTS(SELECT 1 FROM payment_claims c WHERE c.order_id=o.id) THEN 1 END) AS payment_review,COUNT(CASE WHEN f.state='paid' AND o.status='requested' THEN 1 END) AS waiting_assignment,COUNT(CASE WHEN p.due_at<? THEN 1 END) AS overdue FROM orders o LEFT JOIN order_finance f ON f.order_id=o.id LEFT JOIN order_plans p ON p.order_id=o.id WHERE o.status IN ('requested','claimed','confirmed','processing')";
 export async function ownerAttention(db){return db.prepare(ownerAttentionQuery).bind(now()).first();}
