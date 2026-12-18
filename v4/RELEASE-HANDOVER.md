@@ -1,5 +1,13 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Current checkpoint — 18 December 2026 WIB (remaining register recovery)
+
+- Starting verified main web `ee5120e0b45b50256815c83054018c2093e887d0` Pages 50238516661/V4 50238516606 SUCCESS (1,866/1,866, Chromium and isolated D1); bot `4f8b0a08bbd657959ce072f5645259b97a08cca0` CI 50238576313 (1,363/1,363), dependency 50238576276 and exact-pair UAT 50238576302 (2,022/2,022) SUCCESS. Production V4 deploy skipped, not a live acceptance.
+- Website: global product search previously changed the selected service during an unresolved single checkout, and rendered expanded empty results after session expiry. New regressions reproduced both. Guard all service-entry actions with existing pending-checkout fence; hide and collapse search on invalid session. WEB-239 overflow indicator fixture passes; WEB-167 and WEB-263 actual personal payout UI cursor / refund recovery display fixture passes.
+- WEB-168: older owner payout page could append duplicate cash/expense forms after cursor advanced during asynchronous ledger read; reproduced red before correction. Bind each owner-only section to its own page DOM container and reject detached/expired continuation. Actual source function fixture passes all 5/5 (3 red before). Raw portal shell budget 153,136/156,672 bytes based on exact tree sizes. No actual payout or cash write.
+- Bot: B148/B215 combined attachment limitations (both truncation and raw spreadsheet numeric format), warning in generated artifact reply, safe handling of persistent-memory opt-in exception. Three isolated red-before/green-after regressions. Additional focused passing fixtures verify stock 1900 limit/no mentions B022/B023, 8ball input bound B031, AFK input before storage B032, weborder complete list lines and response count B053/B054, log date rotation B006. These use actual source with injected Discord interface, storage and transport fixtures, not live operation.
+- Explicitly retain the 12 active checklist blockers, 333 T / 23 L / 17 B; migration 036/037 state and maintenance policy unchanged. No production tests, provider writes, migration, forced deploy, or bypass. Re-pin bot to the new exact website tree, rerun both CI and exact paired contract; update register evidence only for tested scope.
+
 ## Current checkpoint — 18 December 2026 WIB (register follow-up)
 
 - Exact prior web main `6b7a27e7e4c6fa3f8eda0435dac0aeb4716ba673` Pages 50228678909/V4 50228678873 SUCCESS; prior bot main `32a23f3d445f7a036434ee5e2e1cbafca45d09d1` CI 50228731227, dependency 50228731174, paired UAT 50228731239 SUCCESS. Exact logs: 1,863 web, 1,357 bot, 2,022 paired tests. New pair requires fresh CI.
