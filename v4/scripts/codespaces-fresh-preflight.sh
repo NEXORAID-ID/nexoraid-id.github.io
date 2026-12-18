@@ -8,8 +8,8 @@ unset GITHUB_TOKEN GH_TOKEN
 [[ ${CODESPACES:-} == true && ${GITHUB_ACTIONS:-} != true ]] || exit 1
 REPO="$(gh api repositories/1385964125 --jq .full_name)"
 [[ "${REPO,,}" == nexoraid-id/nexoraid-id.github.io || "${REPO,,}" == jxxzy/nexoraid-id.github.io ]] || { echo 'Unexpected release repository'; exit 1; }
-git fetch origin main release/final-stable-candidate
-[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" || "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || exit 1
+git fetch origin main
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || exit 1
 git diff --quiet && git diff --cached --quiet || exit 1
 for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_ID PUBLIC_ORIGIN MAINTENANCE_MODE; do
   value="$(gh variable get "$var" --env cloudflare-v4 --repo "$REPO")"

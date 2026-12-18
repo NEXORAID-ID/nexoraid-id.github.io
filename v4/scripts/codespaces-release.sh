@@ -19,13 +19,7 @@ for cmd in gh node npm python3 age age-keygen jq curl git; do command -v "$cmd" 
 gh auth status
 release_ref=origin/main
 git fetch origin main
-if [[ "$backup_only" == true ]] && git ls-remote --exit-code --heads origin refs/heads/release/final-stable-candidate >/dev/null 2>&1; then
-  git fetch origin refs/heads/release/final-stable-candidate:refs/remotes/origin/release/final-stable-candidate
-  if [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" ]]; then
-    release_ref=origin/release/final-stable-candidate
-  fi
-fi
-[[ "$(git rev-parse HEAD)" == "$(git rev-parse "$release_ref")" ]] || { echo "Check out the reviewed main or backup-only candidate."; exit 1; }
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse "$release_ref")" ]] || { echo "Check out the reviewed main."; exit 1; }
 candidate_sha="$(git rev-parse HEAD)"
 git diff --quiet && git diff --cached --quiet || { echo "Tracked changes present; preserve them before proceeding."; exit 1; }
 for var in CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID OWNER_DISCORD_ID DISCORD_CLIENT_ID PUBLIC_ORIGIN MAINTENANCE_MODE; do

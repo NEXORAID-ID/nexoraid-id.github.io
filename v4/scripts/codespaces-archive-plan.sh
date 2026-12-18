@@ -15,8 +15,8 @@ STATE="$HOME/.local/state/nexoraid-backup"
 EVIDENCE="$STATE/evidence.nLE2XUCX/NEXORAID-BACKUP-EVIDENCE.json"
 KEY="$STATE/owner.agekey"
 TARGET=nexoraid-v4-fresh-20261205-47385363389
-git fetch origin release/final-stable-candidate
-[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/release/final-stable-candidate)" ]] || { echo "Use latest reviewed candidate."; exit 1; }
+git fetch origin main
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "Use latest reviewed main."; exit 1; }
 git diff --quiet && git diff --cached --quiet || exit 1
 [[ -f "$EVIDENCE" && -f "$KEY" && "$(gh repo view "$BACKUP_REPO" --json visibility --jq .visibility)" == PRIVATE ]] || exit 1
 HASH="$(jq -er '.backup_sha256' "$EVIDENCE")"

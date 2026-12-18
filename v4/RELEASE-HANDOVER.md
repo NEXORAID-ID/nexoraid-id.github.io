@@ -1,5 +1,13 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Branch consolidation audit — 18 December 2026 WIB
+
+- Verified official repositories by numeric ID: website `1385964125` (`jxxzy/nexoraid-id.github.io`), bot `1472709693` (`jxxzy/nexoraid-bot`). Both local checkouts use `main`; after fetch, local website `920cdd26ffd5899890503032e0dff835e86e8d1a` is 3 commits ahead of remote `ee4375b29626dcb54ab9047bedb1e657b20f89ce`; bot `8c884dfa3441788b788c6c5d16b565ca3364000c` is 4 commits ahead of remote `0414855d639ba61771c1d6d56e41e8007e6d0a63`.
+- All four non-main remote refs were compared individually; each has zero unique commits and is an ancestor of its remote main. Bot candidate PR #106 is merged; no open PRs. Exact branch SHA, date, CI, backup and disposition are in [BRANCH-CONSOLIDATION-REPORT.md](../BRANCH-CONSOLIDATION-REPORT.md).
+- Main-only workflow/preflight/procedure updates were validated locally. They are not yet on remote main. Do not delete the candidate refs yet: remote main still contains active instructions that reference them, and pushing can trigger production workflows. No push, branch deletion, deploy or forced update was performed.
+- Local checks: website 1,871/1,871 tests, 514-page build and 16,453 link/assets; bot suite completed successfully on Windows with platform-specific POSIX skips, dependency audit 0 vulnerabilities, native codec gate passed. Exact remote production drift remains red: website SHA `2933790`, schema 36, maintenance true, OAuth 503, D1 inventory unverified; Railway drift configuration unavailable. Keep schema 036 and maintenance ON.
+- The requested original 553 register/CSV and individual audit files are absent from this workspace. The checked-in 373 checklist explicitly describes itself as a reconstruction. No register or acceptance count was changed; do not infer 553/553 or 373/373 from CI.
+
 ## Current checkpoint — 18 December 2026 WIB (Windows regression portability and release hold)
 
 - Synchronized `main` baseline: web `ee4375b29626dcb54ab9047bedb1e657b20f89ce`, bot `0414855d639ba61771c1d6d56e41e8007e6d0a63`. Web Pages run 50240465310 and V4 run 50240465405 succeeded; V4 security and isolated D1 passed, release-intent passed, production deploy was skipped. Bot CI 50240537508, dependency audit 50240537527, and exact-pair finance/ticket UAT 50240537492 succeeded at the bot baseline.
