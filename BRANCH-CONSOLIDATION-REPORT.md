@@ -40,6 +40,7 @@ Bot `0414855..8c884df` contains four local commits:
 - `8c884df` — target bot checks to main.
 
 No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These commits have not been pushed; local main is ahead of remote main by 3 website and 4 bot commits.
+No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These seven baseline commits had not been pushed at inventory time. The audit added website commits `1a36f17` (main-only preflights/report) and `1679824` (checkpoint SHA clarification), plus bot commits `0216993` (main-only release/source-repository policy) and `635a354` (exact post-audit web pin). These audit commits are also local-only. After the final report/pin commits, expected local-ahead totals are 6 website and 7 bot commits; there are no dirty or untracked project files.
 
 ## Local changes and preservation
 
@@ -50,11 +51,11 @@ The supplied complete-history bundles were verified before work:
 - `G:/NEXORAID-FINAL/nexoraid-web-prebranch-cleanup-20261218.bundle`
 - `G:/NEXORAID-FINAL/nexoraid-bot-prebranch-cleanup-20261218.bundle`
 
-They preserve the initial local/remote refs. A fresh bundle of the final audited state must be generated and verified after these local edits are committed and before any remote deletion.
+They preserve the initial local/remote refs. Fresh final-state bundles will be generated and verified after all local audit commits; no remote branch deletion is authorized before the final backup readback.
 
 ## Active branch dependencies
 
-The old candidate name was referenced by website archive/preflight/release scripts, bot CI, the alternate Travis branch allowlist, and the Owner acceptance procedure. Local changes now make those active workflows and procedures main-only; historic evidence/checklist entries retain their original branch names as historical facts. The bot paired manifest now pins website local main SHA `1a36f17bce94788493b4175a63821f4278e15122`, tree `95af6a91adbe6a9afbe268cc29f79cbdb38da266`; both were checked against local Git. This local pairing is not evidence of remote CI for the unpushed SHA.
+The old candidate name was referenced by website archive/preflight/release scripts, bot CI, the alternate Travis branch allowlist, and the Owner acceptance procedure. Local changes now make those active workflows and procedures main-only; historic evidence/checklist entries retain their original branch names as historical facts. The bot paired manifest is pinned to the final website local-main commit and tree listed in `nexoraid-bot/scripts/website-release.json`; both were checked against local Git. This local pairing is not evidence of remote CI for the unpushed SHA.
 
 These changes are not on remote main. Remote deletion is therefore deferred: pushing either main can trigger Cloudflare/Pages or Railway workflows, and the current production release gates are not green. Deleting candidate refs before these active references reach main would also leave the remote release scripts/procedures pointing at a missing ref. No branch was deleted, no push/force-push was made, and no deployment was triggered.
 
