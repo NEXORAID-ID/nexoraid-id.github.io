@@ -39,7 +39,7 @@ Bot `0414855..8c884df` contains four local commits:
 - `5ea2f33` — add staff-gated read-only roster pages and pin the website contract.
 - `8c884df` — target bot checks to main.
 
-No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These seven baseline commits had not been pushed at inventory time. The audit added website commits `1a36f17` (main-only preflights/report), `1679824` (checkpoint SHA clarification), and `5ea51de` (branch report); bot commits `0216993` (main-only release/source-repository policy), `635a354`, and `abd41c7` (exact post-audit website pins). These audit commits are also local-only. After the report finalization and final pin commits, local main is 7 website and 8 bot commits ahead of remote; there are no dirty or untracked project files.
+No migration file changed in either range. Website changes include roster pagination/test, ticket queue source, handover and workflows. Bot changes include roster/transport/database code, related tests, workflow/config and the website release manifest. These seven baseline commits had not been pushed at inventory time. Audit-only website commits include `1a36f17`, `1679824`, `5ea51de`, and `b12d95a`; bot commits include `0216993`, `635a354`, `abd41c7`, and `befa173`. These commits are local-only. After the closeout report and exact pin commits, expected local main ahead is 8 website and 9 bot commits; worktrees are clean.
 
 ## Local changes and preservation
 
@@ -49,10 +49,10 @@ The supplied complete-history bundles were verified before work:
 
 - `G:/NEXORAID-FINAL/nexoraid-web-prebranch-cleanup-20261218.bundle`
 - `G:/NEXORAID-FINAL/nexoraid-bot-prebranch-cleanup-20261218.bundle`
-- `G:/NEXORAID-FINAL/nexoraid-web-main-only-audit-20261218.bundle`
-- `G:/NEXORAID-FINAL/nexoraid-bot-main-only-audit-20261218.bundle`
+- `G:/NEXORAID-FINAL/nexoraid-web-closeout-20261218.bundle`
+- `G:/NEXORAID-FINAL/nexoraid-bot-closeout-20261218.bundle`
 
-The original bundles preserve the initial refs. The new bundles were generated and verified after local audit commits; both include complete history and the then-current local main plus all fetched remote refs. No remote branch deletion was performed.
+The original bundles preserve the initial refs. The closeout bundles will be generated and verified after the final report/pin commits; each contains complete history, local main and all fetched remote refs. No remote branch deletion was performed.
 
 ## Active branch dependencies
 
