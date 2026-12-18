@@ -20,6 +20,14 @@ test('manual redeploy copies every portal PWA asset',async()=>{
  for(const p of ['portal.html','portal.css','portal.mjs','portal-ui.mjs','portal-core.mjs','portal-customer-sync.mjs','portal-history.mjs','portal-business.mjs','portal-products.mjs','portal-owner.mjs','portal-catalog-images.mjs','portal-seller-review.mjs','portal-seller-payout.mjs','portal-xlsx.mjs','portal-inventory.mjs','portal.webmanifest','portal-sw.js','portal-offline.html'])assert.ok(s.includes(p),p);
 });
 
+test('GitHub Pages push and pull request events cannot deploy production',async()=>{
+ const s=(await read('.github/workflows/pages.yml')).replace(/\r\n/g,'\n');
+ assert.match(s,/workflow_dispatch:\n\s+inputs:\n\s+deploy_pages:[\s\S]*?type: boolean[\s\S]*?default: false/);
+ assert.match(s,/if: github\.event_name == 'workflow_dispatch' && inputs\.deploy_pages == true && github\.ref == 'refs\/heads\/main'/);
+ const deploy=s.slice(s.indexOf('\n  deploy:'));
+ assert.match(deploy,/if: github\.event_name == 'workflow_dispatch' && inputs\.deploy_pages == true && github\.ref == 'refs\/heads\/main'/);
+});
+
 test('manual redeploy and prepare copy the identical portal asset list',async()=>{
  const prepare=await read('v4/scripts/prepare.mjs'),manual=await read('v4/scripts/redeploy.sh');
  const a=prepare.match(/for\(const name of \[(.*?)\]\)/)?.[1]?.match(/'[^']+'/g)?.map(x=>x.slice(1,-1));
