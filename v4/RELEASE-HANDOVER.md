@@ -1,5 +1,12 @@
 # NEXORAID / HYPEBOTX — CURRENT RELEASE HANDOVER
 
+## Current checkpoint — 18 December 2026 WIB (order-done integrity follow-up)
+
+- Git refs were re-read as web `90f10b7206a12fd4f4be5b3a3580568a230be386` and bot `223cf0060b44ca48f2e2f4b42ce3f8702c4e8eaa`. Compare verified fast-forward only (8 and 23 commits respectively, zero behind). Exact candidate web `8a5b56ec8b2d2851292e5cd7017d418ba6b51bf8` Pages 50225886793/V4 50225886791 and bot `0f534337430ac930cf248e0421c51b2b6bf4b8c8` Bot CI 50225948607/paired UAT 50225948617 were SUCCESS. Both were fast-forwarded to main, read back; no new PR or force push.
+- Web order-done integrity: one Discord completion command is a global audit attestation. Existing implementation reproduced two test failures: same command completed two different linked orders, and ambiguous historical audit was accepted on replay. New transactional guard rejects both, preserves exact idempotent replay and permits a different command to independently finish the second order. Local SQLite tests/ticket-order-done.test.mjs **6/6**, two new tests fail before and pass after.
+- Bot order-done selection: previous command helper rejected >100 rows despite v2 canonical snapshot. New helper uses complete version/count-bounded snapshot (up to 500), rejects malformed or incomplete snapshots, duplicate case-insensitive UUIDs, inconsistent row states, invalid assignees, and unauthorized selection role. Existing legacy bound remains 100. Local src/tests/ticketOrderDone.test.js **4/4**, 2 new tests red before and green after; syntax check real service passed. Keep B131/K35 actual production acceptance separate; no change to no-worker completion policy.
+- Full CI on new source heads and exact paired fixture must be rechecked. No claim of additional production UAT or 373 acceptance; existing active blocker totals unchanged. Schema 036 and maintenance ON remain required; schema 037 held. No production payments, ticket writes, migration, or release gate bypass made during this work.
+
 ## Current checkpoint — 18 December 2026 WIB
 
 - Starting exact candidate pair web `bf0fbf36c4f13c48dfeec7edaa2554240bdbe909` / bot `39bf97e77bc22b58f7d4606b236dedced8d63488`: web Pages 50112013062 and V4 50112012860 SUCCESS; bot CI 50113496706, security 50113497055, exact-pair UAT 50113496733 SUCCESS. Candidate branches ahead of main 7/22 commits respectively. Bot PR #106 remains open; no new PR.

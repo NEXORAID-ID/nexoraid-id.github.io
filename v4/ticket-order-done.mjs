@@ -14,15 +14,17 @@ const guard=`o.id=i.id AND o.status IN ('claimed','confirmed','processing') AND 
  AND NOT EXISTS(SELECT 1 FROM order_refunds WHERE order_id=o.id)
  AND NOT EXISTS(SELECT 1 FROM completed_refunds WHERE order_id=o.id)
  AND NOT EXISTS(SELECT 1 FROM receipt_refunds WHERE order_id=o.id AND kind='partial_cancel')
- AND NOT EXISTS(SELECT 1 FROM support_cases WHERE order_id=o.id AND state='open' AND kind IN ('complaint','refund'))`;
+ AND NOT EXISTS(SELECT 1 FROM support_cases WHERE order_id=o.id AND state='open' AND kind IN ('complaint','refund'))
+ AND NOT EXISTS(SELECT 1 FROM audit_events WHERE action=i.command_tag)`;
 export async function completeTicketOrder(db,user,id,b,owner,stamp){
  if(!['owner','management','worker'].includes(user?.role))return result(403,{error:'Khusus Owner, Management atau Penjoki yang ditugaskan.'});
  if(!uuid(id)||!snow(user.id)||!snow(owner)||!b||Object.keys(b).some(k=>!['channel_id','ticket_id','order_message_id','command_message_id'].includes(k))||!snow(b.channel_id)||!snow(b.order_message_id)||!snow(b.command_message_id)||b.command_message_id===b.order_message_id||typeof b.ticket_id!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(b.ticket_id))return result(400,{error:'Identitas tiket atau pesan tidak valid.'});
- const cte='WITH i(id,actor,role,guild,channel,ticket,order_message,owner,stamp) AS (VALUES(?,?,?,?,?,?,?,?,?)) ';
- const stmt=(sql,...extra)=>db.prepare(cte+sql).bind(id,user.id,user.role,guild,b.channel_id,b.ticket_id,b.order_message_id,owner,stamp,...extra);
+ // The Discord command ID is a global attestation identity, not per-order.
  const tag='order:done:discord:'+b.command_message_id;
+ const cte='WITH i(id,actor,role,guild,channel,ticket,order_message,owner,stamp,command_tag) AS (VALUES(?,?,?,?,?,?,?,?,?,?)) ';
+ const stmt=(sql,...extra)=>db.prepare(cte+sql).bind(id,user.id,user.role,guild,b.channel_id,b.ticket_id,b.order_message_id,owner,stamp,tag,...extra);
  const evidence='SYSTEM: order done attestation by '+user.role+' '+user.id+'; Discord message https://discord.com/channels/'+guild+'/'+b.channel_id+'/'+b.command_message_id;
- const same=()=>stmt(`SELECT 1 AS yes FROM orders o CROSS JOIN i WHERE o.id=i.id AND o.status='completed' AND ${linked} AND ${allowed} AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.actor_id=i.actor AND a.action=?)`,tag).first();
+ const same=()=>stmt(`SELECT 1 AS yes FROM orders o CROSS JOIN i WHERE o.id=i.id AND o.status='completed' AND ${linked} AND ${allowed} AND EXISTS(SELECT 1 FROM audit_events a WHERE a.target_id=o.id AND a.actor_id=i.actor AND a.action=i.command_tag) AND (SELECT COUNT(*) FROM audit_events WHERE action=i.command_tag)=1`).first();
  if(await same())return result(200,{ok:true,status:'completed',replayed:true});
  const [work,done]=await db.batch([
   stmt(`INSERT INTO order_work(order_id,worker_id,evidence,submitted_at) SELECT o.id,o.assigned_to,?,i.stamp FROM orders o CROSS JOIN i WHERE ${guard} ON CONFLICT(order_id) DO UPDATE SET worker_id=excluded.worker_id,evidence=excluded.evidence,submitted_at=excluded.submitted_at WHERE order_work.worker_id<>excluded.worker_id`,evidence),

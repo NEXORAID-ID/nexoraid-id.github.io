@@ -14,3 +14,31 @@ test('wrong role, wrong ticket, unpaid, refund or closure cannot settle',async()
 test('order done accepts a verified legacy ticket ID but refuses ambiguous channel mapping',async()=>{const {sql,db}=fixture();try{sql.exec("UPDATE order_ticket_links SET ticket_id='legacy-ticket_1'");sql.prepare("INSERT INTO order_ticket_links VALUES(?,?,?,?,?)").run('foreign',customer,guild,channel,'different');assert.equal((await completeTicketOrder(db,{id:worker,role:'worker'},id,{...b,ticket_id:'legacy-ticket_1'},owner,10)).status,409);sql.exec("DELETE FROM order_ticket_links WHERE order_id='foreign'");assert.equal((await completeTicketOrder(db,{id:worker,role:'worker'},id,{...b,ticket_id:'legacy-ticket_1'},owner,10)).status,200);}finally{sql.close();}});
 
 test('forged owner role and duplicate delivered message cannot complete order',async()=>{for(const patch of ['owner','duplicate']){const {sql,db}=fixture();try{if(patch==='duplicate')sql.prepare('INSERT INTO web_ticket_outbox VALUES(?,?,?,1)').run('another',channel,message);const actor=patch==='owner'?{id:customer,role:'owner'}:{id:owner,role:'owner'};assert.equal((await completeTicketOrder(db,actor,id,b,owner,10)).status,409);assert.equal(sql.prepare('SELECT count(*) n FROM settlements').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM order_work').get().n,0);}finally{sql.close();}}});
+
+test('one Discord completion command can settle only one canonical order, while exact replay remains idempotent',async()=>{
+ const {sql,db}=fixture(),user={id:owner,role:'owner'},id2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',message2='888888888888888888',command2='999999999999999999';
+ try{
+  sql.prepare("INSERT INTO orders VALUES(?,'processing',?,?,1)").run(id2,worker,customer);
+  sql.prepare("INSERT INTO order_ticket_links VALUES(?,?,?,?,'1001')").run(id2,customer,guild,channel);
+  sql.prepare("INSERT INTO web_ticket_outbox VALUES(?,?,?,1)").run(id2,channel,message2);
+  sql.prepare("INSERT INTO order_finance VALUES(?,'paid',100500,?,'ref2',1,'joki')").run(id2,owner);
+  sql.prepare("INSERT INTO order_payment_totals VALUES(?,100500,0)").run(id2);
+  assert.equal((await completeTicketOrder(db,user,id,b,owner,10)).status,200);
+  assert.equal((await completeTicketOrder(db,user,id2,{...b,order_message_id:message2},owner,11)).status,409);
+  assert.equal(sql.prepare('SELECT status FROM orders WHERE id=?').get(id2).status,'processing');
+  assert.equal(sql.prepare('SELECT count(*) n FROM order_work').get().n,1);
+  assert.equal(sql.prepare('SELECT count(*) n FROM settlements').get().n,1);
+  assert.equal((await completeTicketOrder(db,user,id,b,owner,12)).body.replayed,true);
+  assert.equal((await completeTicketOrder(db,user,id2,{...b,order_message_id:message2,command_message_id:command2},owner,13)).status,200);
+  assert.equal(sql.prepare('SELECT count(*) n FROM settlements').get().n,2);
+ }finally{sql.close();}
+});
+test('an already ambiguous command audit cannot return a successful replay',async()=>{
+ const {sql,db}=fixture(),user={id:owner,role:'owner'};
+ try{
+  assert.equal((await completeTicketOrder(db,user,id,b,owner,10)).status,200);
+  sql.prepare('INSERT INTO audit_events VALUES(?,?,?,?)').run(owner,'order:done:discord:'+command,'another',11);
+  assert.equal((await completeTicketOrder(db,user,id,b,owner,12)).status,409);
+  assert.equal(sql.prepare('SELECT count(*) n FROM settlements').get().n,1);
+ }finally{sql.close();}
+});
